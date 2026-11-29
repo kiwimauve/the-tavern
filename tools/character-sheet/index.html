@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.17.0">
+<meta name="version" content="1.18.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -720,7 +720,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.17.0";
+const APP_VERSION="1.18.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -4098,6 +4098,11 @@ const resLeft=r=>r?Math.max(0,r.max-num(S.featUse[r.key])):0;
 // Guided Strike: War Domain cleric 3+ (self or ally, ally takes the Reaction); Oath of Conquest paladin 3+ (self only).
 function guided(){const w=sub("cleric")&&/War/.test(sub("cleric"))&&cl("cleric")>=3,q=sub("paladin")&&/Conquest/.test(sub("paladin"))&&cl("paladin")>=3;
   if(!w&&!q)return null;return {ally:w,x:w?res("cls:cleric:cd"):res("cls:paladin:cd")}}
+// War God's Blessing (War Domain cleric 6+): Shield of Faith or Spiritual Weapon with a Channel Divinity instead of a slot,
+// without Concentration; lasts 1 minute, ends early if cast again, Incapacitated or dead.
+const WGB_SPELLS=["Shield of Faith","Spiritual Weapon"];
+function wgbRes(name){if(!WGB_SPELLS.includes(name))return null;const c=sub("cleric");if(!c||!/War/.test(c)||cl("cleric")<6)return null;return res("cls:cleric:cd")}
+function wgbLeft(name){const x=wgbRes(name);return x?resLeft(x):0}
 function spend(r,n){S.featUse[r.key]=num(S.featUse[r.key])+(n||1)}
 function speedNow(){const m=/(\d+)/.exec(($("speedEff")||{}).textContent||"");return m?Number(m[1]):num(S.speed)}
 function nAttacks(){let n=1;classMech().stats.forEach(([,t])=>{const m=/Extra Attack: (\d+)/.exec(t);if(m)n=Math.max(n,Number(m[1]))});return n}
@@ -4163,11 +4168,12 @@ function spellBtn(d,kind){
   else if(kind==="A"&&!canMagic())why="Your other action this turn was already a Magic action (Action Surge can't be one)";
   else if(kind==="BA"&&!canBonus())why=incap()?"You can't take bonus actions":"Bonus Action already used";
   else if(kind==="R"&&!canReact())why="Reaction already used";
-  if(!why&&lv>0&&T.slot)why="You already spent a spell slot this turn (one per turn)";
-  if(!why&&lv>0&&!hasSlot(lv))why="No spell slot of level "+lv+" or higher left";
+  const cdOk=wgbLeft(d.name)>0;
+  if(!why&&lv>0&&T.slot&&!cdOk)why="You already spent a spell slot this turn (one per turn)";
+  if(!why&&lv>0&&!hasSlot(lv)&&!cdOk)why="No spell slot of level "+lv+" or higher left";
   const ci=casterIdx(d),x=ci>=0?casterInfo(S.classes[ci]):null,dc=x?8+pb()+mod(x.abil):null,sa=x?pb()+mod(x.abil)+effFx().atk:null;
   const tags=(lv?`<span class="tg">Level ${lv}</span>`:`<span class="tg">Cantrip</span>`);
-  const det=[atk&&sa!=null?"spell attack "+fmt(sa):"",save&&dc?save[1]+" save DC "+dc:"",d.c?"Concentration":""].filter(Boolean).join(" · ");
+  const det=[atk&&sa!=null?"spell attack "+fmt(sa):"",save&&dc?save[1]+" save DC "+dc:"",d.c?"Concentration":"",cdOk?"or Channel Divinity: no slot, no Concentration":""].filter(Boolean).join(" · ");
   return `<div class="trow"><button class="topt" data-act="turnCast" data-v="${esc(kind+"|"+d.name)}"${why?` disabled title="${esc(why)}"`:""}><b>${esc(d.name)}</b>${tags}<small>${why?esc(why):esc(det||ds.slice(0,110))}</small></button>${atk&&ci>=0?`<button class="mini" data-act="spAtk" data-v="${ci}" title="Roll a spell attack">Attack roll</button>`:""}</div>`;
 }
 function hasSlot(L){for(let n=L;n<=9;n++)if(num(S.slots[n].used)<num(S.slots[n].max))return true;return num(S.pact.max)>num(S.pact.used)&&num(S.pact.level)>=L}
@@ -4347,15 +4353,16 @@ Object.assign(ACT,{
     if(kind==="A"&&!canMagic())return;if(kind==="BA"&&!canBonus())return;if(kind==="R"&&!canReact())return;
     const mark=()=>{if(kind==="A")useAction("Magic: "+name,true);else if(kind==="BA")useBonus(name);else useReaction(name)};
     if(!d.lvl){mark();const e=addEffect(name,d.c);toast("Cast "+name,"Cantrip"+(e?" · "+e:""),"");return}
-    if(T.slot)return;
-    const before=slotSum();ACT.castN(name);
-    const done=()=>{if(slotSum()>before){mark();T.slot=true;const e=addEffect(name,d.c);if(e)setTimeout(()=>toast("Cast "+name,e,""),30);renderEffects();renderTurn()}};
+    if(T.slot&&!wgbLeft(name))return;
+    const before=slotSum();castFromTurn={name,mark};ACT.castN(name);
+    const done=()=>{castFromTurn=null;if(slotSum()>before){mark();T.slot=true;const e=addEffect(name,d.c);if(e)setTimeout(()=>toast("Cast "+name,e,""),30);renderEffects();renderTurn()}};
     const dlg=$("castDlg");
     if(dlg&&!dlg.hidden){const ob=new MutationObserver(()=>{if(dlg.hidden){ob.disconnect();done();refresh();save()}});ob.observe(dlg,{attributes:true,attributeFilter:["hidden"]})}else done();
   }
 });
 // Adds a spell or feature to Active effects with its duration (in rounds), so the turns count it down.
 // A new Concentration effect ends the previous one.
+let castFromTurn=null;
 function addEffect(name,conc,over){
   const dur=over&&over.dur||String((DESC[name]||[])[2]||"");
   const m=/(\d+)\s*(round|min|hr)/i.exec(dur);if(!m)return "";
@@ -4364,7 +4371,7 @@ function addEffect(name,conc,over){
   let msg="";
   if(conc){const old=S.effects.filter(e=>!e.perm&&e.conc&&e.on!==false&&!fromOther(e));if(old.length){S.effects=S.effects.filter(e=>!old.includes(e));msg="Concentration on "+old.map(e=>e.name||"Effect").join(", ")+" ended. "}}
   S.effects=S.effects.filter(e=>!(!e.perm&&e.name===name));
-  S.effects.push({id:uid(),name,perm:false,on:true,du,q,left:effRounds(du,q),conc:!!conc,note:(pre&&pre.note)||(over&&over.note)||"",fx:JSON.parse(JSON.stringify((pre&&pre.fx)||(over&&over.fx)||{}))});
+  S.effects.push({id:uid(),name,perm:false,on:true,du,q,left:effRounds(du,q),conc:!!conc,note:(over&&over.wgb&&over.note)||(pre&&pre.note)||(over&&over.note)||"",fx:JSON.parse(JSON.stringify((pre&&pre.fx)||(over&&over.fx)||{})),...(over&&over.wgb?{wgb:true}:{})});
   return msg+"Added to Active effects ("+q+" "+(du==="round"?"round":du==="min"?"min":"h")+(q>1&&du==="round"?"s":"")+(conc?", Concentration":"")+")";
 }
 function rollUa(){const u=unarmed();rollD20("Attack: Unarmed Strike",u.bonus+effFx().atk,"atk")}
@@ -4552,6 +4559,32 @@ document.addEventListener("change",e=>{const el=e.target;if(!el)return;
   if(el.dataset.efsrc){if(el.value==="other")ef.src="other";else{delete ef.src;delete ef.by}}else{const v=el.value.trim();if(v)ef.by=v;else delete ef.by}
   S.example=false;renderEffects();refresh();save();
 },true);
+// The cast window offers War God's Blessing first for Shield of Faith and Spiritual Weapon.
+const _openCast=openCast;
+openCast=function(name,L,conc){
+  const x=wgbRes(name);if(!x)return _openCast.apply(this,arguments);
+  const t=upText(name),left=resLeft(x);
+  const opts=[];for(let n=L;n<=9;n++){const sl=S.slots[n];if(num(sl.max)>0)opts.push({kind:"slot",n,left:num(sl.max)-num(sl.used)})}
+  if(num(S.pact.max)>0&&num(S.pact.level)>=L)opts.push({kind:"pact",n:num(S.pact.level),left:num(S.pact.max)-num(S.pact.used)});
+  const slotBlocked=!!(castFromTurn&&T&&T.slot);
+  castCtx={name,L,conc};
+  $("cdTitle").textContent="Cast "+name;
+  $("cdUp").innerHTML=`<b>Base level ${L}.</b> ${t?esc(t):""}`;
+  $("cdSlots").innerHTML=`<button class="cdslot" data-act="castWgb"${left>0?"":" disabled"}><span><b>Channel Divinity (War God's Blessing)</b><br><span class="muted">No spell slot and no Concentration. Lasts 1 minute; ends early if you cast it again, are Incapacitated or die.</span></span><span class="muted">${left} left</span></button>`+
+    opts.map(o=>{const g=upGain(t,L,o.n);const off=o.left<=0||slotBlocked;return `<button class="cdslot" data-act="castAt" data-v="${o.kind}|${o.n}"${off?" disabled":""}><span><b>${o.kind==="pact"?"Pact slot · level "+o.n:"Level "+o.n+" slot"}</b>${slotBlocked?`<br><span class="muted">You already spent a spell slot this turn</span>`:g?`<br><span class="muted">${esc(g)}</span>`:""}${conc&&!slotBlocked?`<br><span class="muted">Concentration</span>`:""}</span><span class="muted">${o.left} left</span></button>`}).join("");
+  $("castDlg").hidden=false;
+  const first=$("cdSlots").querySelector("button:not([disabled])");if(first)first.focus();
+};
+ACT.castWgb=()=>{const c=castCtx;if(!c)return;const x=wgbRes(c.name);if(!x||!resLeft(x))return;
+  const fromTurn=castFromTurn&&castFromTurn.name===c.name?castFromTurn:null;
+  $("castDlg").hidden=true;castCtx=null;spend(x);
+  if(fromTurn)fromTurn.mark();
+  const e=addEffect(c.name,false,{dur:"1 min",note:"War God's Blessing: no Concentration. Ends early if you cast it again, are Incapacitated or die.",wgb:true});
+  record("Cast "+c.name,"Channel Divinity (War God's Blessing) · no Concentration · 1 minute","");
+  toast("Cast "+c.name,"1 Channel Divinity spent ("+resLeft(x)+" left) · no Concentration, 1 minute"+(e?" · added to Active effects":""),"");
+  renderEffects();renderTurn()};
+function wgbEnd(){if(!incap())return;const gone=(S.effects||[]).filter(e=>e.wgb&&!e.perm);if(!gone.length)return;
+  S.effects=S.effects.filter(e=>!gone.includes(e));renderEffects();toast("Effect ended",gone.map(e=>e.name).join(", ")+" ended: you are Incapacitated","")}
 // Rolling initiative: ask whether to use the turn helper for this fight.
 const _init=ACT.init;
 ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
@@ -4560,7 +4593,7 @@ ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
   return r};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("initDlg")&&!$("initDlg").hidden){ACT.initNo();refresh();save()}});
 const _refresh=refresh;
-refresh=function(){_refresh();try{const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
+refresh=function(){_refresh();try{wgbEnd();const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
 ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{renderEffects()}catch(e){}renderTurn();
 })();
 
