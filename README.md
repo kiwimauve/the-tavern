@@ -1,9 +1,10 @@
-# The Tavern — site d'outils D&D 2024 (v1.6.0)
+# The Tavern — site d'outils D&D 2024 (v1.7.0)
 
 Site statique, avec des comptes optionnels (nom d'usager + mot de passe) gérés par Firebase.
 
 ```
 index.html                       page d'accueil + panneau de compte
+assets/                          image de fond de l'accueil (tavern-bg.jpg, et tavern-bg-small.jpg pour les téléphones)
 account.js                       comptes : connexion, code de récupération, synchronisation des outils
 feedback.js                      bouton « Feedback » et fenêtre de commentaires (avec capture d'écran), sur toutes les pages
 admin/index.html                 page propriétaire : statistiques et messages (réservée à ton compte)
