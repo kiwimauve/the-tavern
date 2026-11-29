@@ -27,7 +27,9 @@
   var TOOL_IDS = ["character-sheet", "combat-tracker"];
   var m = location.pathname.match(/\/tools\/([a-z0-9-]+)\//);
   var TOOL = m ? m[1] : (/\/admin\/(index\.html)?$/.test(location.pathname) ? "admin" : "home");
-  function toolPath(p) { return String(p).replace(/^data\/users\//, "tools/" + TOOL + "/"); }
+  // A test copy ("<tool>-beta") uses the same saved data as the regular tool.
+  var DATA_TOOL = TOOL.replace(/-beta$/, "");
+  function toolPath(p) { return String(p).replace(/^data\/users\//, "tools/" + DATA_TOOL + "/"); }
 
   /* ---------- anonymous statistics: one counter document per day, nothing about who ---------- */
   // stats/<YYYY-MM-DD>: browsers (once per browser per day), members (once per signed-in browser per day),
@@ -39,7 +41,7 @@
     try { if (oncePerDay) { if (localStorage.getItem(flag)) return; localStorage.setItem(flag, "1"); } } catch (e) {}
     B.bump("stats/" + day, field).catch(function () { try { if (oncePerDay) localStorage.removeItem(flag); } catch (e) {} });
   }
-  function pageVisit() { bump("browsers", true); bump("v_" + TOOL.replace(/-/g, "_"), true); }
+  function pageVisit() { bump("browsers", true); if (DATA_TOOL === TOOL) bump("v_" + TOOL.replace(/-/g, "_"), true); }
   (function tidy() { try { var d = today(), del = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("tavern-seen:") === 0 && k.indexOf("tavern-seen:" + d) !== 0) del.push(k); } del.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} })();
 
   var cfg = window.TAVERN_FIREBASE || null;

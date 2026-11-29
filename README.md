@@ -1,4 +1,4 @@
-# The Tavern — site d'outils D&D 2024 (v1.3.0)
+# The Tavern — site d'outils D&D 2024 (v1.4.0)
 
 Site statique, avec des comptes optionnels (nom d'usager + mot de passe) gérés par Firebase.
 
@@ -12,6 +12,7 @@ firestore.rules                  règles de sécurité à coller dans Firebase (
 404.html, .nojekyll              pages et réglage pour GitHub Pages
 tools/character-sheet/index.html fiche personnage (v1.16.0)
 tools/combat-tracker/index.html  DM Combat Tracker (v1.9.0)
+tools/character-sheet-beta/      version de test de la fiche (v1.17.0-beta, mode tour), non listée sur l'accueil
 ```
 
 Tant que `firebase-config.js` est vide, le site marche comme avant : tout est sauvegardé dans le navigateur et le panneau de compte n'apparaît pas.
@@ -110,6 +111,13 @@ Ce sont seulement des compteurs par jour, dans la collection `stats` : aucun nom
 - **Mark as done** range le message ; **Delete** le supprime pour de bon, avec sa capture.
 
 Les captures sont réduites dans le navigateur avant l'envoi (moins de 850 Ko) et stockées dans Firestore (`feedbackShots`). On n'utilise pas Firebase Storage, parce qu'il exige maintenant le plan payant Blaze. Le plan gratuit Spark donne 1 Go dans Firestore, soit plus de mille captures.
+
+## Version de test de la fiche (mode tour)
+
+Adresse : `https://kiwimauve.github.io/the-tavern/tools/character-sheet-beta/`. Elle n'est pas listée sur l'accueil : donne le lien seulement aux gens qui testent.
+Elle utilise les mêmes personnages que la fiche normale (même navigateur, même compte).
+
+Pour l'adopter : copie `tools/character-sheet-beta/index.html` par-dessus `tools/character-sheet/index.html`, retire le bandeau « Test version » au début du `<body>`, remplace `1.17.0-beta` par `1.17.0` (deux endroits) et mets la version à jour dans `TOOLS`. Ou demande à Claude de le faire.
 
 ## Ajouter un outil
 
