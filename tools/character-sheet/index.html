@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.20.1">
+<meta name="version" content="1.21.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -720,7 +720,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.20.1";
+const APP_VERSION="1.21.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -4121,6 +4121,29 @@ html.wide .bar .wrap{flex-wrap:wrap!important}
 .rpRow .muted{font-size:.85rem}
 .rpRow.lock{opacity:.55}
 .rpUse{white-space:nowrap;font-size:.85rem;font-weight:700;text-align:right}
+.rpAuto{font-size:.85rem;padding:6px 8px;border-radius:6px;background:var(--sunk)}
+#toast.tRoll{width:min(520px,calc(100% - 32px));padding:14px 20px;border:2px solid var(--accent);box-shadow:0 10px 34px rgba(0,0,0,.35);animation:tPop .22s ease-out}
+#toast.tRoll .tot{font-size:2.9rem;min-width:72px}
+#toast.tRoll .lbl{font-size:1.08rem}
+#toast.tRoll .det{font-size:.92rem;opacity:.9}
+#toast.tCrit{border-color:#e8b84a;box-shadow:0 0 0 4px rgba(232,184,74,.35),0 10px 40px rgba(232,184,74,.5);animation:tPop .22s ease-out,tGlow 1.3s ease-out}
+#toast.tCrit .tot{color:#f3cf6b!important;text-shadow:0 0 14px rgba(243,207,107,.7)}
+#toast.tFumble{border-color:#e0524a;animation:tShake .55s ease-in-out}
+#toast.tFumble .tot{color:#ff8a80!important}
+@keyframes tPop{from{transform:translateX(-50%) scale(.9);opacity:.3}to{transform:translateX(-50%) scale(1);opacity:1}}
+@keyframes tGlow{0%{box-shadow:0 0 0 0 rgba(232,184,74,.9),0 10px 40px rgba(232,184,74,.5)}100%{box-shadow:0 0 0 22px rgba(232,184,74,0),0 10px 40px rgba(232,184,74,.5)}}
+@keyframes tShake{0%,100%{transform:translateX(-50%)}15%{transform:translateX(calc(-50% - 9px)) rotate(-1.6deg)}35%{transform:translateX(calc(-50% + 8px)) rotate(1.3deg)}55%{transform:translateX(calc(-50% - 6px)) rotate(-.8deg)}75%{transform:translateX(calc(-50% + 3px))}}
+.rollFx{position:absolute;left:50%;bottom:calc(100% - 6px);transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center}
+.rollFx b{font:800 1.9rem/1 var(--display);letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 16px currentColor}
+.rollFx.crit{color:#f3cf6b}.rollFx.crit svg{position:absolute;width:150px;height:150px;top:50%;left:50%;margin:-75px 0 0 -75px;fill:#f3cf6b;opacity:.0;animation:raysIn 1.2s ease-out}
+.rollFx.crit .rays{transform-origin:0 0;animation:raysTurn 1.2s linear}
+.rollFx.crit b{animation:critIn 1.3s cubic-bezier(.2,1.6,.4,1) both}
+.rollFx.fumble{color:#ff6f61}.rollFx.fumble b{animation:fumbleIn 1.3s ease-in both}
+@keyframes raysIn{0%{opacity:0;transform:scale(.3)}25%{opacity:.9}100%{opacity:0;transform:scale(1.25)}}
+@keyframes raysTurn{to{transform:rotate(60deg)}}
+@keyframes critIn{0%{opacity:0;transform:scale(.3) translateY(10px)}20%{opacity:1;transform:scale(1.25) translateY(-6px)}35%{transform:scale(1) translateY(-6px)}80%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+@keyframes fumbleIn{0%{opacity:0;transform:translateY(-26px) rotate(0)}20%{opacity:1;transform:translateY(0) rotate(0)}35%{transform:translateY(0) rotate(-8deg)}45%{transform:translateY(2px) rotate(6deg)}80%{opacity:1;transform:translateY(4px) rotate(4deg)}100%{opacity:0;transform:translateY(16px) rotate(10deg)}}
+@media (prefers-reduced-motion: reduce){#toast.tRoll,#toast.tCrit,#toast.tFumble{animation:none}.rollFx *{animation:none!important}.rollFx b{opacity:1}.rollFx svg{display:none}}
 @media (max-width:760px){#turnPanel{top:auto;height:78vh;width:100vw;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}}
 @media print{#turnPanel,#turnBtn,#reactChip{display:none!important}}
 `;
@@ -4677,7 +4700,16 @@ function xRes(){
   return o;
 }
 const _classMech=classMech;
-classMech=function(){const o=_classMech.apply(this,arguments);if(!o._x){o._x=true;xRes().forEach(r=>{if(!o.res.some(q=>q.key===r.key))o.res.push(r)})}return o};
+classMech=function(){const o=_classMech.apply(this,arguments);if(!o._x){o._x=true;xRes().forEach(r=>{if(!o.res.some(q=>q.key===r.key))o.res.push(r)});
+  try{const m=raceMech(),d=raceData();if(m){const src=d.name;m.res.forEach(t=>{if(!o.res_dmg[t])o.res_dmg[t]=src});
+    if(m.speed)o.speed+=m.speed-30;if(m.hpLvl)o.hp+=m.hpLvl*lvl();
+    if(m.nat&&S.natArmor){const v=m.nat[0]+(m.nat[1]?mod(m.nat[1]):0);if(!o.ac||v>o.ac.v)o.ac={v,src:src+" natural armor"}}}}catch(e){console.error(e)}}return o};
+const _computeFx=computeFx;
+computeFx=function(){const fx=_computeFx.apply(this,arguments);try{const m=raceMech(),d=raceData();if(m){
+  m.skills.forEach(k=>{if(!(fx.skills[k]>=1)){fx.skills[k]=1;fx.log.push([(SKILLS.find(x=>x[0]===k)||[,k])[1]+": proficient",d.name])}});
+  if(m.ac){fx.ac+=m.ac;fx.log.push(["AC +"+m.ac,d.name])}}}catch(e){}return fx};
+const _defenses=defenses;
+defenses=function(){const d=_defenses.apply(this,arguments);try{const m=raceMech(),r=raceData();if(m)m.imm.forEach(t=>{if(!d.imm[t])d.imm[t]=r.name})}catch(e){}return d};
 
 // ---------- Species (races) from every 5e book: 2024, 2022 (Monsters of the Multiverse and later) and 2014 ----------
 // Trait: [kind, id, title, description, uses, reset, minLevel, flags]
@@ -4951,7 +4983,7 @@ function raceKey(){const t=String(S.species||"").toLowerCase();if(!t.trim())retu
 function raceEd(){const k=raceKey();if(!k)return null;const eds=Object.keys(RACES[k]);const want=S.speciesFor===k?S.speciesEd:null;return eds.includes(want)?want:eds.sort().reverse()[0]}
 function raceSubs(){const k=raceKey(),e=k&&raceEd();return k&&RACES[k][e].subs?Object.keys(RACES[k][e].subs):[]}
 function raceSub(){const subs=raceSubs();if(!subs.length)return null;if(S.speciesFor===raceKey()&&subs.includes(S.speciesSub))return S.speciesSub;
-  const t=String(S.species||"").toLowerCase();return subs.find(s=>t.includes(s.toLowerCase().replace(/ (elf|gnome)$/,"")))||null}
+  const t=String(S.species||"").toLowerCase();return subs.find(s=>t.includes(s.toLowerCase().replace(/ \(.*\)$/,"").replace(/ (elf|gnome|giant)$/,"")))||null}
 function raceData(){const k=raceKey();if(!k)return null;const e=raceEd(),base=RACES[k][e],sb=raceSub(),sd=sb&&base.subs?base.subs[sb]:null;
   return {name:k,ed:e,src:base.src,sub:sb,p:(base.p||[]).concat(sd&&sd.p||[]),tr:(base.tr||[]).concat(sd&&sd.tr||[]),cast:(base.cast||[]).concat(sd&&sd.cast||[])}}
 const rUses=u=>u==="pb"?pb():u==="con"?Math.max(1,mod("con")):Number(u)||0;
@@ -5155,7 +5187,7 @@ function renderCoins(){
       <div class="coinGrid">${COINS.map(([k,a,n])=>`<div class="coinCol"><span class="coinName" title="${n}">${a}</span><b class="coinAmt" id="coinAmt-${k}"></b>
         <input id="coinAdj-${k}" data-coin="${k}" inputmode="numeric" autocomplete="off" placeholder="+/−" aria-label="Add or spend ${n} pieces, for example +10 or -5"></div>`).join("")}</div>
       <div class="muted" style="font-size:.8rem">Type +10 or −5 under a coin, then press Enter.</div>`;
-    host.insertAdjacentElement("afterend",p)}
+    host.insertAdjacentElement("beforebegin",p)}
   const c=S.coins||{};COINS.forEach(([k])=>{const b=$("coinAmt-"+k);if(b)b.textContent=fmtGp(num(c[k]))});
   const t=$("coinTotal");if(t)t.textContent="Total "+fmtGp(coinTotal())+" gp";
   renderPouch();
@@ -5266,8 +5298,55 @@ function renderRail(){
   rl.hidden=!(head||items||slots.length);
 }
 
+
+// What each species changes on the sheet by itself: resistances, immunities, speed, HP, skills, armor.
+const DRAGONS={Black:"acid",Blue:"lightning",Brass:"fire",Bronze:"lightning",Copper:"acid",Gold:"fire",Green:"poison",Red:"fire",Silver:"cold",White:"cold"};
+const GEMS={Amethyst:"force",Crystal:"radiant",Emerald:"psychic",Sapphire:"thunder",Topaz:"necrotic"};
+(function(){const D=RACES.Dragonborn;
+  ["2024","2014"].forEach(e=>{D[e].subs={};Object.entries(DRAGONS).forEach(([c,t])=>D[e].subs[c]={p:["Draconic Ancestry: "+c+" ("+t+")"]})});
+  const g=D["2022"].subs,n={};
+  ["Black","Blue","Green","Red","White"].forEach(c=>n[c+" (Chromatic)"]=Object.assign({},g.Chromatic,{p:["Chromatic ancestry: "+c+" ("+DRAGONS[c]+")"]}));
+  ["Brass","Bronze","Copper","Gold","Silver"].forEach(c=>n[c+" (Metallic)"]=Object.assign({},g.Metallic,{p:["Metallic ancestry: "+c+" ("+DRAGONS[c]+")"]}));
+  Object.entries(GEMS).forEach(([c,t])=>n[c+" (Gem)"]=Object.assign({},g.Gem,{p:(g.Gem.p||[]).concat("Gem ancestry: "+c+" ("+t+")")}));
+  D["2022"].subs=n})();
+// m: res, imm (damage types), speed (base walking speed), hpLvl, skills, nat (natural armor: [base, ability]) or ac (flat bonus)
+const RM={
+ "Aasimar":{"*":{res:["necrotic","radiant"]}},
+ "Dwarf":{"2024":{res:["poison"],hpLvl:1},"2014":{res:["poison"],speed:25,subs:{"Hill":{hpLvl:1}}}},
+ "Duergar":{"2022":{res:["poison"]},"2014":{speed:25}},
+ "Elf":{"2024":{subs:{"Wood Elf":{speed:35}}},"2014":{skills:["perception"],subs:{"Wood Elf":{speed:35}}}},
+ "Sea Elf":{"*":{res:["cold"]}},"Shadar-kai":{"*":{res:["necrotic"]}},
+ "Gnome":{"2014":{speed:25}},"Deep Gnome":{"2014":{speed:25}},
+ "Goliath":{"2024":{speed:35},"2022":{res:["cold"],skills:["athletics"]},"2014":{skills:["athletics"]}},
+ "Halfling":{"2014":{speed:25,subs:{"Stout":{res:["poison"]}}}},
+ "Half-Orc":{"*":{skills:["intimidation"]}},"Orc":{"2014":{skills:["intimidation"]}},
+ "Tiefling":{"2024":{subs:{"Abyssal":{res:["poison"]},"Chthonic":{res:["necrotic"]},"Infernal":{res:["fire"]}}},"2014":{res:["fire"]}},
+ "Bugbear":{"*":{skills:["stealth"]}},"Tabaxi":{"*":{skills:["perception","stealth"]}},"Harengon":{"*":{skills:["perception"]}},"Owlin":{"*":{skills:["stealth"]}},
+ "Satyr":{"*":{speed:35,skills:["performance","persuasion"]}},"Leonin":{"*":{speed:35}},"Centaur":{"*":{speed:40}},
+ "Aarakocra":{"2014":{speed:25}},
+ "Triton":{"*":{res:["cold"]}},"Yuan-ti":{"2022":{res:["poison"]},"2014":{imm:["poison"]}},
+ "Githyanki":{"2022":{res:["psychic"]}},"Githzerai":{"2022":{res:["psychic"]}},
+ "Kalashtar":{"*":{res:["psychic"]}},"Warforged":{"*":{res:["poison"],ac:1}},
+ "Autognome":{"*":{res:["poison"],nat:[13,"dex"]}},"Plasmoid":{"*":{res:["acid","poison"]}},"Grung":{"*":{imm:["poison"]}},
+ "Lizardfolk":{"*":{nat:[13,"dex"]}},"Tortle":{"*":{nat:[17,""]}},"Loxodon":{"*":{nat:[12,"con"]}},"Thri-kreen":{"*":{nat:[13,"dex"]}},"Locathah":{"*":{nat:[12,"dex"]}},
+ "Genasi":{"2022":{subs:{"Air":{res:["lightning"],speed:35},"Fire":{res:["fire"]},"Water":{res:["acid"]}}},"2014":{subs:{"Fire":{res:["fire"]},"Water":{res:["acid"]}}}},
+};
+function raceMech(){const d=raceData();if(!d)return null;const r=RM[d.name]||{},e=r[d.ed]||r["*"]||{},sb=d.sub&&e.subs?e.subs[d.sub]||{}:{};
+  const m={res:(e.res||[]).concat(sb.res||[]),imm:(e.imm||[]).concat(sb.imm||[]),speed:sb.speed||e.speed||0,hpLvl:sb.hpLvl||e.hpLvl||0,skills:(e.skills||[]).concat(sb.skills||[]),nat:sb.nat||e.nat||null,ac:sb.ac||e.ac||0};
+  if(d.name==="Dragonborn"&&d.sub){const c=d.sub.replace(/ \(.*\)$/,"");const t=DRAGONS[c]||GEMS[c];if(t)m.res.push(t)}
+  return m}
+function raceApplied(){const m=raceMech();if(!m)return [];const o=[];
+  if(m.res.length)o.push("Resistance: "+m.res.join(", "));if(m.imm.length)o.push("Immunity: "+m.imm.join(", "));
+  if(m.speed&&m.speed!==30)o.push("Speed "+m.speed+" ft");if(m.hpLvl)o.push("Max HP +"+m.hpLvl*lvl());
+  if(m.skills.length)o.push(m.skills.map(k=>(SKILLS.find(x=>x[0]===k)||[,k])[1]).join(", ")+": proficient");
+  if(m.ac)o.push("AC +"+m.ac);if(m.nat)o.push("Natural armor "+m.nat[0]+(m.nat[1]?" + "+m.nat[1].toUpperCase():"")+(S.natArmor?" (in use)":" (off)"));
+  return o}
+
 // Species abilities on the Play tab, under Class abilities: what you have now and what comes at higher levels.
-function renderRacePanel(){
+document.addEventListener("change",e=>{const el=e.target;if(el&&el.id==="natArmor"){e.stopImmediatePropagation();S.natArmor=el.checked;S.example=false;fxReset();refresh();save()}},true);
+function raceSpeedFix(){const m=raceMech();if(!m||!m.speed||m.speed===30)return;const k=raceKey()+"|"+raceEd()+"|"+(raceSub()||"");
+  if(S.speedFixFor!==k){S.speedFixFor=k;if(num(S.speed)===m.speed){S.speed=30;const f=$("speed");if(f)f.value=30;setTimeout(()=>{refresh();save()},0)}}}
+function renderRacePanel(){try{raceSpeedFix()}catch(e){}
   const cs=$("classStats"),host=cs&&cs.closest(".panel");if(!host)return;
   let p=$("racePanel");if(!p){p=document.createElement("div");p.className="panel";p.id="racePanel";host.insertAdjacentElement("afterend",p)}
   const d=raceData();p.hidden=!d;if(!d)return;
@@ -5280,7 +5359,9 @@ function renderRacePanel(){
   p.innerHTML=`<header><h2>Species abilities</h2><span class="muted" style="font-size:.8rem">${esc(d.name+(d.sub?" ("+d.sub+")":"")+" · "+RACE_ED[d.ed])}</span></header>
     ${raceSubs().length&&!d.sub?`<div class="tnote" style="font-size:.85rem">Choose your lineage next to Species (top of the sheet) to get its abilities.</div>`:""}
     ${rows.join("")||`<div class="muted">No limited-use abilities: see Species traits for the rest.</div>`}
-    ${d.p.length?`<div class="muted" style="font-size:.85rem">${d.p.map(esc).join(" · ")}</div>`:""}`;
+    ${d.p.length?`<div class="muted" style="font-size:.85rem">${d.p.map(esc).join(" · ")}</div>`:""}
+    ${raceApplied().length?`<div class="rpAuto"><b>Applied to the sheet:</b> ${raceApplied().map(esc).join(" · ")}</div>`:""}
+    ${raceMech()&&raceMech().nat?`<label class="chk"><input type="checkbox" id="natArmor"${S.natArmor?" checked":""}> Use natural armor (when you wear no armor)</label>`:""}`;
 }
 // Species rules: choose the edition and lineage next to Species; fill Species traits from the rules.
 function renderRaceUi(){
@@ -5430,6 +5511,37 @@ function wzCreate(){
   toast("Character created",(W.name||"New character")+": level "+W.level+" "+c.n+". Now pick your skills, feats and equipment.","");
 }
 
+// Play tab order: Roll log right under Ability scores, Coins above Tools and other checks,
+// and in the compact layout Attacks at the top of the right column.
+function arrangePlay(){
+  const ab=[...document.querySelectorAll(".panel h2")].find(h=>h.textContent==="Ability scores"),abP=ab&&ab.closest(".panel");
+  const logP=$("logCount")&&$("logCount").closest(".panel");
+  if(abP&&logP&&abP.nextElementSibling!==logP)abP.insertAdjacentElement("afterend",logP);
+  const cp=$("coinPanel"),tp=$("tools")&&$("tools").closest(".panel");
+  if(cp&&tp&&tp.previousElementSibling!==cp)tp.insertAdjacentElement("beforebegin",cp);
+  const atk=$("attacks")&&$("attacks").closest(".panel");
+  if(atk&&!document.documentElement.classList.contains("wide")){const grid=atk.closest(".g-main"),col=grid&&grid.children[2];if(col&&col.firstElementChild!==atk&&atk.parentNode===col)col.insertBefore(atk,col.firstElementChild)}
+}
+const _applyLayout=applyLayout;
+applyLayout=function(){const r=_applyLayout.apply(this,arguments);try{arrangePlay()}catch(e){}return r};
+// Roll results: a bigger, clearer window, with a short animation on a critical hit or a natural 1.
+// The roll window opens next to where you clicked (above the click, or below it near the top of the screen).
+let lastTap=null;
+document.addEventListener("pointerdown",e=>{if(e.isPrimary!==false)lastTap={x:e.clientX,y:e.clientY,t:Date.now()}},true);
+function placeToast(t){t.style.left=t.style.top=t.style.bottom="";
+  if(!lastTap||Date.now()-lastTap.t>1500)return;
+  const vw=window.innerWidth,vh=window.innerHeight,r=t.getBoundingClientRect(),w=r.width,h=r.height;
+  const x=Math.min(Math.max(lastTap.x,w/2+8),vw-w/2-8);
+  let y=lastTap.y-h-18;if(y<70)y=Math.min(lastTap.y+22,vh-h-8);
+  t.style.left=x+"px";t.style.top=Math.max(8,y)+"px";t.style.bottom="auto"}
+const _toast=toast;
+toast=function(label,det,total,cls){_toast.apply(this,arguments);
+  const t=$("toast");if(!t)return;t.classList.remove("tRoll","tCrit","tFumble");const old=t.querySelector(".rollFx");if(old)old.remove();
+  if(total===""||total==null){t.style.left=t.style.top=t.style.bottom="";return}void t.offsetWidth;t.classList.add("tRoll");placeToast(t);
+  if(cls!=="crit"&&cls!=="fumble")return;const crit=cls==="crit";t.classList.add(crit?"tCrit":"tFumble");
+  const fx=document.createElement("div");fx.className="rollFx "+(crit?"crit":"fumble");fx.setAttribute("aria-hidden","true");
+  fx.innerHTML=crit?`<svg viewBox="-50 -50 100 100"><g class="rays">${Array.from({length:12},(_,i)=>`<path d="M0-18L3-46L-3-46Z" transform="rotate(${i*30})"/>`).join("")}</g></svg><b>CRITICAL!</b>`:`<b>FUMBLE</b>`;
+  t.appendChild(fx);setTimeout(()=>fx.remove(),1400)};
 // Rolling initiative: ask whether to use the turn helper for this fight.
 const _init=ACT.init;
 ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
@@ -5438,8 +5550,8 @@ ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
   return r};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("initDlg")&&!$("initDlg").hidden){ACT.initNo();refresh();save()}});
 const _refresh=refresh;
-refresh=function(){_refresh();try{wzButton();renderRaceUi();renderRacePanel();renderCoins();wgbEnd();const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
-ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();renderRacePanel();wzButton()}catch(e){console.error(e)}renderTurn();
+refresh=function(){_refresh();try{arrangePlay();wzButton();renderRaceUi();renderRacePanel();renderCoins();wgbEnd();const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
+ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{arrangePlay()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();renderRacePanel();wzButton()}catch(e){console.error(e)}renderTurn();
 })();
 
 </script>
