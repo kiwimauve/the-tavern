@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.16.0">
+<meta name="version" content="1.17.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -720,7 +720,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.16.0";
+const APP_VERSION="1.17.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -3987,5 +3987,583 @@ loadRoster();S=load();syncSubSpells();build();renderLists();refresh();renderRost
 
 <!-- site: link back to the tavern home page -->
 <a href="../../" id="tavernHome" aria-label="Back to The Tavern home page" title="Back to The Tavern" style="position:fixed;left:12px;bottom:12px;z-index:7;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2a1d14;color:#f0c46a;border:1px solid #a07c45;font:700 13px/1.2 Georgia,serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.88">&#8962; The Tavern</a>
+<script>
+/* ===================== Turn mode (test) =====================
+   "Start turn" opens a panel with what this character can do on its turn,
+   following the 2024 rules: one action, one bonus action, one reaction (until your next turn),
+   movement up to your Speed, Extra Attack, one spell slot per turn, class features and feats.
+   Options you can use now are highlighted; the others say why not. "End turn" counts effects down. */
+(function(){
+"use strict";
+const CSS=`
+#turnBtn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:800;white-space:nowrap}
+html.wide .bar .wrap{flex-wrap:wrap!important}
+#reactChip{font-size:.78rem;border-radius:99px;padding:3px 10px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--ink);white-space:nowrap}
+#reactChip.used{border-color:var(--line);background:none;color:var(--muted);text-decoration:line-through}
+#turnPanel{position:fixed!important;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:8!important;background:var(--surface);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
+#turnPanel[hidden]{display:none}
+#turnPanel .th{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+#turnPanel .th h2{flex:1;font-size:1.1rem}
+#turnPanel .tb{flex:1;overflow:auto;padding:12px 14px 90px;display:flex;flex-direction:column;gap:14px}
+#turnPanel .tf{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;border-top:1px solid var(--line);background:var(--surface);display:flex;gap:8px}
+#turnPanel .tf .btn-accent{flex:1;padding:10px;font-size:1rem}
+.econ{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.econ div{border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:9px;padding:6px 8px;text-align:center;font-size:.8rem;line-height:1.2}
+.econ div b{display:block;font:800 .95rem var(--display)}
+.econ div.used{border-color:var(--line);background:var(--sunk);color:var(--muted)}
+.econ div.used b{text-decoration:line-through}
+.econ div.off{border-style:dashed;border-color:var(--line);background:none;color:var(--muted)}
+.mv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.mv .bar2{flex:1 1 120px;height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;min-width:100px}
+.mv .bar2 i{display:block;height:100%;background:var(--accent)}
+.mv b{font:800 1rem var(--display);white-space:nowrap}
+.mv button{padding:3px 9px}
+.tsec h3{margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.tsec h3 span{font:400 .78rem var(--body);text-transform:none;letter-spacing:0;color:var(--muted)}
+.topts{display:flex;flex-direction:column;gap:5px}
+.topt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;text-align:left;padding:7px 10px;border-radius:9px;border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--ink);cursor:pointer;width:100%}
+.topt:hover:not(:disabled){background:var(--accent);color:var(--accent-ink)}
+.topt b{font-weight:700}
+.topt small{grid-column:1/-1;font-size:.78rem;opacity:.85;line-height:1.3}
+.topt .tg{font-size:.72rem;font-weight:700;border-radius:99px;padding:1px 7px;background:var(--surface);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
+.topt:disabled{border-color:var(--line);background:none;color:var(--muted);cursor:not-allowed}
+.topt:disabled small{opacity:1}
+.topt.done{border-style:solid;border-color:var(--line);background:var(--sunk);color:var(--muted)}
+.trow{display:flex;gap:5px;align-items:stretch}
+.trow .topt{flex:1}
+.trow .mini{flex:none;padding:4px 9px;font-size:.8rem}
+.tnote{border-radius:9px;padding:8px 10px;font-size:.86rem;background:var(--brass-soft);border:1px solid var(--brass)}
+.tnote.bad{background:var(--bad-soft);border-color:var(--bad)}
+.tnote ul{margin:4px 0 0;padding-left:18px}
+.tlog{list-style:none;margin:0;padding:0;font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.tmore{font-size:.82rem}
+#prepWaitBar.flash{outline:3px solid var(--bad);outline-offset:2px;background:var(--bad-soft)!important;animation:prepPulse 1s ease-in-out 3}
+#prepWaitBar.flash #prepWaitChk{outline:3px solid var(--bad);outline-offset:2px}
+#prepWaitBar .rulehint{font-weight:700;color:var(--bad)}
+@keyframes prepPulse{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){#prepWaitBar.flash{animation:none}}
+.tmore summary{cursor:pointer;color:var(--muted)}
+.tmore .topts{margin-top:6px}
+@media (min-width:1100px){body.turnOpen{padding-right:440px}body.turnOpen #toast{left:calc(50% - 220px)}}
+#initRoll.initBig{background:var(--accent);color:var(--accent-ink);border-color:transparent;padding:.45rem .95rem;border-radius:10px;display:inline-flex;gap:.45rem;align-items:center;box-shadow:0 2px 0 rgba(0,0,0,.25);transition:transform .12s}
+#initRoll.initBig::before{content:"⚔ Initiative";font-weight:700}
+#initRoll.initBig:hover{transform:translateY(-1px)}
+#initRoll.clash{animation:initHit .3s ease-out .32s}
+@keyframes initHit{0%,100%{transform:none}30%{transform:translateX(-3px) rotate(-2deg)}60%{transform:translateX(3px) rotate(2deg)}}
+.swordClash{position:fixed!important;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;z-index:2147483000!important;color:#d9dfe4;animation:scOut .25s ease-in .6s both}
+.swordClash svg{width:100%;height:100%;overflow:visible;stroke:#26302e;stroke-width:1.6;paint-order:stroke;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.swordClash .sl{animation:scL .38s cubic-bezier(.3,1.5,.5,1) both}
+.swordClash .sr{animation:scR .38s cubic-bezier(.3,1.5,.5,1) both}
+.swordClash .sp{fill:#f0c46a;transform-origin:0 -6px;animation:scSpark .35s ease-out .3s both}
+@keyframes scL{from{transform:rotate(-120deg);opacity:0}to{transform:rotate(-45deg);opacity:1}}
+@keyframes scR{from{transform:rotate(120deg);opacity:0}to{transform:rotate(45deg);opacity:1}}
+@keyframes scSpark{from{transform:scale(0);opacity:1}to{transform:scale(1.8);opacity:0}}
+@keyframes scOut{to{opacity:0;transform:scale(1.15)}}
+.efsrc{font-size:.78rem;padding:1px 7px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);white-space:nowrap}
+.eff.other .efsrc,.tg.src{border-style:solid;border-color:var(--brass,#b08a3e);color:var(--ink);background:var(--brass-soft,transparent)}
+.eff.other{border-left:4px solid var(--brass,#b08a3e)}
+#effFromRow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+@media (max-width:760px){#turnPanel{top:auto;height:78vh;width:100vw;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}}
+@media print{#turnPanel,#turnBtn,#reactChip{display:none!important}}
+`;
+const ACTIONS=[
+ ["dash","Dash","Gain extra movement equal to your Speed for this turn."],
+ ["disengage","Disengage","Your movement doesn't provoke Opportunity Attacks this turn."],
+ ["dodge","Dodge","Until your next turn: attacks against you have Disadvantage, Advantage on DEX saves (lost if Incapacitated or Speed 0)."],
+ ["help","Help","Give an ally Advantage on its next ability check, or on its next attack against a creature within 5 ft of you."],
+ ["hide","Hide","Dexterity (Stealth) check, DC 15, while Heavily Obscured or behind Three-Quarters or Total Cover, out of any enemy's line of sight.","stealth"],
+ ["influence","Influence","Try to sway a creature: Charisma (Deception, Intimidation, Performance or Persuasion) or Wisdom (Animal Handling)."],
+ ["ready","Ready","Choose a trigger and an action (or a spell with its slot) to take with your Reaction when it happens."],
+ ["search","Search","Wisdom check: Insight, Medicine, Perception or Survival.","perception"],
+ ["study","Study","Intelligence check: Arcana, History, Investigation, Nature or Religion.","investigation"],
+ ["utilize","Utilize","Use a nonmagical object, like opening a locked door or drinking from a waterskin."],
+ ["item","Use a magic item","Activate a magic item that takes an action (the Magic action)."]
+];
+const NOACT=["incapacitated","paralyzed","petrified","stunned","unconscious"];
+const SPEED0=["grappled","restrained","paralyzed","petrified","stunned","unconscious"];
+let T=null,round=0,reaction=true,panelOpen=false;
+// Turn helper on this device: "ask" (a window when you roll initiative), "always" or "never".
+const TM_KEY="dnd-2024-turnmode";
+let fight=null; // this fight: "on" (helper used), "off" (played without), null (no fight yet)
+function tmMode(){let v="ask";try{v=localStorage.getItem(TM_KEY)||"ask"}catch(e){}return v==="off"?"never":v==="on"?"always":["ask","always","never"].includes(v)?v:"ask"}
+function setMode(v){try{localStorage.setItem(TM_KEY,v)}catch(e){}}
+const turnOn=()=>{const m=tmMode();return m==="always"||(m==="ask"&&fight==="on")};
+
+const cl=k=>S.classes.filter(c=>c.cls===k).reduce((m,c)=>Math.max(m,cLvl(c)),0);
+const sub=k=>(S.classes.find(c=>c.cls===k)||{}).sub||"";
+const cond=k=>!!(S.conditions&&S.conditions[k]);
+const hasFeat=id=>featPicks().some(x=>x.pk.id===id);
+const res=k=>classMech().res.find(r=>r.key===k);
+const resLeft=r=>r?Math.max(0,r.max-num(S.featUse[r.key])):0;
+// Guided Strike: War Domain cleric 3+ (self or ally, ally takes the Reaction); Oath of Conquest paladin 3+ (self only).
+function guided(){const w=sub("cleric")&&/War/.test(sub("cleric"))&&cl("cleric")>=3,q=sub("paladin")&&/Conquest/.test(sub("paladin"))&&cl("paladin")>=3;
+  if(!w&&!q)return null;return {ally:w,x:w?res("cls:cleric:cd"):res("cls:paladin:cd")}}
+function spend(r,n){S.featUse[r.key]=num(S.featUse[r.key])+(n||1)}
+function speedNow(){const m=/(\d+)/.exec(($("speedEff")||{}).textContent||"");return m?Number(m[1]):num(S.speed)}
+function nAttacks(){let n=1;classMech().stats.forEach(([,t])=>{const m=/Extra Attack: (\d+)/.exec(t);if(m)n=Math.max(n,Number(m[1]))});return n}
+function slotSum(){let t=num(S.pact.used);for(let i=1;i<=9;i++)t+=num(S.slots[i].used);return t}
+function incap(){return num(S.hp)<=0||NOACT.some(cond)}
+function canAct(){return !incap()&&(T.actions>0)}
+// Action Surge gives one more action, but not a second Magic action.
+function canMagic(){return canAct()&&!(T.surge&&T.magicUsed)}
+function canBonus(){return !incap()&&!T.bonus}
+function canReact(){return !incap()&&reaction}
+function note(t){T.log.push(t)}
+
+function begin(){
+  round++;reaction=true;
+  const sp=SPEED0.some(cond)||num(S.hp)<=0?0:speedNow();
+  // Durations count down at the start of each of your turns (a 1-minute spell cast on turn 1 ends when turn 11 starts).
+  const ended=round>1?effTick(1):[];renderEffects();
+  T={ended,actions:1,surge:false,magicUsed:false,bonus:false,moveMax:sp,moveUsed:0,dashes:0,atkLeft:0,atkTaken:false,baAtk:0,baAtkSrc:"",ua:0,slot:false,log:[],prone:cond("prone")};
+  note("Round "+round+" started");
+  panelOpen=true;renderTurn();
+  document.body.classList.add("turnOpen");
+  const p=$("turnPanel");if(p){p.hidden=false;const f=p.querySelector(".tb");if(f)f.scrollTop=0}
+}
+function end(){
+  if(!T)return;
+  const tl=(S.effects||[]).filter(e=>!e.perm&&e.on!==false&&["round","min","hour"].includes(e.du)).length;
+  toast("End of turn "+round,(tl?"Your effects count down one round when your next turn starts. ":"")+"Your Reaction stays available until your next turn.","");
+  T=null;panelOpen=false;$("turnPanel").hidden=true;document.body.classList.remove("turnOpen");renderTurn();
+}
+function newFight(f){round=0;reaction=true;T=null;panelOpen=false;fight=f;const p=$("turnPanel");if(p)p.hidden=true;document.body.classList.remove("turnOpen")}
+function endFight(){newFight(null)}
+function useAction(label,magic){
+  if(T.actions<=0)return false;
+  if(magic&&T.surge&&T.magicUsed)return false;
+  T.actions--;if(magic)T.magicUsed=true;note("Action: "+label);return true;
+}
+function useBonus(label){if(T.bonus)return false;T.bonus=true;note("Bonus Action: "+label);return true}
+function useReaction(label){if(!reaction)return false;reaction=false;if(T)note("Reaction: "+label);return true}
+
+/* ---------- options ---------- */
+function weapons(){
+  const L=S.attacks.map((a,i)=>({i,name:a.name||"Unnamed attack",bonus:atkBonus(a),dmg:(a.dmg||"")+(dmgBonus(a)?fmt(dmgBonus(a)):"")+(a.type?" "+a.type:""),mast:a.mastery}));
+  return L;
+}
+function unarmed(){
+  const m=cl("monk");const ab=m?(mod("dex")>mod("str")?"dex":"str"):"str";
+  const die=m?BYL(m,[[1,"1d6"],[5,"1d8"],[11,"1d10"],[17,"1d12"]]):"";
+  const b=mod(ab)+pb();const dm=die?die+fmt(mod(ab)):String(Math.max(1,1+mod("str")));
+  return {name:"Unarmed Strike",bonus:b,dmg:dm+" bludgeoning",abil:ab,die};
+}
+function spellsByTime(){
+  const names=new Set();S.classes.forEach(c=>{const st=prepOf(c.cls);st.c.concat(st.p).filter(Boolean).forEach(n=>names.add(n))});
+  alwaysSet().forEach(n=>names.add(n));(FX().spells||[]).forEach(s=>s&&s.name&&names.add(s.name));
+  const out={A:[],BA:[],R:[]};
+  [...names].sort().forEach(n=>{const d=spInfo(n);if(!d)return;const ct=String((DESC[n]||[])[0]||"A");const k=ct==="BA"?"BA":ct==="R"?"R":/^A\b/.test(ct)?"A":null;if(k)out[k].push(d)});
+  return out;
+}
+function casterIdx(d){let best=-1;S.classes.forEach((c,i)=>{const x=casterInfo(c);if(x&&(best<0||(d&&d.cl&&d.cl.includes(x.letter))))best=i});return best}
+function spellBtn(d,kind){
+  const lv=d.lvl,ds=(DESC[d.name]||[])[3]||"",atk=/spell attack/i.test(ds),save=/\b(STR|DEX|CON|INT|WIS|CHA) save\b/.exec(ds);
+  let why="";
+  if(kind==="A"&&!canAct())why=incap()?"You can't take actions":"No action left";
+  else if(kind==="A"&&!canMagic())why="Your other action this turn was already a Magic action (Action Surge can't be one)";
+  else if(kind==="BA"&&!canBonus())why=incap()?"You can't take bonus actions":"Bonus Action already used";
+  else if(kind==="R"&&!canReact())why="Reaction already used";
+  if(!why&&lv>0&&T.slot)why="You already spent a spell slot this turn (one per turn)";
+  if(!why&&lv>0&&!hasSlot(lv))why="No spell slot of level "+lv+" or higher left";
+  const ci=casterIdx(d),x=ci>=0?casterInfo(S.classes[ci]):null,dc=x?8+pb()+mod(x.abil):null,sa=x?pb()+mod(x.abil)+effFx().atk:null;
+  const tags=(lv?`<span class="tg">Level ${lv}</span>`:`<span class="tg">Cantrip</span>`);
+  const det=[atk&&sa!=null?"spell attack "+fmt(sa):"",save&&dc?save[1]+" save DC "+dc:"",d.c?"Concentration":""].filter(Boolean).join(" · ");
+  return `<div class="trow"><button class="topt" data-act="turnCast" data-v="${esc(kind+"|"+d.name)}"${why?` disabled title="${esc(why)}"`:""}><b>${esc(d.name)}</b>${tags}<small>${why?esc(why):esc(det||ds.slice(0,110))}</small></button>${atk&&ci>=0?`<button class="mini" data-act="spAtk" data-v="${ci}" title="Roll a spell attack">Attack roll</button>`:""}</div>`;
+}
+function hasSlot(L){for(let n=L;n<=9;n++)if(num(S.slots[n].used)<num(S.slots[n].max))return true;return num(S.pact.max)>num(S.pact.used)&&num(S.pact.level)>=L}
+function opt(act,v,title,small,why,tag){return `<button class="topt" data-act="${act}" data-v="${esc(v)}"${why?` disabled title="${esc(why)}"`:""}><b>${esc(title)}</b>${tag?`<span class="tg">${esc(tag)}</span>`:""}<small>${esc(why||small||"")}</small></button>`}
+
+function bonusOptions(){
+  const L=[],nb=canBonus()?"":incap()?"You can't take bonus actions":"Bonus Action already used";
+  const add=(id,title,small,why,tag)=>L.push(opt("turnBonus",id,title,small,nb||why,tag));
+  const r=k=>res(k);
+  if(cl("barbarian")){const x=r("cls:barbarian:rage");add("rage","Rage","Resistance to B/P/S, +"+BYL(cl("barbarian"),[[1,2],[9,3],[16,4]])+" Strength damage, Advantage on STR checks and saves. Lasts 10 minutes.",resLeft(x)?"":"No Rage uses left",resLeft(x)+" left")}
+  if(cl("bard")){const x=r("cls:bard:insp");add("insp","Bardic Inspiration","Give a creature within 60 ft an inspiration die to add to one D20 Test.",resLeft(x)?"":"No Bardic Inspiration left",resLeft(x)+" left")}
+  if(cl("druid")>=2){const x=r("cls:druid:ws");add("ws","Wild Shape","Shape-shift into a Beast form you know.",resLeft(x)?"":"No Wild Shape uses left",resLeft(x)+" left")}
+  if(cl("fighter")){const x=r("cls:fighter:sw");add("sw","Second Wind","Regain 1d10 + "+cl("fighter")+" HP.",resLeft(x)?"":"No Second Wind uses left",resLeft(x)+" left")}
+  if(cl("monk")){
+    add("ma","Martial Arts strike","One Unarmed Strike after you take the Attack action with an Unarmed Strike or a Monk weapon.",T.atkTaken?"":"Take the Attack action first");
+    if(cl("monk")>=2){const x=r("cls:monk:focus"),f=resLeft(x);
+      add("flurry","Flurry of Blows","Spend 1 Focus Point: "+(cl("monk")>=10?"three":"two")+" Unarmed Strikes.",f?"":"No Focus Points left",f+" Focus");
+      add("patient","Patient Defense","Disengage for free, or spend 1 Focus Point to Disengage and Dodge.","");
+      add("wind","Step of the Wind","Dash for free, or spend 1 Focus Point to Disengage and Dash (and jump distance doubled).","");}
+  }
+  if(cl("paladin")){const x=r("cls:paladin:loh");add("loh","Lay on Hands","Touch a creature and restore HP from your pool, or spend 5 to remove the Poisoned condition.",resLeft(x)?"":"Your Lay on Hands pool is empty",resLeft(x)+" HP")}
+  if(cl("rogue")>=2){["Dash","Disengage","Hide"].forEach(a=>add("cunning:"+a.toLowerCase(),"Cunning Action: "+a,a==="Hide"?"Dexterity (Stealth) check, DC 15.":a==="Dash"?"Extra movement equal to your Speed.":"No Opportunity Attacks against you this turn.",""))}
+  if(cl("rogue")>=3)add("aim","Steady Aim","Advantage on your next attack roll this turn; your Speed becomes 0.",T.moveUsed>0?"Only if you haven't moved this turn":"");
+  if(sub("cleric")&&/War/.test(sub("cleric"))&&cl("cleric")>=3){const x=r("cls:cleric:warpriest");if(x)add("warpriest","War Priest attack","Make one weapon attack.",resLeft(x)?"":"No War Priest uses left",resLeft(x)+" left")}
+  // weapon-based bonus attacks
+  const after=T.atkTaken?"":"Take the Attack action first";
+  add("twf","Two-Weapon Fighting","After attacking with a Light weapon: one attack with a different Light weapon"+(hasFeat("st_twf")?" (add your modifier to its damage).":" (no ability modifier to its damage, unless negative)."),after);
+  if(hasFeat("dualw"))add("dualw","Dual Wielder attack","After attacking with a Light weapon: one attack with a different melee weapon that isn't Two-Handed.",after);
+  if(hasFeat("polearm"))add("polearm","Polearm Master: Pole Strike","After attacking with a Quarterstaff, Spear or Heavy Reach weapon: a 1d4 Bludgeoning attack with the other end.",after);
+  if(hasFeat("gwm"))add("gwm","Great Weapon Master: Hew","After a Critical Hit or dropping a creature to 0 HP with a melee weapon: one more attack with it.",after);
+  if(hasFeat("telekinetic"))add("tk","Telekinetic shove","A creature within 30 ft: STR save (DC "+(8+pb()+Math.max(mod("int"),mod("wis"),mod("cha")))+") or moved 5 ft toward or away from you.","");
+  return L;
+}
+function reactionOptions(){
+  const L=[],nr=canReact()?"":incap()?"You can't take reactions":"Reaction already used";
+  const add=(id,title,small,why)=>L.push(opt("turnReact",id,title,small,nr||why));
+  add("oa","Opportunity Attack","When a creature you can see leaves your reach: one melee attack.","");
+  if(cl("rogue")>=5)add("uncanny","Uncanny Dodge","When an attacker you can see hits you: halve the attack's damage.","");
+  if(cl("monk")>=3)add("deflect","Deflect Attacks","When a melee or ranged attack hits you: reduce the damage by 1d10 + DEX + "+cl("monk")+".","");
+  if(hasFeat("st_protection"))add("protect","Protection","With a Shield: impose Disadvantage on an attack against a creature within 5 ft of you.","");
+  if(hasFeat("st_interception"))add("intercept","Interception","Reduce damage to a creature within 5 ft by 1d10 + "+pb()+".","");
+  if(hasFeat("sentinel"))add("sentinel","Sentinel: Guardian","When a creature within 5 ft Disengages or hits someone else: an Opportunity Attack.","");
+  if(hasFeat("mageslayer"))add("mageslayer","Mage Slayer: Concentration Breaker","Opportunity Attack against a creature within 5 ft that casts a spell.","");
+  if(hasFeat("defduel"))add("defduel","Defensive Duelist","With a Finesse weapon: add "+pb()+" to your AC against one melee attack.","");
+  {const g=guided();if(g&&g.ally)add("guided","Guided Strike (ally)","A creature within 30 ft misses with an attack roll: spend 1 Channel Divinity to give that roll +10.",resLeft(g.x)?"":"No Channel Divinity left")}
+  if(hasFeat("shieldmaster"))add("shieldm","Shield Master: Interpose Shield","Take no damage on a successful DEX save against an effect that deals half on a success.","");
+  return L;
+}
+function freeOptions(){
+  const L=[];
+  if(cl("fighter")>=2){const x=res("cls:fighter:as"),why=T.surge?"Already used this turn":resLeft(x)?"":"No Action Surge left";L.push(opt("turnFree","surge","Action Surge","One more action this turn (not the Magic action).",why,resLeft(x)+" left"))}
+  if(cl("barbarian")>=2)L.push(opt("turnFree","reckless","Reckless Attack","On your first attack this turn: Advantage on Strength attacks; attacks against you have Advantage until your next turn.",""));
+  {const g=guided();if(g)L.push(opt("turnFree","guided","Guided Strike","One of your attack rolls misses: spend 1 Channel Divinity to give that roll +10. It may now hit.",resLeft(g.x)?"":"No Channel Divinity left",resLeft(g.x)+" left"))}
+  if(S.inspiration)L.push(opt("turnFree","heroic","Heroic Inspiration","Reroll one die right after you roll it. You lose your Heroic Inspiration.",""));
+  L.push(opt("turnFree","object","Interact with one object","Draw or sheathe a weapon, open a door, pick up an item…",T.object?"Already used: a second one takes the Utilize action":""));
+  return L;
+}
+
+/* ---------- render ---------- */
+// The Active effects panel follows the fight: shows the turn, and "Next round" is left to the turn helper.
+function effSync(on){const nb=document.querySelector('[data-act="effRound"]');const fighting=on&&round>0;
+  if(nb){nb.disabled=fighting;nb.title=fighting?"The turn helper counts your effects down at the start of each of your turns":"Count down every effect measured in rounds or minutes"}
+  const host=$("effects");if(!host)return;let l=$("effFight");
+  if(!fighting){if(l)l.remove();return}
+  if(!l){l=document.createElement("div");l.id="effFight";l.className="muted";l.style.cssText="font-size:.85rem;padding:4px 8px;border-radius:6px;background:var(--sunk)";host.parentNode.insertBefore(l,host)}
+  l.textContent="Fight in progress: turn "+round+". Your effects count down by one round at the start of each of your turns.";}
+function renderTurn(){
+  ensureUi();
+  const on=turnOn();effSync(on);
+  const tg=$("turnModeSeg");if(tg)tg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===tmMode())));
+  if(!on){const b=$("turnBtn"),c=$("reactChip");if(b)b.hidden=true;if(c)c.hidden=true;return}
+  if($("turnBtn"))$("turnBtn").hidden=false;
+  const chip=$("reactChip");if(chip){chip.hidden=!round;chip.className=reaction?"":"used";chip.textContent=reaction?"Reaction ✓":"Reaction ✗";chip.title=reaction?"Reaction available until your next turn. Click when you use it.":"Reaction used. It comes back at the start of your next turn."}
+  const b=$("turnBtn");if(b){b.textContent=T?"Turn "+round:"▶ Start turn";b.title=T?"Show your turn":"Start your turn: see everything you can do"}
+  if(!T||!panelOpen)return;
+  const p=$("turnPanel"),body=p.querySelector(".tb"),st=body.scrollTop;
+  const sp=SPELLS?spellsByTime():{A:[],BA:[],R:[]};
+  const warn=[];
+  if(num(S.hp)<=0)warn.push(`<div class="tnote bad"><b>You're at 0 Hit Points.</b> Roll a death saving throw at the start of your turn; you can't take actions or move.<div class="row" style="margin-top:6px"><button class="btn-accent" data-act="death">Roll the death save</button><span class="muted">Successes ${S.deathS}/3 · Failures ${S.deathF}/3</span></div></div>`);
+  const cs=CONDS.filter(([k])=>cond(k));
+  if(cs.length)warn.push(`<div class="tnote${NOACT.some(cond)?" bad":""}"><b>Conditions</b><ul>${cs.map(([,n,d])=>`<li><b>${esc(n)}:</b> ${esc(d)}</li>`).join("")}</ul></div>`);
+  const ef=effFx();if(ef.conc.length)warn.push(`<div class="tnote"><b>Concentrating on:</b> ${esc(ef.conc.join(", "))}. Taking damage calls for a CON save (DC 10 or half the damage, max 30).</div>`);
+  if(T.ended&&T.ended.length)warn.push(`<div class="tnote"><b>Ended at the start of your turn:</b> ${esc(T.ended.join(", "))}</div>`);
+  if(S.exhaustion)warn.push(`<div class="tnote">Exhaustion ${S.exhaustion}: −${2*S.exhaustion} to D20 Tests, Speed −${5*S.exhaustion} ft.</div>`);
+  const nA=nAttacks();
+  const actLeft=T.actions,econ=`<div class="econ">
+    <div class="${incap()?"off":actLeft>0?"":"used"}"><b>Action${T.surge?"s "+actLeft:""}</b>${incap()?"not possible":actLeft>0?"available":"used"}</div>
+    <div class="${incap()?"off":T.bonus?"used":""}"><b>Bonus Action</b>${incap()?"not possible":T.bonus?"used":"available"}</div>
+    <div class="${incap()?"off":reaction?"":"used"}"><b>Reaction</b>${incap()?"not possible":reaction?"until next turn":"used"}</div></div>`;
+  const left=Math.max(0,T.moveMax-T.moveUsed),pct=T.moveMax?Math.round(100*left/T.moveMax):0;
+  const mv=`<div class="mv"><span>Movement</span><div class="bar2"><i style="width:${pct}%"></i></div><b>${left} / ${T.moveMax} ft</b>
+    <button data-act="turnMove" data-v="5"${left<5?" disabled":""}>−5</button><button data-act="turnMove" data-v="10"${left<10?" disabled":""}>−10</button><button data-act="turnMove" data-v="30"${left<30?" disabled":""}>−30</button>
+    ${T.prone?`<button data-act="turnMove" data-v="stand"${left<Math.ceil(T.moveMax/2)||!T.moveMax?" disabled":""} title="Costs half your Speed">Stand up</button>`:""}</div>`;
+  // attacks
+  const w=weapons(),u=unarmed();
+  const atkState=T.atkLeft>0?`${T.atkLeft} of ${nA} attack${nA>1?"s":""} left`:T.baAtk>0?`Bonus attack: ${T.baAtkSrc}`:T.ua>0?`${T.ua} Unarmed Strike${T.ua>1?"s":""} left`:nA>1?`${nA} attacks per Attack action`:"1 attack per Attack action";
+  const atkWhy=()=>T.atkLeft>0||T.baAtk>0?"":!canAct()?(incap()?"You can't take actions":"No action left"):"";
+  const atkRow=(i,name,bonus,dmg,extra)=>{const why=atkWhy();return `<div class="trow"><button class="topt" data-act="turnAtk" data-v="${i}"${why?` disabled title="${esc(why)}"`:""}><b>${esc(name)}</b><span class="tg">${fmt(bonus)}</span><small>${why?esc(why):esc(dmg)+(extra?" · "+esc(extra):"")}</small></button><button class="mini" data-act="${i==="ua"?"turnUaDmg":"dmgRoll"}" data-v="${i==="ua"?"":i}" title="Roll damage">Damage</button>${i==="ua"?"":`<button class="mini" data-act="critRoll" data-v="${i}" title="Critical damage">Crit</button>`}</div>`};
+  const uaRow=()=>{const why=T.ua>0?"":atkWhy();return `<div class="trow"><button class="topt" data-act="turnAtk" data-v="ua"${why?` disabled title="${esc(why)}"`:""}><b>${esc(u.name)}</b><span class="tg">${fmt(u.bonus)}</span><small>${why?esc(why):esc(u.dmg)+(T.ua>0?" · "+T.ua+" left":"")}</small></button><button class="mini" data-act="turnUaDmg" title="Roll damage">Damage</button></div>`};
+  const attacks=`<section class="tsec"><h3>Attack <span>${esc(atkState)}</span></h3><div class="topts">${w.map(x=>atkRow(x.i,x.name,x.bonus,x.dmg,x.mast&&MAST[x.mast]?MAST[x.mast][0]+" mastery":"")).join("")}${uaRow()}</div>
+    ${!w.length?`<p class="muted" style="margin:4px 0 0">Add your weapons in Attacks (Play tab) to roll them here.</p>`:""}</section>`;
+  const actSpells=sp.A.length?`<section class="tsec"><h3>Magic: cast a spell <span>${T.slot?"slot spent this turn":"one spell slot per turn"}</span></h3><div class="topts">${sp.A.map(d=>spellBtn(d,"A")).join("")}</div></section>`:"";
+  const nact=canAct()?"":incap()?"You can't take actions":"No action left";
+  const actions=`<section class="tsec"><h3>Other actions</h3><div class="topts">${ACTIONS.map(([id,n,d])=>opt("turnAction",id,n,d,nact||(id==="item"&&!canMagic()?"Your other action this turn was already a Magic action":""))).join("")}${classActions(nact)}</div></section>`;
+  const bon=bonusOptions().concat(sp.BA.map(d=>spellBtn(d,"BA")));
+  const bonus=`<section class="tsec"><h3>Bonus Action <span>${T.bonus?"used":"one per turn"}</span></h3><div class="topts">${bon.join("")||`<p class="muted" style="margin:0">Nothing your character can do with a Bonus Action yet.</p>`}</div></section>`;
+  const rea=reactionOptions().concat(sp.R.map(d=>spellBtn(d,"R")));
+  const react=`<details class="tmore"><summary>Reactions (${reaction?"available until your next turn":"used"})</summary><div class="topts">${rea.join("")}</div></details>`;
+  const free=`<section class="tsec"><h3>Free this turn</h3><div class="topts">${freeOptions().join("")}</div></section>`;
+  const log=T.log.length>1?`<details class="tmore"><summary>This turn (${T.log.length-1})</summary><ul class="tlog">${T.log.slice(1).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:"";
+  const timed=(S.effects||[]).filter(e=>!e.perm&&e.on!==false);
+  const effs=timed.length?`<section class="tsec"><h3>Active effects <span>count down at the start of your turns</span></h3><div class="topts">${timed.map(e=>`<div class="trow"><div class="topt done" style="cursor:default"><b>${esc(e.name||"Effect")}</b>${fromOther(e)?`<span class="tg src">${esc(srcLabel(e))}</span>`:""}${e.conc?`<span class="tg">${fromOther(e)?"Their concentration":"Concentration"}</span>`:""}<small>${esc(effLeft(e)||(DUR.find(d=>d[0]===e.du)||["",""])[1])}${effSummary(e)?" · "+esc(effSummary(e)):""}</small></div><button class="mini" data-act="effDel" data-v="${esc(e.id)}" title="End this effect now">End</button></div>`).join("")}</div></section>`:"";
+  body.innerHTML=warn.join("")+econ+mv+effs+attacks+actSpells+bonus+actions+free+react+log;
+  p.querySelector("#turnTitle").textContent=(S.name||"Your character")+" · turn "+round;
+  body.scrollTop=st;
+}
+function classActions(nact){
+  const L=[];
+  if(cl("cleric")>=2){const x=res("cls:cleric:cd");L.push(opt("turnClassAct","cd","Channel Divinity","Divine Spark or Turn Undead"+(sub("cleric")?" or your domain option":"")+".",nact||(resLeft(x)?"":"No Channel Divinity left"),resLeft(x)+" left"))}
+  if(cl("paladin")>=3){const x=res("cls:paladin:cd")||res("cls:cleric:cd");if(x)L.push(opt("turnClassAct","pcd","Channel Divinity","Divine Sense or your oath option.",nact||(resLeft(x)?"":"No Channel Divinity left"),resLeft(x)+" left"))}
+  return L.join("");
+}
+
+/* ---------- actions ---------- */
+Object.assign(ACT,{
+  turnMode:v=>{setMode(v);if(v==="never"){endFight(true)}toast({ask:"Turn helper: ask at initiative",always:"Turn helper: always",never:"Turn helper: never"}[v],{ask:"When you roll initiative, a window asks if you want it for that fight.",always:"▶ Start turn is always in the top bar. Rolling initiative starts a new fight.",never:"The sheet works as usual. Change it back here in Notes and backup."}[v],"")},
+  initYes:v=>{const rem=$("initRemember")&&$("initRemember").checked;$("initDlg").hidden=true;if(rem)setMode("always");newFight("on");if(v==="now")begin();else toast("Turn helper ready","Click ▶ Start turn in the top bar when your turn comes","")},
+  initNo:()=>{const rem=$("initRemember")&&$("initRemember").checked;$("initDlg").hidden=true;if(rem)setMode("never");endFight(true);fight="off";toast("Playing without the turn helper","For this fight. "+(rem?"Change it in Notes and backup.":"You'll be asked again next time you roll initiative."),"")},
+  turnEndFight:()=>{endFight(true);toast("Fight over","Rolling initiative starts the next one","")},
+  turnStart:()=>{if(T){panelOpen=true;$("turnPanel").hidden=false;document.body.classList.add("turnOpen");renderTurn();return}begin()},
+  turnHide:()=>{panelOpen=false;$("turnPanel").hidden=true;document.body.classList.remove("turnOpen")},
+  turnEnd:()=>end(),
+  turnReset:()=>{newFight(fight||"on");toast("New fight","The round counter starts again at 1","")},
+  reactToggle:()=>{reaction=!reaction;toast(reaction?"Reaction available":"Reaction used","Your Reaction comes back at the start of your next turn","")},
+  turnMove:v=>{if(!T)return;const left=T.moveMax-T.moveUsed;if(v==="stand"){const c=Math.ceil(T.moveMax/2);if(left<c)return;T.moveUsed+=c;T.prone=false;if(S.conditions)S.conditions.prone=false;note("Stood up from Prone ("+c+" ft)");return}const n=Math.min(left,Number(v));T.moveUsed+=n;note("Moved "+n+" ft")},
+  turnAtk:v=>{
+    if(!T)return;const isUa=v==="ua";
+    if(isUa&&T.ua>0){T.ua--;rollUa();return}
+    if(T.atkLeft<=0&&T.baAtk<=0){if(!canAct()||!useAction("Attack"))return;T.atkLeft=nAttacks();T.atkTaken=true}
+    if(T.atkLeft>0)T.atkLeft--;else T.baAtk--;
+    if(isUa)rollUa();else ACT.atk(v);
+  },
+  turnUaDmg:()=>{const u=unarmed(),r=rollExpr(u.dmg.split(" ")[0],1);record("Damage: Unarmed Strike",r.det+" bludgeoning",Math.max(1,r.total))},
+  turnAction:v=>{if(!T)return;const a=ACTIONS.find(x=>x[0]===v);if(!a||(v==="item"&&!canMagic())||!useAction(a[1],v==="item"))return;
+    if(v==="dash"){T.moveMax+=speedNow();T.dashes++}
+    if(v==="dodge"){addEffect("Dodge",false,{dur:"1 round",note:"Attacks against you have Disadvantage; Advantage on DEX saves"});renderEffects()}
+    if(a[3])ACT.skill(a[3]);else toast(a[1],a[2],"")},
+  turnClassAct:v=>{if(!T)return;const x=v==="cd"?res("cls:cleric:cd"):res("cls:paladin:cd")||res("cls:cleric:cd");if(!x||!resLeft(x)||!useAction("Channel Divinity"))return;spend(x);toast("Channel Divinity","1 use spent ("+resLeft(x)+" left)","")},
+  turnBonus:v=>{
+    if(!T||!canBonus())return;const [id,arg]=v.split(":");
+    const R=(k,label,msg)=>{const x=res(k);if(!x||!resLeft(x))return false;if(!useBonus(label))return false;spend(x);toast(label,msg+" ("+resLeft(x)+" left)","");return true};
+    if(id==="rage"){if(R("cls:barbarian:rage","Rage","Raging for 10 minutes")){S.riders=S.riders||{};S.riders["c:barbarian:raging"]=true;addEffect("Rage",false,{dur:"10 min",fx:{res:"bludgeoning, piercing, slashing"},note:"Ends early if you don't attack, force a save or extend it with a Bonus Action"});renderEffects()}return}
+    if(id==="insp"){R("cls:bard:insp","Bardic Inspiration","Give the die to a creature within 60 ft");return}
+    if(id==="ws"){R("cls:druid:ws","Wild Shape","Choose a Beast form you know");return}
+    if(id==="sw"){const x=res("cls:fighter:sw");if(!x||!resLeft(x)||!useBonus("Second Wind"))return;spend(x);const r=rollExpr("1d10+"+cl("fighter"),1);S.hp=Math.min(hpMax(),num(S.hp)+r.total);record("Second Wind",r.det+" HP regained",r.total);return}
+    if(id==="ma"){if(!T.atkTaken||!useBonus("Martial Arts"))return;rollUa();return}
+    if(id==="flurry"){const x=res("cls:monk:focus");if(!x||!resLeft(x)||!useBonus("Flurry of Blows"))return;spend(x);T.ua+=cl("monk")>=10?3:2;toast("Flurry of Blows","1 Focus Point spent. Roll your Unarmed Strikes in the Attack list.","");return}
+    if(id==="patient"){if(!useBonus("Patient Defense"))return;toast("Patient Defense","Disengage. Spend 1 Focus Point in Class resources to also Dodge.","");return}
+    if(id==="wind"){if(!useBonus("Step of the Wind"))return;T.moveMax+=speedNow();toast("Step of the Wind","Dash: movement added. Spend 1 Focus Point in Class resources to also Disengage.","");return}
+    if(id==="loh"){if(!useBonus("Lay on Hands"))return;toast("Lay on Hands","Subtract the HP you give from the pool in Class resources.","");return}
+    if(id==="cunning"){if(!useBonus("Cunning Action: "+arg))return;if(arg==="dash")T.moveMax+=speedNow();if(arg==="hide")ACT.skill("stealth");else toast("Cunning Action",arg==="dash"?"Movement added":"No Opportunity Attacks against you this turn","");return}
+    if(id==="aim"){if(T.moveUsed>0||!useBonus("Steady Aim"))return;T.moveUsed=T.moveMax;toast("Steady Aim","Advantage on your next attack this turn. Switch the roll mode to Advantage.","");return}
+    if(id==="warpriest"){const x=res("cls:cleric:warpriest");if(!x||!resLeft(x)||!useBonus("War Priest"))return;spend(x);T.baAtk=1;T.baAtkSrc="War Priest";return}
+    if(["twf","dualw","polearm","gwm"].includes(id)){if(!T.atkTaken||!useBonus(id))return;T.baAtk=1;T.baAtkSrc={twf:"Two-Weapon Fighting",dualw:"Dual Wielder",polearm:"Pole Strike (1d4 bludgeoning)",gwm:"Hew"}[id];toast("Bonus attack ready",T.baAtkSrc+": pick the weapon in the Attack list","");return}
+    if(id==="tk"){if(!useBonus("Telekinetic shove"))return;toast("Telekinetic shove","The target makes a Strength saving throw","");return}
+  },
+  turnReact:v=>{if(v==="guided"){const g=guided();if(!g||!g.ally||!resLeft(g.x)||!useReaction("Guided Strike"))return;spend(g.x);toast("Guided Strike","+10 to your ally's attack roll. 1 Channel Divinity spent ("+resLeft(g.x)+" left)","");return}
+    if(!useReaction(v))return;toast("Reaction used",{oa:"Make one melee attack against the creature leaving your reach.",uncanny:"Halve the damage of that attack.",deflect:"Reduce the damage by 1d10 + DEX + Monk level.",protect:"The attack has Disadvantage.",intercept:"Reduce the damage by 1d10 + Proficiency Bonus.",sentinel:"Make an Opportunity Attack.",mageslayer:"Make an Opportunity Attack.",defduel:"Add your Proficiency Bonus to your AC for that attack.",shieldm:"No damage on a successful DEX save."}[v]||"","");if(v==="deflect"){const r=rollExpr("1d10+"+(mod("dex")+cl("monk")),1);record("Deflect Attacks",r.det+" damage reduced",r.total)}if(v==="intercept"){const r=rollExpr("1d10+"+pb(),1);record("Interception",r.det+" damage reduced",r.total)}},
+  turnFree:v=>{if(!T)return;
+    if(v==="surge"){const x=res("cls:fighter:as");if(T.surge||!x||!resLeft(x))return;spend(x);T.surge=true;T.actions++;note("Action Surge");toast("Action Surge","One more action this turn (not the Magic action)","");return}
+    if(v==="reckless"){mode="adv";note("Reckless Attack");toast("Reckless Attack","Roll mode set to Advantage for your Strength attacks. Attacks against you have Advantage until your next turn.","");return}
+    if(v==="guided"){const g=guided();if(!g||!resLeft(g.x))return;spend(g.x);note("Guided Strike");toast("Guided Strike","+10 to that attack roll: check it against the target's AC again. 1 Channel Divinity spent ("+resLeft(g.x)+" left)","");return}
+    if(v==="heroic"){S.inspiration=false;note("Heroic Inspiration");toast("Heroic Inspiration used","Reroll the die and keep the new roll","");return}
+    if(v==="object"){if(T.object)return;T.object=true;note("Object interaction");toast("Object interaction","Your free interaction for this turn is used","")}},
+  turnCast:v=>{
+    if(!T)return;const i=v.indexOf("|"),kind=v.slice(0,i),name=v.slice(i+1),d=spInfo(name);if(!d)return;
+    if(kind==="A"&&!canMagic())return;if(kind==="BA"&&!canBonus())return;if(kind==="R"&&!canReact())return;
+    const mark=()=>{if(kind==="A")useAction("Magic: "+name,true);else if(kind==="BA")useBonus(name);else useReaction(name)};
+    if(!d.lvl){mark();const e=addEffect(name,d.c);toast("Cast "+name,"Cantrip"+(e?" · "+e:""),"");return}
+    if(T.slot)return;
+    const before=slotSum();ACT.castN(name);
+    const done=()=>{if(slotSum()>before){mark();T.slot=true;const e=addEffect(name,d.c);if(e)setTimeout(()=>toast("Cast "+name,e,""),30);renderEffects();renderTurn()}};
+    const dlg=$("castDlg");
+    if(dlg&&!dlg.hidden){const ob=new MutationObserver(()=>{if(dlg.hidden){ob.disconnect();done();refresh();save()}});ob.observe(dlg,{attributes:true,attributeFilter:["hidden"]})}else done();
+  }
+});
+// Adds a spell or feature to Active effects with its duration (in rounds), so the turns count it down.
+// A new Concentration effect ends the previous one.
+function addEffect(name,conc,over){
+  const dur=over&&over.dur||String((DESC[name]||[])[2]||"");
+  const m=/(\d+)\s*(round|min|hr)/i.exec(dur);if(!m)return "";
+  const du=m[2].toLowerCase()==="round"?"round":m[2].toLowerCase()==="min"?"min":"hour",q=Number(m[1]);
+  const pre=Object.values(EFFP).find(p=>p.n===name);
+  let msg="";
+  if(conc){const old=S.effects.filter(e=>!e.perm&&e.conc&&e.on!==false&&!fromOther(e));if(old.length){S.effects=S.effects.filter(e=>!old.includes(e));msg="Concentration on "+old.map(e=>e.name||"Effect").join(", ")+" ended. "}}
+  S.effects=S.effects.filter(e=>!(!e.perm&&e.name===name));
+  S.effects.push({id:uid(),name,perm:false,on:true,du,q,left:effRounds(du,q),conc:!!conc,note:(pre&&pre.note)||(over&&over.note)||"",fx:JSON.parse(JSON.stringify((pre&&pre.fx)||(over&&over.fx)||{}))});
+  return msg+"Added to Active effects ("+q+" "+(du==="round"?"round":du==="min"?"min":"h")+(q>1&&du==="round"?"s":"")+(conc?", Concentration":"")+")";
+}
+function rollUa(){const u=unarmed();rollD20("Attack: Unarmed Strike",u.bonus+effFx().atk,"atk")}
+
+/* ---------- UI ---------- */
+function ensureUi(){
+  if($("turnPanel"))return;
+  const st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
+  const seg=document.querySelector(".bar .seg");
+  if(seg){const b=document.createElement("button");b.id="turnBtn";b.dataset.act="turnStart";b.textContent="▶ Start turn";seg.parentNode.insertBefore(b,seg);
+    const c=document.createElement("button");c.id="reactChip";c.dataset.act="reactToggle";c.hidden=true;seg.parentNode.insertBefore(c,seg)}
+  const p=document.createElement("aside");p.id="turnPanel";p.hidden=true;p.setAttribute("aria-label","Your turn");
+  p.innerHTML=`<div class="th"><h2 id="turnTitle">Your turn</h2><button class="btn-ghost" data-act="turnEndFight" title="End this fight: hides the helper until you roll initiative again">End fight</button><button class="btn-ghost" data-act="turnHide" aria-label="Hide the turn panel" title="Hide (the turn stays open)">✕</button></div><div class="tb"></div><div class="tf"><button class="btn-accent" data-act="turnEnd">End turn</button></div>`;
+  document.body.appendChild(p);
+  const ls=$("layoutSeg");
+  if(ls){const w=document.createElement("div");w.innerHTML=`<div class="muted" style="font-size:.85rem;margin-top:6px">Turn helper on this device</div><div class="seg" id="turnModeSeg"><button data-act="turnMode" data-v="ask">Ask when I roll initiative</button><button data-act="turnMode" data-v="always">Always</button><button data-act="turnMode" data-v="never">Never</button></div><div class="muted" style="font-size:.8rem">Never: the sheet works as usual, without the Start turn button.</div>`;ls.after(...w.childNodes)}
+  const d=document.createElement("div");d.className="modal";d.id="initDlg";d.hidden=true;
+  d.innerHTML=`<div class="panel" role="dialog" aria-labelledby="initDlgT"><header><h2 id="initDlgT">Initiative</h2><button class="btn-ghost" data-act="initNo" aria-label="Play without the turn helper">✕</button></header>
+    <p style="margin:0">You rolled <b id="initDlgV" style="font:800 1.4rem var(--display)"></b>. Use the turn helper for this fight? It shows what you can do on each turn and counts your effects down.</p>
+    <div class="col" style="gap:8px"><button class="btn-accent" data-act="initYes" data-v="later">Use the turn helper</button><button data-act="initNo">Play this fight without it</button></div>
+    <label class="chk" style="font-size:.9rem;color:var(--ink)"><input type="checkbox" id="initRemember">Remember my choice on this device</label></div>`;
+  document.body.appendChild(d);
+}
+/* ===== Changing prepared spells and cantrips: 2024 rules per class =====
+   Cleric, Druid, Wizard: any prepared spells, after a Long Rest. Paladin, Ranger: one, after a Long Rest.
+   Bard, Sorcerer, Warlock, Eldritch Knight, Arcane Trickster: one spell when they gain a level.
+   Cantrips: one when you gain a level (Wizard: one after a Long Rest).
+   Long Rest changes wait (S.prepPending) until the rest. Level-up changes are "tokens" (S.prepSwap) given when a level is gained.
+   Filling an empty box or emptying a box over the limit always happens right away. S.prepWait=false turns the rules off. */
+const SWAP={bard:{p:["level",1],c:["level",1]},cleric:{p:["long",99],c:["level",1]},druid:{p:["long",99],c:["level",1]},
+  paladin:{p:["long",1],c:["level",1]},ranger:{p:["long",1],c:["level",1]},sorcerer:{p:["level",1],c:["level",1]},
+  warlock:{p:["level",1],c:["level",1]},wizard:{p:["long",99],c:["long",1]},fighter:{p:["level",1],c:["level",1]},rogue:{p:["level",1],c:["level",1]}};
+const swapRule=(c,kd)=>(SWAP[c]||{p:["long",99],c:["level",1]})[kd];
+const prepWait=()=>S.prepWait!==false;
+const cName=c=>CLASSES[c].n;
+function pend(){return S.prepPending||(S.prepPending={})}
+function pendList(){const L=[];for(const [c,P] of Object.entries(S.prepPending||{}))for(const [k,nv] of Object.entries(P)){const [kd,i]=k.split(":"),old=prepOf(c)[kd][Number(i)]||"";L.push({c,kd,i:Number(i),old,nv})}return L}
+function tokens(c){return (S.prepSwap||{})[c]||{p:0,c:0}}
+function ruleText(c){
+  const p=swapRule(c,"p"),k=swapRule(c,"c");
+  const a=p[0]==="long"?(p[1]>1?"any prepared spells after a Long Rest":"one prepared spell per Long Rest"):"one prepared spell each time you gain a "+cName(c)+" level";
+  const b=k[0]==="long"?"one cantrip per Long Rest":"one cantrip each time you gain a "+cName(c)+" level";
+  return a+" · "+b;
+}
+// Gives level-up changes when a class level goes up (Level up button or a level typed in).
+function checkLevels(){
+  if(!S)return [];S.prepLv=S.prepLv||{};const out=[];
+  S.classes.forEach(c=>{
+    const L=cLvl(c),seen=S.prepLv[c.cls];S.prepLv[c.cls]=L;
+    if(seen===undefined||L<=seen||S.example||!prepWait())return;
+    const x=casterInfo(c);if(!x)return;
+    const k=L-seen,t=(S.prepSwap=S.prepSwap||{})[c.cls]||(S.prepSwap[c.cls]={p:0,c:0}),got=[];
+    if(swapRule(c.cls,"p")[0]==="level"&&x.prep>0){t.p+=k;got.push("one prepared spell")}
+    if(swapRule(c.cls,"c")[0]==="level"&&x.cant>0){t.c+=k;got.push("one cantrip")}
+    if(got.length)out.push(cName(c.cls)+" "+L+": you can replace "+got.join(" and ")+" (Spells tab)");
+  });
+  for(const k of Object.keys(S.prepLv))if(!S.classes.some(c=>c.cls===k)){delete S.prepLv[k];if(S.prepSwap)delete S.prepSwap[k]}
+  return out;
+}
+function badge(){const b=document.querySelector('[data-tab="spells"]');if(!b)return;const n=Object.values(S.prepSwap||{}).reduce((t,x)=>t+num(x.p)+num(x.c),0)+pendList().length;
+  b.textContent=n?"Spells •":"Spells";b.title=n?"Spell changes available or waiting":""}
+// A change outside the 2024 rules: a window explains the rule, with a choice to keep it or ignore it for this change.
+let bypass=false,ruleAsk=null;
+function block(why,sel,old,nv){
+  renderSpellsTab();
+  let d=$("ruleDlg");
+  if(!d){d=document.createElement("div");d.className="modal";d.id="ruleDlg";d.hidden=true;
+    d.innerHTML=`<div class="panel" role="dialog" aria-labelledby="ruleDlgT"><header><h2 id="ruleDlgT">Not in the 2024 rules</h2><button class="btn-ghost" data-act="ruleKeep" aria-label="Keep the rule">✕</button></header>
+      <p id="ruleDlgWhy" style="margin:0"></p><p id="ruleDlgChg" class="muted" style="margin:0"></p>
+      <p class="muted" style="margin:0;font-size:.85rem">To stop these checks for this character, untick the rules box above your spells.</p>
+      <div class="col" style="gap:8px"><button class="btn-accent" data-act="ruleKeep">Keep the rule</button><button data-act="ruleIgnore">Ignore the rule and make the change</button></div></div>`;
+    document.body.appendChild(d)}
+  $("ruleDlgWhy").textContent=why;
+  $("ruleDlgChg").textContent="Change you tried: "+(old||"empty")+" → "+(nv||"empty");
+  ruleAsk={sel:sel&&sel.id,nv};d.hidden=false;setTimeout(()=>{const k=d.querySelector(".btn-accent");if(k)k.focus()},0);
+}
+Object.assign(ACT,{
+  ruleKeep:()=>{$("ruleDlg").hidden=true;ruleAsk=null},
+  ruleIgnore:()=>{$("ruleDlg").hidden=true;const q=ruleAsk;ruleAsk=null;const sel=q&&$(q.sel);if(!sel)return;
+    sel.value=q.nv;bypass=true;try{sel.dispatchEvent(new Event("change",{bubbles:true}))}finally{bypass=false}
+    setTimeout(()=>{renderSpellsTab();badge();toast("Change made","2024 rule ignored for this change: "+(q.nv||"box emptied"),"")},0)}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ruleDlg")&&!$("ruleDlg").hidden){ACT.ruleKeep()}});
+function applyPending(){
+  const done=[],skip=[];
+  pendList().forEach(p=>{const arr=prepOf(p.c)[p.kd];if(p.nv&&arr.some((x,j)=>x===p.nv&&j!==p.i)){skip.push(p.nv);return}arr[p.i]=p.nv;done.push((p.old||"empty")+" → "+(p.nv||"empty"))});
+  for(const c of Object.keys(S.prepPending||{})){for(const kd of ["c","p"]){const arr=prepOf(c)[kd];while(arr.length&&!arr[arr.length-1])arr.pop()}}
+  S.prepPending={};return {done,skip};
+}
+document.addEventListener("change",e=>{
+  const el=e.target;if(bypass||!el||!el.dataset||!el.dataset.pb||!prepWait()||S.example)return;
+  const [c,kd,si]=el.dataset.pb.split("|"),i=Number(si),arr=prepOf(c)[kd],old=arr[i]||"",nv=el.value;
+  const cls=S.classes.find(k=>k.cls===c),x=cls&&casterInfo(cls),limit=x?(kd==="c"?x.cant:x.prep):0;
+  if(!old||i>=limit)return;
+  const [when,n]=swapRule(c,kd),what=kd==="c"?"cantrip":"prepared spell",key=kd+":"+i,P=pend()[c]||{};
+  if(when==="level"){
+    if(nv===old)return;
+    const t=tokens(c);
+    if(num(t[kd])>0){t[kd]=num(t[kd])-1;S.prepSwap[c]=t;setTimeout(()=>{toast("Spell replaced",old+" → "+nv+" (your level-up change"+(kd==="c"?" for a cantrip":"")+")","");badge()},0);return}
+    e.stopImmediatePropagation();
+    block(cName(c)+"s replace one "+what+" only when they gain a level"+(cLvl(cls)<20?" (next chance: "+cName(c)+" level "+(cLvl(cls)+1)+")":"")+".",el,old,nv);
+    return;
+  }
+  e.stopImmediatePropagation();
+  const others=Object.keys(P).filter(k=>k.startsWith(kd+":")&&k!==key).length;
+  if(nv!==old&&others>=n){block(cName(c)+"s replace only one "+what+" per Long Rest, and another change is already waiting. You can also cancel that change under its box.",el,old,nv);return}
+  const Q=pend()[c]||(pend()[c]={});
+  if(nv===old)delete Q[key];else Q[key]=nv;
+  if(!Object.keys(Q).length)delete pend()[c];
+  renderSpellsTab();save();badge();
+  toast(nv===old?"Change cancelled":"Change saved for your next Long Rest",nv===old?old+" stays prepared":(old+" stays prepared until then; "+(nv||"the box will be emptied")+" replaces it after the Long Rest"),"");
+},true);
+const _renderSpellsTab=renderSpellsTab;
+renderSpellsTab=function(){
+  _renderSpellsTab();
+  const host=$("spells");if(!host)return;
+  const L=pendList();
+  for(const p of L){const sel=$("pb-"+p.c+"-"+p.kd+"-"+p.i);if(!sel)continue;sel.value=p.old;const n=document.createElement("div");n.className="bi";n.style.cssText="background:var(--brass-soft);border:1px solid var(--brass);border-radius:6px;padding:3px 6px;color:var(--ink)";
+    n.innerHTML=`<span>→ <b>${esc(p.nv||"Empty box")}</b> after your next Long Rest</span><button class="btn-ghost" data-act="prepCancel" data-v="${esc(p.c+"|"+p.kd+"|"+p.i)}" style="padding:0 4px">Cancel</button>`;sel.after(n)}
+  let bar=$("prepWaitBar");if(!bar){bar=document.createElement("div");bar.id="prepWaitBar";bar.className="col";bar.style.cssText="gap:6px;font-size:.88rem;padding:8px 10px;border-radius:8px;background:var(--sunk)";host.parentNode.insertBefore(bar,host)}
+  const casters=S.classes.filter(c=>casterInfo(c));
+  const rows=casters.map(c=>{const t=tokens(c.cls),av=[num(t.p)?num(t.p)+" spell"+(num(t.p)>1?"s":""):"",num(t.c)?num(t.c)+" cantrip"+(num(t.c)>1?"s":""):""].filter(Boolean);
+    return `<div><b>${esc(cName(c.cls))}</b> <span class="muted">${esc(ruleText(c.cls))}</span>${prepWait()&&av.length?` <span class="tag ok">Level-up change ready: ${esc(av.join(" and "))}</span> <button class="btn-ghost" data-act="prepSwapSkip" data-v="${esc(c.cls)}" style="padding:0 4px" title="Keep your spells as they are">Skip</button>`:""}</div>`}).join("");
+  bar.innerHTML=`<label class="chk" style="font-size:.88rem;color:var(--ink)"><input type="checkbox" id="prepWaitChk"${prepWait()?" checked":""}>Follow the 2024 rules for changing prepared spells and cantrips</label>${prepWait()?rows:`<div class="muted">Off: you can change any spell at any time, right away.</div>`}${L.length?`<div class="row" style="gap:8px"><span class="tag ok">${L.length} change${L.length>1?"s":""} waiting for a Long Rest</span><button class="btn-ghost" data-act="prepApplyNow" title="For example while creating the character, or if your DM allows it">Apply now</button></div>`:""}`;
+  badge();
+};
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="prepWaitChk"){S.prepWait=e.target.checked;S.example=false;S.prepLv={};checkLevels();renderSpellsTab();save()}});
+// Level up: reminder in the window before confirming, and in the message after.
+const _renderLu=renderLu;
+renderLu=function(){_renderLu();try{if(!prepWait())return;const p=luPlan();if(p.isNew)return;const x=casterInfo(p.c);if(!x)return;
+  const L=[];if(swapRule(p.c.cls,"p")[0]==="level"&&x.prep>0)L.push("one prepared spell");if(swapRule(p.c.cls,"c")[0]==="level"&&x.cant>0)L.push("one cantrip");
+  if(L.length)$("luInfo").insertAdjacentHTML("beforeend",`<li><b>Spell change:</b> you can also replace ${esc(L.join(" and "))} with another ${esc(cName(p.c.cls))} option, in the Spells tab after confirming.</li>`)}catch(e){}};
+const _luApply=ACT.luApply;
+ACT.luApply=(...a)=>{_luApply(...a);const g=checkLevels();if(g.length){const d=$("toast").querySelector(".det");if(d)d.textContent+=" · "+g.join(" · ");renderSpellsTab()}};
+Object.assign(ACT,{prepSwapSkip:v=>{if(S.prepSwap)delete S.prepSwap[v];renderSpellsTab()}});
+const _long=ACT.long;
+const _restAsk=ACT.restAsk;
+Object.assign(ACT,{
+  prepCancel:v=>{const [c,kd,i]=v.split("|"),P=pend()[c];if(P){delete P[kd+":"+i];if(!Object.keys(P).length)delete pend()[c]}renderSpellsTab()},
+  prepApplyNow:()=>{const r=applyPending();renderSpellsTab();toast("Prepared spells changed",r.done.join(", ")+(r.skip.length?" · Skipped (already prepared): "+r.skip.join(", "):""),"")},
+  long:(...a)=>{_long(...a);const L=pendList();if(!L.length)return;const r=applyPending();renderSpellsTab();
+    setTimeout(()=>toast("Long rest","Recovered everything. Prepared spells changed: "+r.done.join(", ")+(r.skip.length?" · Skipped (already prepared): "+r.skip.join(", "):""),"",null,true),0)},
+  restAsk:(...a)=>{_restAsk(...a);const L=pendList();if(!L.length||a[0]!=="long")return;const ul=$("rdList");if(ul){const li=document.createElement("li");li.textContent="Prepared spells change: "+L.map(p=>(p.old||"empty")+" → "+(p.nv||"empty")).join(", ");ul.appendChild(li)}}
+});
+// Initiative button: easier to spot, with a short sword clash when rolled.
+function clash(){const b=$("initRoll");if(!b)return 0;
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return 0;
+  const r=b.getBoundingClientRect();const d=document.createElement("div");d.className="swordClash";d.setAttribute("aria-hidden","true");
+  d.style.left=(r.left+r.width/2)+"px";d.style.top=(r.top+r.height/2)+"px";
+  const sw='<path d="M0-30L3.5-23V6h-7V-23Z" fill="currentColor"/><rect x="-10" y="6" width="20" height="4" rx="2" fill="currentColor"/><rect x="-2" y="10" width="4" height="10" fill="currentColor"/><circle cy="22" r="3" fill="currentColor"/>';
+  d.innerHTML=`<svg viewBox="-32 -32 64 64"><g class="sl">${sw}</g><g class="sr">${sw}</g><path class="sp" d="M0-16l2.5 7 7.5 1-6 4.5 2 7.5L0 0l-6 4.5 2-7.5-6-4.5 7.5-1Z"/></svg>`;
+  document.body.appendChild(d);b.classList.remove("clash");void b.offsetWidth;b.classList.add("clash");
+  setTimeout(()=>{d.remove();b.classList.remove("clash")},900);return 750}
+(function(){const b=$("initRoll");if(!b)return;b.classList.add("initBig");b.setAttribute("aria-label","Roll initiative");
+  const n=b.nextElementSibling;if(n&&n.textContent.trim()==="Initiative")n.hidden=true})();
+// Effect source: from you (default) or from someone else (a Bless from an ally…).
+// Only your own effects count as your Concentration.
+function fromOther(e){return !!e&&e.src==="other"}
+function srcLabel(e){return fromOther(e)?"From "+(String(e.by||"").trim()||"someone else"):"From you"}
+const _effFx=effFx;
+effFx=function(){const o=_effFx.apply(this,arguments);o.conc=effOn().filter(e=>e.conc&&!e.perm&&!fromOther(e)).map(e=>e.name||"Effect");return o};
+const _renderEffects=renderEffects;
+renderEffects=function(){_renderEffects.apply(this,arguments);
+  const qa=$("effPreset");
+  if(qa&&!$("effFrom")){const row=qa.closest(".row");if(row){row.id="effFromRow";
+    row.insertAdjacentHTML("beforeend",`<label class="f">Cast by<select id="effFrom"><option value="me">You</option><option value="other">Someone else</option></select></label><label class="f" id="effByWrap" hidden>Who (optional)<input id="effBy" placeholder="Ally's name"></label>`)}}
+  document.querySelectorAll("#effects details[data-ef]").forEach(d=>{
+    const e=(S.effects||[]).find(x=>x.id===d.dataset.ef),item=d.closest(".item.eff");if(!e||!item)return;
+    item.classList.toggle("other",fromOther(e));
+    const eh=item.querySelector(".eh"),nm=eh&&eh.querySelector(".en");
+    if(nm){const t=document.createElement("span");t.className="efsrc";t.textContent=srcLabel(e);nm.insertAdjacentElement("afterend",t)}
+    if(fromOther(e)&&e.conc&&!e.perm)eh.querySelectorAll(".tag").forEach(t=>{if(t.textContent==="Concentration"){t.textContent="Their concentration";t.title="The caster concentrates on it: remove it if they lose Concentration. It doesn't use your Concentration."}});
+    const mfx=d.querySelector(".mfx");
+    if(mfx)mfx.insertAdjacentHTML("afterbegin",`<label class="f">Source<select data-efsrc="${esc(e.id)}"><option value="me">You</option><option value="other">Someone else</option></select></label>${fromOther(e)?`<label class="f">Who<input data-efby="${esc(e.id)}" placeholder="Ally's name"></label>`:""}`);
+    const sl=d.querySelector("[data-efsrc]");if(sl)sl.value=fromOther(e)?"other":"me";
+    const by=d.querySelector("[data-efby]");if(by)by.value=e.by||"";
+  });
+};
+document.addEventListener("change",e=>{const el=e.target;if(!el)return;
+  if(el.id==="effFrom"){const w=$("effByWrap");if(w)w.hidden=el.value!=="other";return}
+  if(el.id==="effPreset"&&el.value){const src=($("effFrom")||{}).value||"me",by=(($("effBy")||{}).value||"").trim(),n0=(S.effects||[]).length;
+    setTimeout(()=>{if(src!=="other")return;S.effects.slice(n0).forEach(x=>{x.src="other";if(by)x.by=by});renderEffects();refresh();save()},0);return}
+  const id=el.dataset&&(el.dataset.efsrc||el.dataset.efby);if(!id)return;
+  const ef=(S.effects||[]).find(x=>x.id===id);if(!ef)return;e.stopImmediatePropagation();
+  if(el.dataset.efsrc){if(el.value==="other")ef.src="other";else{delete ef.src;delete ef.by}}else{const v=el.value.trim();if(v)ef.by=v;else delete ef.by}
+  S.example=false;renderEffects();refresh();save();
+},true);
+// Rolling initiative: ask whether to use the turn helper for this fight.
+const _init=ACT.init;
+ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
+  if(m==="always")newFight("on");
+  else if(m==="ask")setTimeout(()=>{$("initDlgV").textContent=r&&r.total!=null?r.total:"";$("initRemember").checked=false;$("initDlg").hidden=false;setTimeout(()=>{const b=$("initDlg").querySelector(".btn-accent");if(b)b.focus()},0)},wait);
+  return r};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("initDlg")&&!$("initDlg").hidden){ACT.initNo();refresh();save()}});
+const _refresh=refresh;
+refresh=function(){_refresh();try{const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
+ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{renderEffects()}catch(e){}renderTurn();
+})();
+
+</script>
 </body>
 </html>
