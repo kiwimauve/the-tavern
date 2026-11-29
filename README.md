@@ -1,4 +1,4 @@
-# The Tavern — site d'outils D&D 2024 (v1.8.0)
+# The Tavern — site d'outils D&D 2024 (v1.9.0)
 
 Site statique, avec des comptes optionnels (nom d'usager + mot de passe) gérés par Firebase.
 
@@ -11,7 +11,7 @@ admin/index.html                 page propriétaire : statistiques et messages (
 firebase-config.js               TES paramètres Firebase (à remplir, étape B4)
 firestore.rules                  règles de sécurité à coller dans Firebase (étape B3)
 404.html, .nojekyll              pages et réglage pour GitHub Pages
-tools/character-sheet/index.html fiche personnage (v1.18.0, avec le turn helper)
+tools/character-sheet/index.html fiche personnage (v1.19.0, avec le turn helper)
 tools/combat-tracker/index.html  DM Combat Tracker (v1.9.0)
 tools/character-sheet-beta/      ancienne adresse de la version de test : renvoie vers la fiche
 ```
