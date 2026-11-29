@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.20.0">
+<meta name="version" content="1.20.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -720,7 +720,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.20.0";
+const APP_VERSION="1.20.1";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -4117,6 +4117,10 @@ html.wide .bar .wrap{flex-wrap:wrap!important}
 .wzChip{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--sunk);margin-right:3px}
 .wzBon{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
 .wzBon legend{font-size:.85rem;color:var(--muted);padding:0 4px}
+.rpRow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.rpRow .muted{font-size:.85rem}
+.rpRow.lock{opacity:.55}
+.rpUse{white-space:nowrap;font-size:.85rem;font-weight:700;text-align:right}
 @media (max-width:760px){#turnPanel{top:auto;height:78vh;width:100vw;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}}
 @media print{#turnPanel,#turnBtn,#reactChip{display:none!important}}
 `;
@@ -4579,7 +4583,7 @@ const _restAsk=ACT.restAsk;
 Object.assign(ACT,{
   prepCancel:v=>{const [c,kd,i]=v.split("|"),P=pend()[c];if(P){delete P[kd+":"+i];if(!Object.keys(P).length)delete pend()[c]}renderSpellsTab()},
   prepApplyNow:()=>{const r=applyPending();renderSpellsTab();toast("Prepared spells changed",r.done.join(", ")+(r.skip.length?" · Skipped (already prepared): "+r.skip.join(", "):""),"")},
-  long:(...a)=>{_long(...a);const L=pendList();if(!L.length)return;const r=applyPending();renderSpellsTab();
+  long:(...a)=>{_long(...a);try{const d=raceData();if(d&&d.name==="Human"&&d.ed==="2024"&&!S.inspiration){S.inspiration=true;toast("Resourceful","Human: you gain Heroic Inspiration after a Long Rest","")}}catch(e){}const L=pendList();if(!L.length)return;const r=applyPending();renderSpellsTab();
     setTimeout(()=>toast("Long rest","Recovered everything. Prepared spells changed: "+r.done.join(", ")+(r.skip.length?" · Skipped (already prepared): "+r.skip.join(", "):""),"",null,true),0)},
   restAsk:(...a)=>{_restAsk(...a);const L=pendList();if(!L.length||a[0]!=="long")return;const ul=$("rdList");if(ul){const li=document.createElement("li");li.textContent="Prepared spells change: "+L.map(p=>(p.old||"empty")+" → "+(p.nv||"empty")).join(", ");ul.appendChild(li)}}
 });
@@ -4683,7 +4687,7 @@ const RACES={
 "Aasimar":{
  "2024":{src:"Player's Handbook (2024)",p:["Darkvision 60 ft","Resistance to Necrotic and Radiant damage","Light cantrip (CHA)"],
   tr:[["a","hands","Healing Hands","Magic action: touch a creature, it regains PB d4 HP.",1,"long"],
-      ["b","reveal","Celestial Revelation","1 minute: Heavenly Wings (Fly Speed), Inner Radiance (bright light, Radiant damage to nearby creatures) or Necrotic Shroud (Frightened). Once per turn, extra damage equal to PB.",1,"long",3]]},
+      ["b","reveal","Celestial Revelation","1 minute: Heavenly Wings (Fly Speed equal to your Speed), Inner Radiance (Bright Light 10 ft; at the end of each of your turns, creatures within 10 ft take Radiant damage equal to PB) or Necrotic Shroud (creatures within 10 ft: CHA save, DC 8 + CHA + PB, or Frightened until the end of your next turn). Once on each of your turns, extra damage equal to PB (Radiant, or Necrotic with the Shroud).",1,"long",3]]},
  "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Resistance to Necrotic and Radiant damage","Light cantrip (CHA)"],
   tr:[["a","hands","Healing Hands","Action: touch a creature, it regains PB d4 HP.",1,"long"],
       ["b","reveal","Celestial Revelation","1 minute: Heavenly Wings, Inner Radiance or Necrotic Shroud. Once per turn, extra damage equal to PB.",1,"long",3]]},
@@ -4695,7 +4699,7 @@ const RACES={
 "Dragonborn":{
  "2024":{src:"Player's Handbook (2024)",p:["Darkvision 60 ft","Resistance to your ancestry's damage type"],
   tr:[["a","breath","Breath Weapon","Replace one attack of the Attack action: 15-ft Cone or 30-ft Line, DEX save (DC 8 + CON + PB), 1d10 damage (2d10 at 5, 3d10 at 11, 4d10 at 17), half on a success.","pb","long",1,"repl"],
-      ["b","dflight","Draconic Flight","Spectral wings: Fly Speed equal to your Speed for 10 minutes.",1,"long",5]]},
+      ["b","dflight","Draconic Flight","Spectral wings: Fly Speed equal to your Speed for 10 minutes, or until you retract them or are Incapacitated.",1,"long",5]]},
  "2022":{src:"Fizban's Treasury of Dragons",p:["Resistance to your ancestry's damage type"],
   tr:[["a","breath","Breath Weapon","Replace one attack of the Attack action: 15-ft Cone or 30-ft Line, DEX save (DC 8 + CON + PB), 1d10 damage (2d10 at 5, 3d10 at 11, 4d10 at 17), half on a success.","pb","long",1,"repl"]],
   subs:{"Chromatic":{tr:[["a","ward","Chromatic Warding","Action: immunity to your ancestry's damage type for 1 minute.",1,"long",5]]},
@@ -4714,7 +4718,7 @@ const RACES={
  "2014":{src:"Mordenkainen's Tomb of Foes",p:["Superior Darkvision 120 ft","Duergar Resilience","Sunlight Sensitivity"],
   cast:[["Enlarge/Reduce",3,1,"long","Duergar Magic"],["Invisibility",5,1,"long","Duergar Magic"]]}},
 "Elf":{
- "2024":{src:"Player's Handbook (2024)",p:["Darkvision 60 ft (Drow: 120 ft)","Fey Ancestry: Advantage on saves against Charmed","Keen Senses","Trance: Long Rest in 4 hours"],
+ "2024":{src:"Player's Handbook (2024)",p:["Darkvision 60 ft (Drow: 120 ft)","Fey Ancestry: Advantage on saves to avoid or end Charmed","Keen Senses: proficiency in Insight, Perception or Survival","Trance: no sleep, magic can't put you to sleep, Long Rest in 4 hours","Lineage spells: always prepared, once each without a slot per Long Rest (INT, WIS or CHA)"],
   subs:{"Drow":{cast:[["Faerie Fire",3,1,"long","Drow lineage"],["Darkness",5,1,"long","Drow lineage"]],p:["Dancing Lights cantrip"]},
         "High Elf":{cast:[["Detect Magic",3,1,"long","High Elf lineage"],["Misty Step",5,1,"long","High Elf lineage"]],p:["Prestidigitation cantrip (swap it on a Long Rest)"]},
         "Wood Elf":{cast:[["Longstrider",3,1,"long","Wood Elf lineage"],["Pass without Trace",5,1,"long","Wood Elf lineage"]],p:["Druidcraft cantrip","Speed 35 ft"]}}},
@@ -4749,9 +4753,14 @@ const RACES={
  "2014":{src:"Mordenkainen's Tomb of Foes",p:["Superior Darkvision 120 ft","Gnome Cunning","Stone Camouflage: Advantage on Stealth in rocky terrain"],
   cast:[["Disguise Self",3,1,"long","Svirfneblin Magic (feat)"],["Blindness/Deafness",3,1,"long","Svirfneblin Magic (feat)"],["Blur",3,1,"long","Svirfneblin Magic (feat)"]]}},
 "Goliath":{
- "2024":{src:"Player's Handbook (2024)",p:["Speed 35 ft","Powerful Build"],
-  tr:[["f","giant","Giant Ancestry","Your ancestry: Cloud's Jaunt (BA teleport 30 ft), Fire's Burn (+1d10 Fire), Frost's Chill (+1d6 Cold, -10 ft Speed), Hill's Tumble (Prone), Stone's Endurance (Reaction: reduce damage 1d12 + CON), Storm's Thunder (Reaction: 1d8 Thunder).","pb","long"],
-      ["b","large","Large Form","Become Large for 10 minutes: Advantage on STR checks, +10 ft Speed.",1,"long",5]]},
+ "2024":{src:"Player's Handbook (2024)",p:["Speed 35 ft","Powerful Build: Advantage on saves to end Grappled, count as one size larger for carrying capacity"],
+  tr:[["b","large","Large Form","Become Large for 10 minutes (if there is room): Advantage on Strength checks, +10 ft Speed.",1,"long",5]],
+  subs:{"Cloud Giant":{tr:[["b","giant","Cloud's Jaunt","Teleport up to 30 ft to an unoccupied space you can see.","pb","long"]]},
+        "Fire Giant":{tr:[["f","giant","Fire's Burn","You hit a target with an attack roll: +1d10 Fire damage.","pb","long"]]},
+        "Frost Giant":{tr:[["f","giant","Frost's Chill","You hit a target with an attack roll: +1d6 Cold damage and its Speed drops by 10 ft until the start of your next turn.","pb","long"]]},
+        "Hill Giant":{tr:[["f","giant","Hill's Tumble","You hit a Large or smaller creature with an attack roll: it has the Prone condition.","pb","long"]]},
+        "Stone Giant":{tr:[["r","giant","Stone's Endurance","You take damage: roll 1d12 + CON and reduce the damage by that total.","pb","long"]]},
+        "Storm Giant":{tr:[["r","giant","Storm's Thunder","A creature within 60 ft damages you: it takes 1d8 Thunder damage.","pb","long"]]}}},
  "2022":{src:"Monsters of the Multiverse",p:["Little Giant: proficiency in Athletics, Powerful Build","Mountain Born: resistance to cold, high altitude"],
   tr:[["r","stoneend","Stone's Endurance","You take damage: roll 1d12 + CON and reduce the damage by that total.","pb","long"]]},
  "2014":{src:"Volo's Guide to Monsters",p:["Natural Athlete: Athletics","Powerful Build","Mountain Born: acclimated to cold and altitude"],
@@ -4933,6 +4942,7 @@ const RACES={
 "Verdan":{
  "2014":{src:"Acquisitions Incorporated",p:["Black Blood Healing","Limited Telepathy","Persuasive","Telepathic Insight"]}},
 };
+try{Object.values(FEATS).forEach(f=>{if(f.n==="Fey Touched")f.n="Fey-Touched";if(f.n==="Shadow Touched")f.n="Shadow-Touched"})}catch(e){}
 window.TavernRaces={get RACES(){return RACES},raceData:()=>raceData(),raceXF:()=>raceXF(),raceText:()=>raceText()};
 const RACE_ED={"2024":"2024 rules","2022":"2022 (Monsters of the Multiverse and later)","2014":"2014 rules"};
 // Which species and edition this character uses.
@@ -5256,6 +5266,22 @@ function renderRail(){
   rl.hidden=!(head||items||slots.length);
 }
 
+// Species abilities on the Play tab, under Class abilities: what you have now and what comes at higher levels.
+function renderRacePanel(){
+  const cs=$("classStats"),host=cs&&cs.closest(".panel");if(!host)return;
+  let p=$("racePanel");if(!p){p=document.createElement("div");p.className="panel";p.id="racePanel";host.insertAdjacentElement("afterend",p)}
+  const d=raceData();p.hidden=!d;if(!d)return;
+  const L=lvl(),rows=[];
+  const left=key=>{const r=classMech().res.find(x=>x.key===key);return r?resLeft(r)+" of "+num(r.max)+" left":""};
+  d.tr.forEach(([k,id,t,desc,u,rs,mn])=>{const lock=L<(mn||1),n=rUses(u);
+    rows.push(`<div class="rpRow${lock?" lock":""}"><div><b>${esc(t)}</b> <span class="tag">${{b:"Bonus Action",r:"Reaction",a:"Action",f:"no action"}[k]}</span><div class="muted">${esc(desc)}</div></div><span class="rpUse">${lock?"from level "+mn:n>0?left("sp:"+id)+" · "+(rs==="short"?"Short Rest":"Long Rest"):"no limit"}</span></div>`)});
+  d.cast.forEach(([sp,mn,u,rs,tn])=>{const lock=L<(mn||1);
+    rows.push(`<div class="rpRow${lock?" lock":""}"><div><b>${esc(sp)}</b> <span class="tag">spell, no slot</span><div class="muted">${esc(tn)}</div></div><span class="rpUse">${lock?"from level "+mn:left("sp:c_"+spSlug(sp))+" · "+(rs==="short"?"Short Rest":"Long Rest")}</span></div>`)});
+  p.innerHTML=`<header><h2>Species abilities</h2><span class="muted" style="font-size:.8rem">${esc(d.name+(d.sub?" ("+d.sub+")":"")+" · "+RACE_ED[d.ed])}</span></header>
+    ${raceSubs().length&&!d.sub?`<div class="tnote" style="font-size:.85rem">Choose your lineage next to Species (top of the sheet) to get its abilities.</div>`:""}
+    ${rows.join("")||`<div class="muted">No limited-use abilities: see Species traits for the rest.</div>`}
+    ${d.p.length?`<div class="muted" style="font-size:.85rem">${d.p.map(esc).join(" · ")}</div>`:""}`;
+}
 // Species rules: choose the edition and lineage next to Species; fill Species traits from the rules.
 function renderRaceUi(){
   const sp=$("species");if(!sp)return;const lab=sp.closest("label");if(!lab)return;
@@ -5412,8 +5438,8 @@ ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
   return r};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("initDlg")&&!$("initDlg").hidden){ACT.initNo();refresh();save()}});
 const _refresh=refresh;
-refresh=function(){_refresh();try{wzButton();renderRaceUi();renderCoins();wgbEnd();const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
-ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();wzButton()}catch(e){console.error(e)}renderTurn();
+refresh=function(){_refresh();try{wzButton();renderRaceUi();renderRacePanel();renderCoins();wgbEnd();const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
+ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();renderRacePanel();wzButton()}catch(e){console.error(e)}renderTurn();
 })();
 
 </script>
