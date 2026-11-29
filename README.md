@@ -1,4 +1,4 @@
-# The Tavern — site d'outils D&D 2024 (v1.4.0)
+# The Tavern — site d'outils D&D 2024 (v1.6.0)
 
 Site statique, avec des comptes optionnels (nom d'usager + mot de passe) gérés par Firebase.
 
@@ -10,9 +10,9 @@ admin/index.html                 page propriétaire : statistiques et messages (
 firebase-config.js               TES paramètres Firebase (à remplir, étape B4)
 firestore.rules                  règles de sécurité à coller dans Firebase (étape B3)
 404.html, .nojekyll              pages et réglage pour GitHub Pages
-tools/character-sheet/index.html fiche personnage (v1.16.0)
+tools/character-sheet/index.html fiche personnage (v1.17.0, avec le turn helper)
 tools/combat-tracker/index.html  DM Combat Tracker (v1.9.0)
-tools/character-sheet-beta/      version de test de la fiche (v1.17.0-beta, mode tour), non listée sur l'accueil
+tools/character-sheet-beta/      ancienne adresse de la version de test : renvoie vers la fiche
 ```
 
 Tant que `firebase-config.js` est vide, le site marche comme avant : tout est sauvegardé dans le navigateur et le panneau de compte n'apparaît pas.
@@ -112,12 +112,12 @@ Ce sont seulement des compteurs par jour, dans la collection `stats` : aucun nom
 
 Les captures sont réduites dans le navigateur avant l'envoi (moins de 850 Ko) et stockées dans Firestore (`feedbackShots`). On n'utilise pas Firebase Storage, parce qu'il exige maintenant le plan payant Blaze. Le plan gratuit Spark donne 1 Go dans Firestore, soit plus de mille captures.
 
-## Version de test de la fiche (mode tour)
+## Ancienne version de test
 
-Adresse : `https://kiwimauve.github.io/the-tavern/tools/character-sheet-beta/`. Elle n'est pas listée sur l'accueil : donne le lien seulement aux gens qui testent.
-Elle utilise les mêmes personnages que la fiche normale (même navigateur, même compte).
+Depuis la v1.17.0 (site 1.6.0), le turn helper et les règles 2024 des sorts préparés font partie de la fiche officielle.
+`tools/character-sheet-beta/` renvoie maintenant automatiquement vers `tools/character-sheet/`, pour que les anciens liens marchent encore. Les personnages sont les mêmes.
 
-Pour l'adopter : copie `tools/character-sheet-beta/index.html` par-dessus `tools/character-sheet/index.html`, retire le bandeau « Test version » au début du `<body>`, remplace `1.17.0-beta` par `1.17.0` (deux endroits) et mets la version à jour dans `TOOLS`. Ou demande à Claude de le faire.
+Pour une prochaine version de test, demande à Claude : il la recrée dans ce dossier et remet le lien sur l'accueil.
 
 ## Ajouter un outil
 
