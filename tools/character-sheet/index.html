@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.19.0">
+<meta name="version" content="1.20.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -720,7 +720,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.19.0";
+const APP_VERSION="1.20.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -4063,6 +4063,60 @@ html.wide .bar .wrap{flex-wrap:wrap!important}
 .eff.other .efsrc,.tg.src{border-style:solid;border-color:var(--brass,#b08a3e);color:var(--ink);background:var(--brass-soft,transparent)}
 .eff.other{border-left:4px solid var(--brass,#b08a3e)}
 #effFromRow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.coinGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.coinCol{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--sunk)}
+.coinName{font-size:.78rem;color:var(--muted);font-weight:700}
+.coinAmt{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.coinCol input{width:100%;text-align:center;padding:4px 2px;font-size:.95rem}
+.coinCol input.bad{border-color:var(--bad,#b3261e);outline-color:var(--bad,#b3261e)}
+#coinTotal{font-weight:700;color:var(--ink)}
+#turnPanel .tmid{flex:1;display:flex;min-height:0}
+#turnPanel .trail{flex:0 0 60px;overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 5px 90px;border-right:1px solid var(--line);background:var(--sunk)}
+#turnPanel .trail svg{width:22px;height:22px;display:block;margin:0 auto}
+.rlc,.rli{color:var(--c);display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px;border-radius:8px;background:var(--surface);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.rlc span{font-size:.72rem;font-weight:800;color:var(--ink)}
+.rli b{font-size:.92rem;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.rli b small{font-size:.68rem;color:var(--muted);font-weight:600}
+.rli.out,.rls.out{opacity:.42}
+.rli.out svg{filter:grayscale(1)}
+.rlsep{height:1px;background:var(--line);margin:2px 4px}
+.rlh{color:var(--accent);display:flex;justify-content:center}
+.rlh svg{width:16px!important;height:16px!important}
+.rls{display:flex;align-items:center;gap:3px;color:var(--c,var(--accent))}
+.rls .lv{font-size:.7rem;font-weight:800;color:var(--muted);min-width:12px;text-align:right}
+.rls .pips{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.rls .pips i{width:7px;height:7px;transform:rotate(45deg);border:1.5px solid currentColor;border-radius:1px}
+.rls .pips i.on{background:currentColor}
+.rls .pips em{font-style:normal;font-size:.7rem;font-weight:800;color:var(--ink);margin-left:1px}
+#pouchBox{border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--surface)}
+#pouchBox summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:8px 0;font-weight:700}
+#pouchBox summary .muted{font-weight:400}
+.pouchList{display:flex;flex-direction:column;gap:4px;padding-bottom:8px}
+.pouchRow{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.pouchRow .pq{min-width:1.8em;color:var(--muted);font-variant-numeric:tabular-nums}
+.pouchRow .pn{flex:1;min-width:0}
+.pouchRow .pv{white-space:nowrap;font-size:.85rem}
+.pouchRow .px{padding:2px 9px;font-size:1rem;line-height:1}
+.pouchUndo{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;padding-top:4px}
+.wz{max-width:620px!important}
+.wzSteps{display:flex;gap:6px;list-style:none;margin:0 0 4px;padding:0;flex-wrap:wrap;counter-reset:wz}
+.wzSteps li{counter-increment:wz;font-size:.8rem;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.wzSteps li::before{content:counter(wz) ". "}
+.wzSteps li.on{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:700}
+.wzSteps li.done{color:var(--ink)}
+.wzFoot{display:flex;align-items:center;gap:10px;margin-top:14px}
+.wzFoot #wzWhy{flex:1;text-align:right;font-size:.85rem}
+.wzNote{background:var(--sunk);border-radius:8px;padding:8px 10px;font-size:.9rem;line-height:1.5}
+.wzTab{border-collapse:collapse;width:100%}
+.wzTab th,.wzTab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+.wzTab td:nth-child(n+3){text-align:center;font-variant-numeric:tabular-nums}
+.wzPB{display:inline-flex;align-items:center;gap:8px}
+.wzPB b{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.wzPB button{min-width:32px;padding:2px 8px}
+.wzPts{font-size:.95rem}.wzPts b{font-size:1.3rem}
+.wzChip{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--sunk);margin-right:3px}
+.wzBon{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.wzBon legend{font-size:.85rem;color:var(--muted);padding:0 4px}
 @media (max-width:760px){#turnPanel{top:auto;height:78vh;width:100vw;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}}
 @media print{#turnPanel,#turnBtn,#reactChip{display:none!important}}
 `;
@@ -4260,6 +4314,7 @@ function renderTurn(){
   const b=$("turnBtn");if(b){b.textContent=T?"Turn "+round:"▶ Start turn";b.title=T?"Show your turn":"Start your turn: see everything you can do"}
   if(!T||!panelOpen)return;
   const p=$("turnPanel"),body=p.querySelector(".tb"),st=body.scrollTop;
+  try{renderRail()}catch(e){console.error(e)}
   const sp=SPELLS?spellsByTime():{A:[],BA:[],R:[]};
   const warn=[];
   if(num(S.hp)<=0)warn.push(`<div class="tnote bad"><b>You're at 0 Hit Points.</b> Roll a death saving throw at the start of your turn; you can't take actions or move.<div class="row" style="margin-top:6px"><button class="btn-accent" data-act="death">Roll the death save</button><span class="muted">Successes ${S.deathS}/3 · Failures ${S.deathF}/3</span></div></div>`);
@@ -4396,7 +4451,7 @@ function ensureUi(){
   if(seg){const b=document.createElement("button");b.id="turnBtn";b.dataset.act="turnStart";b.textContent="▶ Start turn";seg.parentNode.insertBefore(b,seg);
     const c=document.createElement("button");c.id="reactChip";c.dataset.act="reactToggle";c.hidden=true;seg.parentNode.insertBefore(c,seg)}
   const p=document.createElement("aside");p.id="turnPanel";p.hidden=true;p.setAttribute("aria-label","Your turn");
-  p.innerHTML=`<div class="th"><h2 id="turnTitle">Your turn</h2><button class="btn-ghost" data-act="turnEndFight" title="End this fight: hides the helper until you roll initiative again">End fight</button><button class="btn-ghost" data-act="turnHide" aria-label="Hide the turn panel" title="Hide (the turn stays open)">✕</button></div><div class="tb"></div><div class="tf"><button class="btn-accent" data-act="turnEnd">End turn</button></div>`;
+  p.innerHTML=`<div class="th"><h2 id="turnTitle">Your turn</h2><button class="btn-ghost" data-act="turnEndFight" title="End this fight: hides the helper until you roll initiative again">End fight</button><button class="btn-ghost" data-act="turnHide" aria-label="Hide the turn panel" title="Hide (the turn stays open)">✕</button></div><div class="tmid"><div class="trail" id="turnRail" aria-label="Uses and spell slots left"></div><div class="tb"></div></div><div class="tf"><button class="btn-accent" data-act="turnEnd">End turn</button></div>`;
   document.body.appendChild(p);
   const ls=$("layoutSeg");
   if(ls){const w=document.createElement("div");w.innerHTML=`<div class="muted" style="font-size:.85rem;margin-top:6px">Turn helper on this device</div><div class="seg" id="turnModeSeg"><button data-act="turnMode" data-v="ask">Ask when I roll initiative</button><button data-act="turnMode" data-v="always">Always</button><button data-act="turnMode" data-v="never">Never</button></div><div class="muted" style="font-size:.8rem">Never: the sheet works as usual, without the Start turn button.</div>`;ls.after(...w.childNodes)}
@@ -4614,16 +4669,292 @@ function xRes(){
     if(/Diviner/.test(x)&&L>=10)R("wizard","eye","The Third Eye",1,"short");
     if(/Illusionist/.test(x)&&L>=6){R("wizard","phbeast","Phantasmal Creatures (free Summon Beast)",1,"long");R("wizard","phfey","Phantasmal Creatures (free Summon Fey)",1,"long")}
     if(/Illusionist/.test(x)&&L>=10)R("wizard","iself","Illusory Self",1,"short")}
-  const L=totLv(),P=pb();
-  if(isSp(/dragonborn/i)){R("sp","breath","Breath Weapon",P,"long");if(L>=5)R("sp","dflight","Draconic Flight",1,"long")}
-  if(isSp(/goliath/i)){R("sp","giant","Giant Ancestry",P,"long");if(L>=5)R("sp","large","Large Form",1,"long")}
-  if(isSp(/\borc/i)){R("sp","rush","Adrenaline Rush",P,"short");R("sp","endure","Relentless Endurance",1,"long")}
-  if(isSp(/aasimar/i)){R("sp","hands","Healing Hands",1,"long");if(L>=3)R("sp","reveal","Celestial Revelation",1,"long")}
-  if(isSp(/dwarf/i))R("sp","stone","Stonecunning",P,"long");
+  raceRes().forEach(r=>o.push(r));
   return o;
 }
 const _classMech=classMech;
 classMech=function(){const o=_classMech.apply(this,arguments);if(!o._x){o._x=true;xRes().forEach(r=>{if(!o.res.some(q=>q.key===r.key))o.res.push(r)})}return o};
+
+// ---------- Species (races) from every 5e book: 2024, 2022 (Monsters of the Multiverse and later) and 2014 ----------
+// Trait: [kind, id, title, description, uses, reset, minLevel, flags]
+//   kind: b = Bonus Action, r = Reaction, a = Action, f = no action. uses: "pb", a number, or 0 (no limit).
+// Cast: [spell, minLevel, uses, reset, trait name] — cast without a spell slot.
+const RACES={
+"Aasimar":{
+ "2024":{src:"Player's Handbook (2024)",p:["Darkvision 60 ft","Resistance to Necrotic and Radiant damage","Light cantrip (CHA)"],
+  tr:[["a","hands","Healing Hands","Magic action: touch a creature, it regains PB d4 HP.",1,"long"],
+      ["b","reveal","Celestial Revelation","1 minute: Heavenly Wings (Fly Speed), Inner Radiance (bright light, Radiant damage to nearby creatures) or Necrotic Shroud (Frightened). Once per turn, extra damage equal to PB.",1,"long",3]]},
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Resistance to Necrotic and Radiant damage","Light cantrip (CHA)"],
+  tr:[["a","hands","Healing Hands","Action: touch a creature, it regains PB d4 HP.",1,"long"],
+      ["b","reveal","Celestial Revelation","1 minute: Heavenly Wings, Inner Radiance or Necrotic Shroud. Once per turn, extra damage equal to PB.",1,"long",3]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Darkvision 60 ft","Resistance to Necrotic and Radiant damage","Light cantrip (CHA)"],
+  tr:[["a","hands","Healing Hands","Action: touch a creature, it regains HP equal to your level.",1,"long"]],
+  subs:{"Protector":{tr:[["a","reveal","Radiant Soul","1 minute: flying speed 30 ft; once per turn, extra Radiant damage equal to your level.",1,"long",3]]},
+        "Scourge":{tr:[["a","reveal","Radiant Consumption","1 minute: shed light, Radiant damage to you and creatures within 10 ft each turn; once per turn, extra Radiant damage equal to your level.",1,"long",3]]},
+        "Fallen":{tr:[["a","reveal","Necrotic Shroud","1 minute: creatures within 10 ft make a CHA save or are Frightened; once per turn, extra Necrotic damage equal to your level.",1,"long",3]]}}}},
+"Dragonborn":{
+ "2024":{src:"Player's Handbook (2024)",p:["Darkvision 60 ft","Resistance to your ancestry's damage type"],
+  tr:[["a","breath","Breath Weapon","Replace one attack of the Attack action: 15-ft Cone or 30-ft Line, DEX save (DC 8 + CON + PB), 1d10 damage (2d10 at 5, 3d10 at 11, 4d10 at 17), half on a success.","pb","long",1,"repl"],
+      ["b","dflight","Draconic Flight","Spectral wings: Fly Speed equal to your Speed for 10 minutes.",1,"long",5]]},
+ "2022":{src:"Fizban's Treasury of Dragons",p:["Resistance to your ancestry's damage type"],
+  tr:[["a","breath","Breath Weapon","Replace one attack of the Attack action: 15-ft Cone or 30-ft Line, DEX save (DC 8 + CON + PB), 1d10 damage (2d10 at 5, 3d10 at 11, 4d10 at 17), half on a success.","pb","long",1,"repl"]],
+  subs:{"Chromatic":{tr:[["a","ward","Chromatic Warding","Action: immunity to your ancestry's damage type for 1 minute.",1,"long",5]]},
+        "Metallic":{tr:[["a","breath2","Metallic Breath Weapon","Action: 15-ft Cone, CON save: Enervating Breath (Incapacitated) or Repulsion Breath (pushed 20 ft and Prone).",1,"long",5]]},
+        "Gem":{p:["Psionic Mind: telepathy 30 ft"],tr:[["b","gemflight","Gem Flight","Spectral wings: flying speed equal to your walking speed for 1 minute.",1,"long",5]]}}},
+ "2014":{src:"Player's Handbook (2014)",p:["Resistance to your ancestry's damage type"],
+  tr:[["a","breath","Breath Weapon","Action: 5-by-30-ft Line or 15-ft Cone, save DC 8 + CON + PB, 2d6 damage (3d6 at 6, 4d6 at 11, 5d6 at 16), half on a success.",1,"short"]]}},
+"Dwarf":{
+ "2024":{src:"Player's Handbook (2024)",p:["Darkvision 120 ft","Resistance to Poison damage, Advantage on saves against Poisoned","Dwarven Toughness: +1 HP per level"],
+  tr:[["b","stone","Stonecunning","Tremorsense 60 ft for 10 minutes (on or touching stone).","pb","long"]]},
+ "2014":{src:"Player's Handbook (2014)",p:["Darkvision 60 ft","Dwarven Resilience: resistance to poison damage, Advantage on saves against poison","Speed 25 ft, not reduced by heavy armor"],
+  subs:{"Hill":{p:["Dwarven Toughness: +1 HP per level"]},"Mountain":{p:["Light and medium armor proficiency"]}}}},
+"Duergar":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 120 ft","Resistance to poison damage, Advantage on saves against Poisoned","Psionic Fortitude: Advantage on saves against Charmed and Stunned"],
+  cast:[["Enlarge/Reduce",3,1,"long","Duergar Magic"],["Invisibility",5,1,"long","Duergar Magic"]]},
+ "2014":{src:"Mordenkainen's Tomb of Foes",p:["Superior Darkvision 120 ft","Duergar Resilience","Sunlight Sensitivity"],
+  cast:[["Enlarge/Reduce",3,1,"long","Duergar Magic"],["Invisibility",5,1,"long","Duergar Magic"]]}},
+"Elf":{
+ "2024":{src:"Player's Handbook (2024)",p:["Darkvision 60 ft (Drow: 120 ft)","Fey Ancestry: Advantage on saves against Charmed","Keen Senses","Trance: Long Rest in 4 hours"],
+  subs:{"Drow":{cast:[["Faerie Fire",3,1,"long","Drow lineage"],["Darkness",5,1,"long","Drow lineage"]],p:["Dancing Lights cantrip"]},
+        "High Elf":{cast:[["Detect Magic",3,1,"long","High Elf lineage"],["Misty Step",5,1,"long","High Elf lineage"]],p:["Prestidigitation cantrip (swap it on a Long Rest)"]},
+        "Wood Elf":{cast:[["Longstrider",3,1,"long","Wood Elf lineage"],["Pass without Trace",5,1,"long","Wood Elf lineage"]],p:["Druidcraft cantrip","Speed 35 ft"]}}},
+ "2014":{src:"Player's Handbook (2014)",p:["Darkvision 60 ft","Fey Ancestry: Advantage against being charmed, magic can't put you to sleep","Keen Senses","Trance"],
+  subs:{"High Elf":{p:["One wizard cantrip (INT)","Extra language"]},"Wood Elf":{p:["Speed 35 ft","Mask of the Wild: hide when lightly obscured by nature"]},
+        "Drow":{p:["Superior Darkvision 120 ft","Sunlight Sensitivity","Dancing Lights cantrip"],cast:[["Faerie Fire",3,1,"long","Drow Magic"],["Darkness",5,1,"long","Drow Magic"]]}}}},
+"Eladrin":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Fey Ancestry","Trance"],
+  tr:[["b","feystep","Fey Step","Teleport up to 30 ft. From level 3, add your season's effect (Autumn, Winter, Spring, Summer).","pb","long"]]},
+ "2014":{src:"Mordenkainen's Tomb of Foes",p:["Darkvision 60 ft","Fey Ancestry","Trance"],
+  tr:[["b","feystep","Fey Step","Teleport up to 30 ft (season effects in later printings).",1,"short"]]}},
+"Sea Elf":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Swimming speed, breathe air and water","Resistance to cold damage","Fey Ancestry","Trance","Friend of the Sea"]},
+ "2014":{src:"Mordenkainen's Tomb of Foes",p:["Darkvision 60 ft","Swimming speed 30 ft, breathe air and water","Child of the Sea: resistance to cold","Friend of the Sea"]}},
+"Shadar-kai":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Resistance to necrotic damage","Fey Ancestry","Trance"],
+  tr:[["b","raven","Blessing of the Raven Queen","Teleport up to 30 ft. From level 3, resistance to all damage until the start of your next turn.","pb","long"]]},
+ "2014":{src:"Mordenkainen's Tomb of Foes",p:["Darkvision 60 ft","Resistance to necrotic damage","Fey Ancestry","Trance"],
+  tr:[["b","raven","Blessing of the Raven Queen","Teleport up to 15 ft. From level 3, resistance to all damage until the start of your next turn.",1,"long"]]}},
+"Astral Elf":{
+ "2022":{src:"Spelljammer: Adventures in Space",p:["Darkvision 60 ft","Fey Ancestry","Astral Fire: Dancing Lights, Light or Sacred Flame cantrip","Starlight Trance"],
+  tr:[["b","starstep","Starlight Step","Teleport up to 30 ft to a space you can see.","pb","long"]]}},
+"Gnome":{
+ "2024":{src:"Player's Handbook (2024)",p:["Darkvision 60 ft","Gnomish Cunning: Advantage on INT, WIS and CHA saves"],
+  subs:{"Forest Gnome":{p:["Minor Illusion cantrip"],cast:[["Speak with Animals",1,"pb","long","Forest Gnome"]]},"Rock Gnome":{p:["Mending and Prestidigitation cantrips","Build tiny clockwork devices"]}}},
+ "2014":{src:"Player's Handbook (2014)",p:["Darkvision 60 ft","Gnome Cunning: Advantage on INT, WIS and CHA saves against magic","Speed 25 ft"],
+  subs:{"Forest Gnome":{p:["Minor Illusion cantrip","Speak with Small Beasts"]},"Rock Gnome":{p:["Artificer's Lore","Tinker"]}}}},
+"Deep Gnome":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 120 ft","Gnomish Magic Resistance: Advantage on INT, WIS and CHA saves against spells"],
+  tr:[["f","camo","Svirfneblin Camouflage","Advantage on a Dexterity (Stealth) check.","pb","long"]],
+  cast:[["Disguise Self",3,1,"long","Gift of the Svirfneblin"],["Nondetection",5,1,"long","Gift of the Svirfneblin"]]},
+ "2014":{src:"Mordenkainen's Tomb of Foes",p:["Superior Darkvision 120 ft","Gnome Cunning","Stone Camouflage: Advantage on Stealth in rocky terrain"],
+  cast:[["Disguise Self",3,1,"long","Svirfneblin Magic (feat)"],["Blindness/Deafness",3,1,"long","Svirfneblin Magic (feat)"],["Blur",3,1,"long","Svirfneblin Magic (feat)"]]}},
+"Goliath":{
+ "2024":{src:"Player's Handbook (2024)",p:["Speed 35 ft","Powerful Build"],
+  tr:[["f","giant","Giant Ancestry","Your ancestry: Cloud's Jaunt (BA teleport 30 ft), Fire's Burn (+1d10 Fire), Frost's Chill (+1d6 Cold, -10 ft Speed), Hill's Tumble (Prone), Stone's Endurance (Reaction: reduce damage 1d12 + CON), Storm's Thunder (Reaction: 1d8 Thunder).","pb","long"],
+      ["b","large","Large Form","Become Large for 10 minutes: Advantage on STR checks, +10 ft Speed.",1,"long",5]]},
+ "2022":{src:"Monsters of the Multiverse",p:["Little Giant: proficiency in Athletics, Powerful Build","Mountain Born: resistance to cold, high altitude"],
+  tr:[["r","stoneend","Stone's Endurance","You take damage: roll 1d12 + CON and reduce the damage by that total.","pb","long"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Natural Athlete: Athletics","Powerful Build","Mountain Born: acclimated to cold and altitude"],
+  tr:[["r","stoneend","Stone's Endurance","You take damage: roll 1d12 + CON and reduce the damage by that total.",1,"short"]]}},
+"Halfling":{
+ "2024":{src:"Player's Handbook (2024)",p:["Brave: Advantage on saves against Frightened","Halfling Nimbleness","Naturally Stealthy","Speed 30 ft"],
+  tr:[["f","luck","Luck","You roll a 1 on a D20 Test: reroll it and use the new roll.",0]]},
+ "2014":{src:"Player's Handbook (2014)",p:["Brave","Halfling Nimbleness","Speed 25 ft"],
+  tr:[["f","luck","Lucky","You roll a 1 on an attack roll, ability check or saving throw: reroll it.",0]],
+  subs:{"Lightfoot":{p:["Naturally Stealthy"]},"Stout":{p:["Stout Resilience: resistance to poison, Advantage on saves against poison"]}}}},
+"Human":{
+ "2024":{src:"Player's Handbook (2024)",p:["Resourceful: gain Heroic Inspiration after each Long Rest","Skillful: one skill proficiency","Versatile: an Origin feat"]},
+ "2014":{src:"Player's Handbook (2014)",p:["+1 to all ability scores (variant: +1 to two scores, a skill and a feat)"]}},
+"Orc":{
+ "2024":{src:"Player's Handbook (2024)",p:["Darkvision 120 ft"],
+  tr:[["b","rush","Adrenaline Rush","Dash, and gain Temporary HP equal to PB.","pb","short"],["f","endure","Relentless Endurance","You drop to 0 HP without dying outright: drop to 1 HP instead.",1,"long"]]},
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Powerful Build"],
+  tr:[["b","rush","Adrenaline Rush","Dash, and gain Temporary HP equal to PB.","pb","short"],["f","endure","Relentless Endurance","You drop to 0 HP without dying outright: drop to 1 HP instead.",1,"long"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Darkvision 60 ft","Powerful Build","Menacing: Intimidation proficiency"],
+  tr:[["b","aggr","Aggressive","Move up to your Speed toward a hostile creature you can see.",0]]}},
+"Half-Orc":{
+ "2014":{src:"Player's Handbook (2014)",p:["Darkvision 60 ft","Menacing: Intimidation proficiency","Savage Attacks: one extra weapon damage die on a melee critical hit"],
+  tr:[["f","endure","Relentless Endurance","You drop to 0 HP without being killed outright: drop to 1 HP instead.",1,"long"]]}},
+"Half-Elf":{
+ "2014":{src:"Player's Handbook (2014)",p:["Darkvision 60 ft","Fey Ancestry","Skill Versatility: two skills"]}},
+"Tiefling":{
+ "2024":{src:"Player's Handbook (2024)",p:["Darkvision 60 ft","Otherworldly Presence: Thaumaturgy cantrip"],
+  subs:{"Abyssal":{p:["Resistance to Poison damage","Poison Spray cantrip"],cast:[["Ray of Sickness",3,1,"long","Abyssal legacy"],["Hold Person",5,1,"long","Abyssal legacy"]]},
+        "Chthonic":{p:["Resistance to Necrotic damage","Chill Touch cantrip"],cast:[["False Life",3,1,"long","Chthonic legacy"],["Ray of Enfeeblement",5,1,"long","Chthonic legacy"]]},
+        "Infernal":{p:["Resistance to Fire damage","Fire Bolt cantrip"],cast:[["Hellish Rebuke",3,1,"long","Infernal legacy"],["Darkness",5,1,"long","Infernal legacy"]]}}},
+ "2014":{src:"Player's Handbook (2014)",p:["Darkvision 60 ft","Hellish Resistance: resistance to fire damage","Thaumaturgy cantrip"],
+  cast:[["Hellish Rebuke",3,1,"long","Infernal Legacy (as a level 2 spell)"],["Darkness",5,1,"long","Infernal Legacy"]]}},
+"Bugbear":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Fey Ancestry","Long-Limbed: +5 ft reach on your turn","Powerful Build","Sneaky: Stealth proficiency"],
+  tr:[["f","surprise","Surprise Attack","You hit a creature that hasn't taken a turn yet in this combat: +2d6 damage (once per turn).",0,"",1,"once"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Darkvision 60 ft","Long-Limbed","Powerful Build","Sneaky"],
+  tr:[["f","surprise","Surprise Attack","In the first round, you hit a surprised creature: +2d6 damage (once per combat).",0,"",1,"once"]]}},
+"Goblin":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Fey Ancestry"],
+  tr:[["b","escape","Nimble Escape","Disengage or Hide.",0],["f","fury","Fury of the Small","You hit a creature larger than you: extra damage equal to PB (once per turn).","pb","long",1,"once"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Darkvision 60 ft"],
+  tr:[["b","escape","Nimble Escape","Disengage or Hide.",0],["f","fury","Fury of the Small","You damage a creature larger than you: extra damage equal to your level.",1,"short",1,"once"]]}},
+"Hobgoblin":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Fey Ancestry"],
+  tr:[["b","feygift","Fey Gift","Help action. From level 3 add Hospitality, Passage or Spite.","pb","long"],["f","fortune","Fortune from the Many","You miss or fail a check or save: add +1 per ally within 30 ft (max +3).","pb","long"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Darkvision 60 ft","Martial Training"],
+  tr:[["f","saving","Saving Face","You miss or fail a check or save: add +1 per ally within 30 ft (max +5).",1,"short"]]}},
+"Kobold":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Kobold Legacy: Craftiness, Defiance or Draconic Sorcery"],
+  tr:[["b","cry","Draconic Cry","Until your next turn, you and allies have Advantage on attacks against enemies within 10 ft.","pb","long"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Darkvision 60 ft","Pack Tactics","Sunlight Sensitivity"],
+  tr:[["a","grovel","Grovel, Cower and Beg","Action: allies gain Advantage on attacks against enemies within 10 ft of you until your next turn.",1,"short"]]}},
+"Lizardfolk":{
+ "2022":{src:"Monsters of the Multiverse",p:["Natural Armor 13 + DEX","Bite (1d6 + STR)","Hold Breath 15 minutes","Nature's Intuition"],
+  tr:[["b","jaws","Hungry Jaws","Bite attack: on a hit, gain Temporary HP equal to PB.","pb","long"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Natural Armor 13 + DEX","Bite (1d6 + STR)","Hold Breath 15 minutes","Cunning Artisan"],
+  tr:[["b","jaws","Hungry Jaws","Bite attack: on a hit, gain Temporary HP equal to CON (min 1).",1,"short"]]}},
+"Tabaxi":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Cat's Claws: climbing speed, 1d6 claws","Cat's Talent: Perception and Stealth"],
+  tr:[["f","feline","Feline Agility","Move on your turn: double your speed until the end of the turn. Recharges when you move 0 ft on a turn.",1,"short"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Darkvision 60 ft","Cat's Claws","Cat's Talent"],
+  tr:[["f","feline","Feline Agility","Move on your turn: double your speed until the end of the turn. Recharges when you move 0 ft on a turn.",1,"short"]]}},
+"Kenku":{
+ "2022":{src:"Monsters of the Multiverse",p:["Expert Duplication","Kenku Training: two skills","Mimicry"],
+  tr:[["f","recall","Kenku Recall","Advantage on a skill check with a skill you're proficient in.","pb","long"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Expert Forgery","Kenku Training","Mimicry"]}},
+"Firbolg":{
+ "2022":{src:"Monsters of the Multiverse",p:["Powerful Build","Speech of Beast and Leaf"],
+  tr:[["b","hidden","Hidden Step","Invisible until the start of your next turn (or until you attack, deal damage or force a save).","pb","long"]],
+  cast:[["Detect Magic",1,1,"long","Firbolg Magic"],["Disguise Self",1,1,"long","Firbolg Magic"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Powerful Build","Speech of Beast and Leaf"],
+  tr:[["b","hidden","Hidden Step","Invisible until the start of your next turn or until you attack or cast a spell.",1,"short"]],
+  cast:[["Detect Magic",1,1,"short","Firbolg Magic"],["Disguise Self",1,1,"short","Firbolg Magic"]]}},
+"Triton":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Amphibious, swimming speed","Emissary of the Sea","Guardian of the Depths: resistance to cold"],
+  cast:[["Fog Cloud",1,1,"long","Control Air and Water"],["Gust of Wind",3,1,"long","Control Air and Water"],["Water Walk",5,1,"long","Control Air and Water"]]},
+ "2014":{src:"Volo's Guide to Monsters",p:["Amphibious","Emissary of the Sea","Guardians of the Depths: resistance to cold"],
+  cast:[["Fog Cloud",1,1,"long","Control Air and Water"],["Gust of Wind",3,1,"long","Control Air and Water"],["Wall of Water",5,1,"long","Control Air and Water"]]}},
+"Yuan-ti":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Magic Resistance: Advantage on saves against spells","Poison Resilience","Poison Spray cantrip, Animal Friendship on snakes at will"],
+  cast:[["Suggestion",3,1,"long","Serpentine Spellcasting"]]},
+ "2014":{src:"Volo's Guide to Monsters (Yuan-ti Pureblood)",p:["Darkvision 60 ft","Magic Resistance","Poison Immunity","Poison Spray cantrip, Animal Friendship on snakes at will"],
+  cast:[["Suggestion",3,1,"long","Innate Spellcasting"]]}},
+"Tortle":{
+ "2022":{src:"Monsters of the Multiverse",p:["Natural Armor 17","Claws 1d6","Hold Breath 1 hour","Nature's Intuition"],
+  tr:[["a","shell","Shell Defense","Withdraw into your shell: +4 AC, Advantage on STR and CON saves, Speed 0, Disadvantage on DEX saves, no reactions. Bonus Action to come out.",0]]},
+ "2014":{src:"The Tortle Package",p:["Natural Armor 17","Claws 1d4","Hold Breath 1 hour","Survival Instinct"],
+  tr:[["a","shell","Shell Defense","Withdraw into your shell: +4 AC, Advantage on STR and CON saves. Bonus Action to come out.",0]]}},
+"Genasi":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft"],
+  subs:{"Air":{p:["Speed 35 ft","Unending Breath","Resistance to lightning","Shocking Grasp cantrip"],cast:[["Feather Fall",3,1,"long","Mingle with the Wind"],["Levitate",5,1,"long","Mingle with the Wind"]]},
+        "Earth":{p:["Earth Walk"],tr:[["b","bladeward","Merge with Stone","Cast Blade Ward as a Bonus Action.","pb","long"]],cast:[["Pass without Trace",5,1,"long","Merge with Stone"]]},
+        "Fire":{p:["Resistance to fire","Produce Flame cantrip"],cast:[["Burning Hands",3,1,"long","Reach to the Blaze"],["Flame Blade",5,1,"long","Reach to the Blaze"]]},
+        "Water":{p:["Resistance to acid","Swim speed, breathe water","Acid Splash cantrip"],cast:[["Create or Destroy Water",3,1,"long","Call to the Wave"],["Water Walk",5,1,"long","Call to the Wave"]]}}},
+ "2014":{src:"Elemental Evil Player's Companion",p:["Darkvision 60 ft (except Air)"],
+  subs:{"Air":{p:["Unending Breath"],cast:[["Levitate",1,1,"long","Mingle with the Wind"]]},
+        "Earth":{p:["Earth Walk"],cast:[["Pass without Trace",1,1,"long","Merge with Stone"]]},
+        "Fire":{p:["Resistance to fire","Produce Flame cantrip"],cast:[["Burning Hands",3,1,"long","Reach to the Blaze"]]},
+        "Water":{p:["Resistance to acid","Amphibious, swim speed","Shape Water cantrip"],cast:[["Create or Destroy Water",3,1,"long","Call to the Wave"]]}}}},
+"Githyanki":{
+ "2022":{src:"Monsters of the Multiverse",p:["Astral Knowledge","Githyanki Psionics: Mage Hand (invisible)","Psychic Resilience: resistance to psychic"],
+  cast:[["Jump",3,1,"long","Githyanki Psionics"],["Misty Step",5,1,"long","Githyanki Psionics"]]},
+ "2014":{src:"Mordenkainen's Tomb of Foes",p:["Decadent Mastery","Martial Prodigy","Mage Hand cantrip"],
+  cast:[["Jump",3,1,"long","Githyanki Psionics"],["Misty Step",5,1,"long","Githyanki Psionics"]]}},
+"Githzerai":{
+ "2022":{src:"Monsters of the Multiverse",p:["Githzerai Psionics: Mage Hand (invisible)","Mental Discipline: Advantage on saves against Charmed and Frightened","Psychic Resilience"],
+  cast:[["Shield",3,1,"long","Githzerai Psionics"],["Detect Thoughts",5,1,"long","Githzerai Psionics"]]},
+ "2014":{src:"Mordenkainen's Tomb of Foes",p:["Mental Discipline","Mage Hand cantrip"],
+  cast:[["Shield",3,1,"long","Githzerai Psionics"],["Detect Thoughts",5,1,"long","Githzerai Psionics"]]}},
+"Centaur":{
+ "2022":{src:"Monsters of the Multiverse",p:["Equine Build","Hooves 1d6 + STR","Natural Affinity"],
+  tr:[["b","charge","Charge","You moved 30 ft straight toward a target and hit it with a melee attack: Hooves attack against it.",0]]},
+ "2014":{src:"Guildmasters' Guide to Ravnica / Mythic Odysseys of Theros",p:["Equine Build","Hooves 1d4 + STR","Survivor"],
+  tr:[["b","charge","Charge","You moved 30 ft straight toward a target and hit it with a melee weapon: Hooves attack against it.",0]]}},
+"Minotaur":{
+ "2022":{src:"Monsters of the Multiverse",p:["Horns 1d6 + STR","Labyrinthine Recall"],
+  tr:[["b","goring","Goring Rush","Right after you Dash and move 20 ft: Horns attack.",0],["b","hammer","Hammering Horns","Right after you hit with a melee attack in the Attack action: shove the target 10 ft.",0]]},
+ "2014":{src:"Guildmasters' Guide to Ravnica / Mythic Odysseys of Theros",p:["Horns 1d6 + STR","Imposing Presence"],
+  tr:[["b","goring","Goring Rush","Right after you Dash and move 20 ft: Horns attack.",0],["b","hammer","Hammering Horns","Right after you hit with a melee attack in the Attack action: shove the target 10 ft.",0]]}},
+"Satyr":{
+ "2022":{src:"Monsters of the Multiverse",p:["Fey","Ram 1d6","Magic Resistance","Mirthful Leaps","Reveler"]},
+ "2014":{src:"Mythic Odysseys of Theros",p:["Fey","Ram 1d4","Magic Resistance","Mirthful Leaps","Reveler"]}},
+"Leonin":{
+ "2014":{src:"Mythic Odysseys of Theros",p:["Darkvision 60 ft","Claws 1d4","Hunter's Instincts","Speed 35 ft"],
+  tr:[["b","roar","Daunting Roar","Creatures of your choice within 10 ft: WIS save or Frightened until the end of your next turn.",1,"short"]]}},
+"Loxodon":{
+ "2014":{src:"Guildmasters' Guide to Ravnica",p:["Natural Armor 12 + CON","Powerful Build","Loxodon Serenity","Trunk","Keen Smell"]}},
+"Simic Hybrid":{
+ "2014":{src:"Guildmasters' Guide to Ravnica",p:["Darkvision 60 ft","Animal Enhancement at level 1 and 5 (Manta Glide, Nimble Climber, Underwater Adaptation, Grappling Appendages, Carapace, Acid Spit)"],
+  tr:[["a","acidspit","Acid Spit (if chosen)","Action: 30 ft, DEX save, 2d10 acid (more at 11 and 17).","con","long",5]]}},
+"Vedalken":{
+ "2014":{src:"Guildmasters' Guide to Ravnica",p:["Vedalken Dispassion: Advantage on INT, WIS and CHA saves","Tireless Precision: +1d4 to some checks","Partially Amphibious"]}},
+"Warforged":{
+ "2014":{src:"Eberron: Rising from the Last War",p:["Constructed Resilience","Sentry's Rest","Integrated Protection: +1 AC"]}},
+"Changeling":{
+ "2022":{src:"Monsters of the Multiverse",p:["Changeling Instincts: two skills"],
+  tr:[["a","shape","Shapechanger","Change your appearance and voice.",0]]},
+ "2014":{src:"Eberron: Rising from the Last War",p:["Changeling Instincts","Unsettling Visage (some printings)"],
+  tr:[["a","shape","Change Appearance","Change your appearance and voice.",0]]}},
+"Kalashtar":{
+ "2014":{src:"Eberron: Rising from the Last War",p:["Dual Mind: Advantage on WIS saves","Mental Discipline: resistance to psychic","Mind Link: telepathy","Severed from Dreams"]}},
+"Shifter":{
+ "2022":{src:"Monsters of the Multiverse",p:["Darkvision 60 ft","Bestial Instincts"],
+  tr:[["b","shift","Shifting","1 minute: Temporary HP equal to 2 × PB, plus your shifter option (Beasthide, Longtooth, Swiftstride, Wildhunt).","pb","long"]]},
+ "2014":{src:"Eberron: Rising from the Last War",p:["Darkvision 60 ft","Keen Senses"],
+  tr:[["b","shift","Shifting","1 minute: Temporary HP equal to level + CON, plus your subrace feature.",1,"short"]]}},
+"Aarakocra":{
+ "2022":{src:"Monsters of the Multiverse",p:["Flight 30 ft (no medium or heavy armor)","Talons 1d6"],cast:[["Gust of Wind",3,1,"long","Wind Caller"]]},
+ "2014":{src:"Elemental Evil Player's Companion",p:["Flight 50 ft (no medium or heavy armor)","Talons 1d4"]}},
+"Fairy":{
+ "2022":{src:"The Wild Beyond the Witchlight",p:["Fey","Flight","Druidcraft cantrip"],cast:[["Faerie Fire",3,1,"long","Fairy Magic"],["Enlarge/Reduce",5,1,"long","Fairy Magic"]]}},
+"Harengon":{
+ "2022":{src:"The Wild Beyond the Witchlight",p:["Hare-Trigger: add PB to Initiative","Leporine Senses: Perception"],
+  tr:[["b","hop","Rabbit Hop","Jump 5 × PB feet without provoking opportunity attacks.","pb","long"],["r","footwork","Lucky Footwork","You fail a DEX save: add 1d4 to the roll.",0]]}},
+"Owlin":{
+ "2022":{src:"Strixhaven: A Curriculum of Chaos",p:["Darkvision 120 ft","Flight","Silent Feathers: Stealth"]}},
+"Autognome":{
+ "2022":{src:"Spelljammer: Adventures in Space",p:["Armored Casing: AC 13 + DEX","Mechanical Nature","Sentry's Rest","Specialized Design: two tools"],
+  tr:[["f","built","Built for Success","Add 1d4 to an attack roll, ability check or saving throw.","pb","long"]]}},
+"Giff":{
+ "2022":{src:"Spelljammer: Adventures in Space",p:["Firearms Mastery","Hippo Build"],
+  tr:[["f","spark","Astral Spark","You hit with a simple or martial weapon: extra Force damage equal to PB (once per turn).","pb","long",1,"once"]]}},
+"Hadozee":{
+ "2022":{src:"Spelljammer: Adventures in Space",p:["Dexterous Feet","Glide"],
+  tr:[["r","hdodge","Hadozee Dodge","You take damage: reduce it by 1d6 + PB.","pb","long"]]}},
+"Plasmoid":{
+ "2022":{src:"Spelljammer: Adventures in Space",p:["Amorphous","Darkvision 60 ft","Hold Breath","Natural Resilience: resistance to acid and poison"],
+  tr:[["a","shapeself","Shape Self","Reshape your body or extend a pseudopod.",0]]}},
+"Thri-kreen":{
+ "2022":{src:"Spelljammer: Adventures in Space",p:["Carapace: AC 13 + DEX","Darkvision 60 ft","Secondary Arms","Sleepless","Thri-kreen Telepathy"],
+  tr:[["a","chameleon","Chameleon Carapace","Change your color: Advantage on Stealth to hide in matching terrain.",0]]}},
+"Kender":{
+ "2022":{src:"Dragonlance: Shadow of the Dragon Queen",p:["Fearless: Advantage against Frightened, reroll a failed save once per Long Rest","Kender Aptitude"],
+  tr:[["b","taunt","Taunt","A creature within 60 ft: WIS save or Disadvantage on attacks against others until your next turn.","pb","long"]]}},
+"Locathah":{
+ "2014":{src:"Locathah Rising",p:["Natural Armor 12 + DEX","Leviathan Will","Limited Amphibiousness"]}},
+"Grung":{
+ "2014":{src:"One Grung Above",p:["Arboreal Alertness","Amphibious","Poison Immunity","Poisonous Skin","Standing Leap","Water Dependency"]}},
+"Verdan":{
+ "2014":{src:"Acquisitions Incorporated",p:["Black Blood Healing","Limited Telepathy","Persuasive","Telepathic Insight"]}},
+};
+window.TavernRaces={get RACES(){return RACES},raceData:()=>raceData(),raceXF:()=>raceXF(),raceText:()=>raceText()};
+const RACE_ED={"2024":"2024 rules","2022":"2022 (Monsters of the Multiverse and later)","2014":"2014 rules"};
+// Which species and edition this character uses.
+function raceKey(){const t=String(S.species||"").toLowerCase();if(!t.trim())return null;
+  return Object.keys(RACES).sort((a,b)=>b.length-a.length).find(n=>t.includes(n.toLowerCase()))||null}
+function raceEd(){const k=raceKey();if(!k)return null;const eds=Object.keys(RACES[k]);const want=S.speciesFor===k?S.speciesEd:null;return eds.includes(want)?want:eds.sort().reverse()[0]}
+function raceSubs(){const k=raceKey(),e=k&&raceEd();return k&&RACES[k][e].subs?Object.keys(RACES[k][e].subs):[]}
+function raceSub(){const subs=raceSubs();if(!subs.length)return null;if(S.speciesFor===raceKey()&&subs.includes(S.speciesSub))return S.speciesSub;
+  const t=String(S.species||"").toLowerCase();return subs.find(s=>t.includes(s.toLowerCase().replace(/ (elf|gnome)$/,"")))||null}
+function raceData(){const k=raceKey();if(!k)return null;const e=raceEd(),base=RACES[k][e],sb=raceSub(),sd=sb&&base.subs?base.subs[sb]:null;
+  return {name:k,ed:e,src:base.src,sub:sb,p:(base.p||[]).concat(sd&&sd.p||[]),tr:(base.tr||[]).concat(sd&&sd.tr||[]),cast:(base.cast||[]).concat(sd&&sd.cast||[])}}
+const rUses=u=>u==="pb"?pb():u==="con"?Math.max(1,mod("con")):Number(u)||0;
+const spSlug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,"");
+function raceRes(){const d=raceData();if(!d)return [];const L=lvl(),o=[];
+  d.tr.forEach(t=>{const [,id,title,,u,rs,mn]=t;const n=rUses(u);if(n>0&&L>=(mn||1))o.push({key:"sp:"+id,name:title,max:n,reset:rs||"long",cls:"Species"})});
+  d.cast.forEach(c=>{const [sp,mn,u,rs,tn]=c;const n=rUses(u);if(n>0&&L>=(mn||1))o.push({key:"sp:c_"+spSlug(sp),name:sp+" ("+tn+")",max:n,reset:rs||"long",cls:"Species"})});
+  return o}
+function raceXF(){const d=raceData();if(!d)return [];const L=lvl();
+  const tr=d.tr.filter(t=>L>=(t[6]||1)).map(([k,id,t,desc,u,,,fl])=>({k,id,t,d:/^breath/.test(id)?()=>desc+" Your save DC "+(8+mod("con")+pb())+".":desc,ok:()=>true,r:rUses(u)>0?"sp:"+id:null,once:/once/.test(fl||""),repl:/repl/.test(fl||"")}));
+  const cs=d.cast.filter(c=>L>=(c[1]||1)).map(([sp,,u,,tn])=>{const de=DESC[sp]||[];const k=de[0]==="BA"?"b":de[0]==="R"?"r":"a";
+    return {k,id:"c_"+spSlug(sp),t:sp,d:tn+": no spell slot."+(de[3]?" "+String(de[3]).slice(0,140):""),ok:()=>true,r:rUses(u)>0?"sp:c_"+spSlug(sp):null,cast:sp,conc:/Conc/i.test(de[2]||"")}});
+  return tr.concat(cs)}
 
 // Abilities shown in the turn panel. k: b = Bonus Action, r = Reaction, f = no action (free), a = Action.
 // r: resource key spent (c: how many), once: once per turn, atk: only after the Attack action.
@@ -4720,16 +5051,6 @@ const XF=[
  {k:"f",id:"portent",ok:()=>/Diviner/.test(sub("wizard"))&&cl("wizard")>=3,t:"Portent",d:"Replace a D20 Test you can see with one of your Portent rolls."},
  {k:"b",id:"eye",ok:()=>/Diviner/.test(sub("wizard"))&&cl("wizard")>=10,t:"The Third Eye",d:"Darkvision, Greater Comprehension or See Invisibility until your next rest.",r:"cls:wizard:eye"},
  {k:"r",id:"iself",ok:()=>/Illusionist/.test(sub("wizard"))&&cl("wizard")>=10,t:"Illusory Self",d:"A creature attacks you: the attack misses automatically (or spend a level 2+ slot when this use is gone).",r:"cls:wizard:iself"},
- // Species
- {k:"a",id:"breath",ok:()=>isSp(/dragonborn/i),t:"Breath Weapon",d:()=>"Replace one attack of the Attack action: 15-ft Cone or 30-ft Line, DEX save (DC "+(8+mod("con")+pb())+"), "+BYL(totLv(),[[1,"1d10"],[5,"2d10"],[11,"3d10"],[17,"4d10"]])+" damage, half on a success.",r:"sp:breath",repl:true},
- {k:"b",id:"dflight",ok:()=>isSp(/dragonborn/i)&&totLv()>=5,t:"Draconic Flight",d:"Spectral wings: Fly Speed equal to your Speed for 10 minutes.",r:"sp:dflight"},
- {k:"f",id:"giant",ok:()=>isSp(/goliath/i),t:"Giant Ancestry",d:"Your ancestry's power (Cloud teleport, Fire or Frost damage, Hill topple, Stone or Storm reaction).",r:"sp:giant"},
- {k:"b",id:"large",ok:()=>isSp(/goliath/i)&&totLv()>=5,t:"Large Form",d:"Become Large for 10 minutes: Advantage on STR checks, +10 ft Speed.",r:"sp:large"},
- {k:"b",id:"rush",ok:()=>isSp(/\borc/i),t:"Adrenaline Rush",d:()=>"Dash, and gain "+pb()+" Temporary HP.",r:"sp:rush"},
- {k:"f",id:"endure",ok:()=>isSp(/\borc/i),t:"Relentless Endurance",d:"You drop to 0 HP without dying outright: drop to 1 HP instead.",r:"sp:endure"},
- {k:"b",id:"reveal",ok:()=>isSp(/aasimar/i)&&totLv()>=3,t:"Celestial Revelation",d:"1 minute: Heavenly Wings, Inner Radiance or Necrotic Shroud; extra damage once per turn.",r:"sp:reveal"},
- {k:"a",id:"hands",ok:()=>isSp(/aasimar/i),t:"Healing Hands",d:()=>"Magic action: a creature regains "+pb()+"d4 HP.",r:"sp:hands"},
- {k:"b",id:"stone",ok:()=>isSp(/dwarf/i),t:"Stonecunning",d:"Tremorsense 60 ft for 10 minutes (on or touching stone).",r:"sp:stone"},
 ];
 function xVal(v){return typeof v==="function"?v():v}
 function xWhy(f){
@@ -4740,23 +5061,24 @@ function xWhy(f){
   return "";
 }
 function xOpts(k,act,blocked){
-  return XF.filter(f=>f.k===k&&f.ok()).map(f=>{const x=f.r&&res(f.r);return opt(act,"x:"+f.id,f.t,xVal(f.d),(f.repl&&T&&T.atkLeft>0?"":blocked)||xWhy(f),x?(x.pool?resLeft(x)+" left":resLeft(x)+" left"):"")});
+  return XF.concat(raceXF()).filter(f=>f.k===k&&f.ok()).map(f=>{const x=f.r&&res(f.r);return opt(act,"x:"+f.id,f.t,xVal(f.d),(f.repl&&T&&T.atkLeft>0?"":blocked)||xWhy(f),x?(x.pool?resLeft(x)+" left":resLeft(x)+" left"):"")});
 }
 function xUse(id){
-  const f=XF.find(q=>q.id===id);if(!f||!f.ok()||xWhy(f))return;
+  const f=XF.concat(raceXF()).find(q=>q.id===id);if(!f||!f.ok()||xWhy(f))return;
   if(f.k==="b"&&!useBonus(f.t))return;
   if(f.k==="r"&&!useReaction(f.t))return;
-  if(f.k==="a"&&!f.repl&&!useAction(f.t,/Magic action/.test(xVal(f.d))))return;
+  if(f.k==="a"&&!f.repl&&!useAction(f.cast?"Magic: "+f.t:f.t,!!f.cast||/Magic action/.test(xVal(f.d))))return;
   if(f.k==="f"&&T)note(f.t);
   if(f.once&&T){T.once=T.once||{};T.once[f.id]=true}
   let left="";if(f.r){const x=res(f.r);spend(x,f.c||1);left=" ("+resLeft(x)+" left)"}
   if(f.repl&&T){if(T.atkLeft<=0){useAction("Attack");T.atkLeft=nAttacks();T.atkTaken=true}T.atkLeft--}
+  if(f.cast){const si=spInfo(f.cast)||{};const e=addEffect(f.cast,!!si.c);record("Cast "+f.cast,"no spell slot"+left+(si.c?" · Concentration":""),"");if(e||si.c)renderEffects();return}
   toast(f.t,xVal(f.d)+left,"");
 }
 ACT.turnX=v=>{xUse(String(v).replace(/^x:/,""))};
 
 // Spells cast without a spell slot (and sometimes without Concentration).
-function aberrantLv(n){if(!/Aberrant/.test(sub("sorcerer"))||cl("sorcerer")<6)return 0;const sp=((SUBS.sorcerer||{})["Aberrant Sorcery"]||{}).sp||"";return sp.split("|").some(p=>String(p.split(":")[1]||"").split(",").map(x=>x.trim()).includes(n))?(spInfo(n)||{}).lvl||0:0}
+function aberrantLv(n){if(!/Aberrant/.test(sub("sorcerer"))||cl("sorcerer")<6)return 0;const sp=(((SUBS.sorcerer||{}).list||{})["Aberrant Sorcery"]||{}).sp||"";return sp.split("|").some(p=>String(p.split(":")[1]||"").split(",").map(x=>x.trim()).includes(n))?(spInfo(n)||{}).lvl||0:0}
 function freeCasts(name){
   const L=[];const d=spInfo(name);if(!d)return L;
   const P=(key,label,desc,extra)=>{const x=res(key);if(x)L.push(Object.assign({x,label,desc,cost:1},extra||{}))};
@@ -4811,6 +5133,277 @@ ACT.castFree=v=>{const c=castCtx;if(!c)return;const [i,mode]=String(v).split("|"
 ACT.castWgb=()=>{const P=castCtx?freeCasts(castCtx.name):[];const i=P.findIndex(p=>p.wgb);if(i>=0)ACT.castFree(i+"|n")};
 function wgbEnd(){if(!incap())return;const gone=(S.effects||[]).filter(e=>e.wgb&&!e.perm);if(!gone.length)return;
   S.effects=S.effects.filter(e=>!gone.includes(e));renderEffects();toast("Effect ended",gone.map(e=>e.name).join(", ")+" ended: you are Incapacitated","")}
+// Coins on the Play tab: the total in gold, and a box under each coin to add or spend (+12, -5).
+const COINS=[["pp","PP","Platinum",10],["gp","GP","Gold",1],["ep","EP","Electrum",.5],["sp","SP","Silver",.1],["cp","CP","Copper",.01]];
+function coinTotal(){const c=S.coins||{};return COINS.reduce((t,[k,,,v])=>t+num(c[k])*v,0)}
+function fmtGp(v){const r=Math.round(v*100)/100;return (Number.isInteger(r)?String(r):r.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g," ")}
+function renderCoins(){
+  let p=$("coinPanel");
+  if(!p){const t=$("tools");const host=t&&t.closest(".panel");if(!host)return;
+    p=document.createElement("div");p.className="panel";p.id="coinPanel";
+    p.innerHTML=`<header><h2>Coins</h2><span class="muted" id="coinTotal"></span></header>
+      <div class="coinGrid">${COINS.map(([k,a,n])=>`<div class="coinCol"><span class="coinName" title="${n}">${a}</span><b class="coinAmt" id="coinAmt-${k}"></b>
+        <input id="coinAdj-${k}" data-coin="${k}" inputmode="numeric" autocomplete="off" placeholder="+/−" aria-label="Add or spend ${n} pieces, for example +10 or -5"></div>`).join("")}</div>
+      <div class="muted" style="font-size:.8rem">Type +10 or −5 under a coin, then press Enter.</div>`;
+    host.insertAdjacentElement("afterend",p)}
+  const c=S.coins||{};COINS.forEach(([k])=>{const b=$("coinAmt-"+k);if(b)b.textContent=fmtGp(num(c[k]))});
+  const t=$("coinTotal");if(t)t.textContent="Total "+fmtGp(coinTotal())+" gp";
+  renderPouch();
+}
+function coinApply(el){
+  const k=el.dataset.coin,raw=String(el.value||"").trim().replace(/[−–—]/g,"-").replace(/\s+/g,"").replace(new RegExp(k+"$","i"),"");if(!raw)return;
+  const m=raw.match(/^([+-]?)(\d+)$/);
+  if(!m){el.classList.add("bad");toast("Coins","Type a number like +10 or -5","");return}
+  const n=Number(m[2])*(m[1]==="-"?-1:1),[,A]=COINS.find(q=>q[0]===k);
+  S.coins=S.coins||{};const before=num(S.coins[k]),after=before+n;
+  if(after<0){el.classList.add("bad");toast("Not enough "+A,"You have "+before+" "+A+", you tried to spend "+(-n)+".","");return}
+  S.coins[k]=after;S.example=false;el.value="";el.classList.remove("bad");
+  const inv=$("c-"+k);if(inv)inv.value=after;
+  record("Coins "+(n>0?"+":"−")+Math.abs(n)+" "+A,before+" → "+after+" "+A+" · total "+fmtGp(coinTotal())+" gp","");
+  refresh();save();
+}
+document.addEventListener("keydown",e=>{const el=e.target;if(e.key==="Enter"&&el&&el.dataset&&el.dataset.coin){e.preventDefault();coinApply(el)}});
+document.addEventListener("change",e=>{const el=e.target;if(el&&el.dataset&&el.dataset.coin)coinApply(el)},true);
+document.addEventListener("input",e=>{const el=e.target;if(el&&el.dataset&&el.dataset.coin)el.classList.remove("bad")});
+// ---------- Belt pouch on the Play tab (under the coins) ----------
+let pouchOpen=false,pouchUndo=null;
+function renderPouch(){
+  const cp=$("coinPanel");if(!cp)return;
+  let d=$("pouchBox");
+  if(!d){d=document.createElement("details");d.id="pouchBox";d.addEventListener("toggle",()=>{pouchOpen=d.open});cp.appendChild(d)}
+  d.open=pouchOpen;
+  const list=(S.items||[]).map((it,i)=>[it,i]).filter(([it])=>it&&it.loc==="pouch"&&String(it.name||"").trim());
+  const n=list.reduce((t,[it])=>t+Math.max(1,num(it.qty)||1),0),val=list.reduce((t,[it])=>t+Math.max(1,num(it.qty)||1)*num(it.val),0);
+  d.innerHTML=`<summary><span>Belt pouch</span><span class="muted">${list.length?n+" item"+(n>1?"s":"")+(val?" · "+fmtGp(val)+" gp":""):"empty"}</span></summary>
+    <div class="pouchList">${list.length?list.map(([it,i])=>{const q=Math.max(1,num(it.qty)||1);return `<div class="pouchRow">
+      <span class="pq">${q>1?q+"×":""}</span><span class="pn"><b>${esc(it.name)}</b>${it.notes?`<span class="muted"> · ${esc(it.notes)}</span>`:""}</span>
+      <span class="muted pv">${num(it.val)?fmtGp(num(it.val))+" gp":""}</span>
+      <button class="btn-ghost px" data-act="pouchTake" data-v="${i}" aria-label="Take out one ${esc(it.name)}" title="${q>1?"Take one out (sold, used or given)":"Take it out (sold, used or given)"}">✕</button></div>`}).join("")
+      :`<div class="muted" style="font-size:.85rem">Nothing here. In Features and inventory, set an item's place to Belt pouch.</div>`}
+    ${pouchUndo?`<div class="pouchUndo"><span>Took out ${esc(pouchUndo.name)}.</span><button class="btn-ghost" data-act="pouchUndo">Undo</button></div>`:""}</div>`;
+}
+Object.assign(ACT,{
+  pouchTake:v=>{const i=Number(v),it=S.items&&S.items[i];if(!it||it.loc!=="pouch")return;
+    pouchUndo={i,item:JSON.parse(JSON.stringify(it)),name:it.name};const q=Math.max(1,num(it.qty)||1);
+    if(q>1)it.qty=q-1;else S.items.splice(i,1);
+    S.example=false;pouchOpen=true;renderLists();
+    record("Belt pouch: took out "+it.name,q>1?(q-1)+" left":"none left","")},
+  pouchUndo:()=>{const u=pouchUndo;if(!u)return;pouchUndo=null;
+    const it=S.items[u.i];if(it&&it.loc==="pouch"&&it.name===u.item.name&&num(it.qty)===num(u.item.qty)-1)it.qty=u.item.qty;else S.items.splice(Math.min(u.i,S.items.length),0,u.item);
+    S.example=false;pouchOpen=true;renderLists();toast("Belt pouch",u.name+" is back in your pouch","")}
+});
+
+// ---------- Resource rail: a narrow column of small icons on the side of the turn panel ----------
+const GL={
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+ flame:'<path d="M12 3c1 3 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.8 1.8-4 2.4-6 1 1 1.6 2.2 1.6 3.6C12.8 9.5 13 6 12 3z"/>',
+ note:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+ paw:'<circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="6" r="1.8"/><circle cx="15.5" cy="7" r="1.8"/><circle cx="18" cy="11" r="1.8"/><path d="M8 17c0-3 2-5.5 4.5-5.5S17 14 17 17c0 2-2 2.5-4.5 2.5S8 19 8 17z"/>',
+ wind:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+ bolt:'<path d="M13 2 5 13.5h6L10 22l8.5-12H13z"/>',
+ mountain:'<path d="M2 20 9 7l4 6.5 2.5-3.5L22 20z"/>',
+ die:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
+ spiral:'<path d="M12 12.5a1 1 0 1 1 1-1.5 2.8 2.8 0 1 1-3.3-1.6A5 5 0 1 1 7.6 16 7 7 0 1 1 19 9"/>',
+ yin:'<circle cx="12" cy="12" r="9"/><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"/>',
+ heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4 4 0 0 1 12 7.4a4 4 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>',
+ hand:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.4-1.8L8 14"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+ star:'<path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.5l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7z"/>',
+ spark:'<path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M5.6 5.6l3 3M15.4 15.4l3 3M18.4 5.6l-3 3M8.6 15.4l-3 3"/>',
+ plus:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>',
+ feather:'<path d="M20 4C12 4 6 10 6 18l-2 2M6 18c6 0 10.5-4 12-10M9 15h5"/>',
+ clover:'<circle cx="12" cy="7.5" r="3"/><circle cx="7.5" cy="12" r="3"/><circle cx="16.5" cy="12" r="3"/><path d="M12 12v9"/>',
+ eye:'<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>',
+ book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5V5.5M8 7h8"/>',
+ moon:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+ sword:'<path d="M20 4 9 15M14.5 4H20v5.5M6.5 12.5l5 5M4 20l3.5-3.5"/>',
+ axe:'<path d="M13.5 4.5c3 0 6 3 6 6l-4 1c-1.5-.5-2.5-1.5-3-3z"/><path d="M14.5 9.5 4 20"/>',
+ fist:'<path d="M7 10V7.5a1.5 1.5 0 0 1 3 0V10M10 9V6.5a1.5 1.5 0 0 1 3 0V9M13 9V7a1.5 1.5 0 0 1 3 0v3M16 10a1.5 1.5 0 0 1 3 0v3a7 7 0 0 1-7 7h-1a5 5 0 0 1-5-5v-3.5a1.5 1.5 0 0 1 3 0V13"/>',
+ shield:'<path d="M12 3 20 6v6c0 4.8-3.4 8-8 9-4.6-1-8-4.2-8-9V6z"/>',
+ arrow:'<path d="M4 20 19 5M13.5 4.5H19.5v6M4 20l3.5-.8M4 20l.8-3.5"/>',
+ dagger:'<path d="M12 2.5l2 11h-4zM8 13.5h8M12 13.5v5M10 21h4"/>',
+ gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+ scale:'<path d="M12 4v16M7 20h10M4 8h16M4 8l-2.5 5h5zM20 8l-2.5 5h5z"/>',
+ wave:'<path d="M2 10c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1"/>',
+ crown:'<path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4z"/>',
+ wing:'<path d="M3 19c7 0 10.5-4 11.5-11 1.5 4 4 6.5 6.5 6.5-2 3-5.5 4.5-10 4.5z"/>',
+ up:'<path d="M12 20V4M6 10l6-6 6 6"/>',
+ hourglass:'<path d="M6 3h12M6 21h12M7 3c0 6 10 5 10 9s-10 3-10 9M17 3c0 6-10 5-10 9s10 3 10 9"/>',
+ shout:'<path d="M4 10v4h3l6 4V6l-6 4zM16.5 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/>',
+ mirror:'<circle cx="8" cy="7.5" r="2.2"/><path d="M4.5 20v-3.5a3.5 3.5 0 0 1 7 0V20"/><circle cx="16" cy="7.5" r="2.2" stroke-dasharray="2 2"/><path d="M12.5 20v-3.5a3.5 3.5 0 0 1 7 0V20" stroke-dasharray="2 2"/>',
+ leaf:'<path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15zM5 19l8-8"/>',
+ slot:'<path d="M12 3l8 9-8 9-8-9z"/>',
+};
+const CLS_GL={barbarian:"axe",bard:"note",cleric:"sun",druid:"leaf",fighter:"sword",monk:"fist",paladin:"shield",ranger:"arrow",rogue:"dagger",sorcerer:"star",warlock:"eye",wizard:"book"};
+const CLS_COL={barbarian:"#c4492f",bard:"#b0479a",cleric:"#c08a1e",druid:"#5d8a2e",fighter:"#9a6b3f",monk:"#24908c",paladin:"#b8961c",ranger:"#3f8a4f",rogue:"#7a7a8c",sorcerer:"#d0531a",warlock:"#8a4fc4",wizard:"#3a6fc4",sp:"#b5651d"};
+const ID_GL={cd:"sun",rage:"flame",insp:"note",ws:"paw",sw:"wind",as:"bolt",indom:"mountain",sup:"die",psi:"spiral",focus:"yin",meta:"heart",loh:"hand",hm:"target",tireless:"heart",veil:"leaf",sp:"star",innate:"spark",heal:"plus",steps:"feather",luck:"clover",flare:"spark",warpriest:"sword",omen:"star",starmap:"star",moonstep:"moon",cleanse:"plus",cunning:"book",dread:"moon",patron:"eye",rec:"book",rest:"hourglass",balance:"scale",tides:"wave",ward:"shield",breath:"flame",dflight:"wing",giant:"mountain",large:"up",rush:"bolt",endure:"heart",reveal:"wing",hands:"hand",stone:"mountain",wog:"plus",zeal:"shout",intim:"shout",majesty:"crown",unbreak:"crown",di:"sun",smite:"sword",steed:"shield",feyre:"feather",misty:"feather",wings:"wing",dragon:"flame",trance:"gear",hurl:"flame",beguile:"spiral",eye:"eye",phbeast:"paw",phfey:"feather",iself:"mirror",leap:"up",bulwark:"shield",whole:"heart",arc6:"book",arc7:"book",arc8:"book",arc9:"book"};
+const svg=(g,cls)=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="${cls||""}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GL[g]||GL.star}</svg>`;
+function railRes(){
+  return classMech().res.filter(r=>num(r.max)>0).map(r=>{const p=String(r.key).split(":");const c=p[0]==="sp"?"sp":p[1],id=p[0]==="sp"?p[1]:p[2];
+    return {r,c,id,left:resLeft(r),g:ID_GL[id]||CLS_GL[c]||"star"}});
+}
+function renderRail(){
+  const p=$("turnPanel");if(!p)return;let rl=$("turnRail");if(!rl)return;
+  const cls=(S.classes||[]).filter(c=>c.cls&&CLASSES[c.cls]);
+  const head=cls.map(c=>`<div class="rlc" style="--c:${CLS_COL[c.cls]||"var(--accent)"}" title="${esc(CLASSES[c.cls].n+" "+cl(c.cls)+(c.sub?" · "+c.sub:""))}">${svg(CLS_GL[c.cls])}<span>${cl(c.cls)}</span></div>`).join("");
+  const items=railRes().map(x=>{const mx=num(x.r.max),out=x.left<=0;
+    return `<div class="rli${out?" out":""}" style="--c:${CLS_COL[x.c]||"var(--accent)"}" title="${esc(x.r.name)}: ${x.left}${x.r.pool?"":" of "+mx} left" role="img" aria-label="${esc(x.r.name)}: ${x.left}${x.r.pool?"":" of "+mx} left">${svg(x.g)}<b>${x.left}${x.r.pool||mx>9?"":`<small>/${mx}</small>`}</b></div>`}).join("");
+  const slots=[];for(let n=1;n<=9;n++){const sl=S.slots[n]||{};const mx=num(sl.max);if(mx>0){const left=Math.max(0,mx-num(sl.used));
+    slots.push(`<div class="rls${left?"":" out"}" title="Level ${n} spell slots: ${left} of ${mx} left" role="img" aria-label="Level ${n} spell slots: ${left} of ${mx} left"><span class="lv">${n}</span><span class="pips">${Array.from({length:Math.min(mx,4)},(_,i)=>`<i class="${i<left?"on":""}"></i>`).join("")}${mx>4?`<em>${left}</em>`:""}</span></div>`)}}
+  if(num(S.pact.max)>0){const mx=num(S.pact.max),left=Math.max(0,mx-num(S.pact.used));
+    slots.push(`<div class="rls${left?"":" out"}" style="--c:${CLS_COL.warlock}" title="Pact Magic slots (level ${num(S.pact.level)}): ${left} of ${mx} left" role="img" aria-label="Pact slots: ${left} of ${mx} left"><span class="lv">P${num(S.pact.level)}</span><span class="pips">${Array.from({length:Math.min(mx,4)},(_,i)=>`<i class="${i<left?"on":""}"></i>`).join("")}</span></div>`)}
+  rl.innerHTML=head+(items?`<div class="rlsep"></div>`+items:"")+(slots.length?`<div class="rlsep"></div><div class="rlh" title="Spell slots">${svg("slot")}</div>`+slots.join(""):"");
+  rl.hidden=!(head||items||slots.length);
+}
+
+// Species rules: choose the edition and lineage next to Species; fill Species traits from the rules.
+function renderRaceUi(){
+  const sp=$("species");if(!sp)return;const lab=sp.closest("label");if(!lab)return;
+  if(!$("spEd")){lab.insertAdjacentHTML("afterend",`<label class="f" id="spEdL">Species rules<select id="spEd" aria-label="Which edition of this species"></select></label><label class="f" id="spSubL">Lineage<select id="spSub" aria-label="Lineage, ancestry or subrace"></select></label>`);
+    const dl=$("dlSpecies");if(dl){const names=[...new Set(SPECIES.concat(Object.keys(RACES)))].sort();dl.innerHTML=names.map(x=>`<option value="${esc(x)}">`).join("")}}
+  const k=raceKey(),e=$("spEd"),sb=$("spSub");
+  $("spEdL").hidden=!k;
+  if(k){const eds=Object.keys(RACES[k]).sort().reverse();e.innerHTML=eds.map(x=>`<option value="${x}">${esc(RACE_ED[x])} · ${esc(RACES[k][x].src)}</option>`).join("");e.value=raceEd();e.disabled=eds.length<2;
+    e.title=eds.length<2?"Only one version of this species exists":"Pick the rules your table uses"}
+  const subs=raceSubs();$("spSubL").hidden=!subs.length;
+  if(subs.length){sb.innerHTML=`<option value="">Choose…</option>`+subs.map(x=>`<option>${esc(x)}</option>`).join("");sb.value=raceSub()||""}
+  const tp=$("traits"),h=tp&&tp.closest(".panel")&&tp.closest(".panel").querySelector("header");
+  if(h&&!$("traitsFill")){h.insertAdjacentHTML("beforeend",`<button id="traitsFill" data-act="traitsFill" title="Write this species' traits from the rules you picked">Fill from the rules</button>`)}
+  const tf=$("traitsFill");if(tf)tf.disabled=!k;
+}
+function raceText(){const d=raceData();if(!d)return "";const lines=[d.name+(d.sub?" ("+d.sub+")":"")+" · "+RACE_ED[d.ed]+" · "+d.src];
+  d.p.forEach(x=>lines.push("• "+x));
+  d.tr.forEach(([k,,t,desc,u,rs,mn])=>{const n=rUses(u);lines.push("• "+t+(mn>1?" (level "+mn+")":"")+": "+desc+(n>0?" ["+(u==="pb"?"PB":n)+"/"+(rs==="short"?"Short Rest":"Long Rest")+"]":""))});
+  d.cast.forEach(([sp,mn,u,rs,tn])=>lines.push("• "+tn+": "+sp+(mn>1?" from level "+mn:"")+", without a spell slot ["+(u==="pb"?"PB":u)+"/"+(rs==="short"?"Short Rest":"Long Rest")+"]"));
+  return lines.join("\n")}
+ACT.traitsFill=()=>{const t=raceText();if(!t)return;const cur=String(S.traits||"").trim();
+  S.traits=!cur||cur===String(S.traitsAuto||"").trim()?t:t+"\n\n"+cur;S.traitsAuto=t;S.example=false;const ta=$("traits");if(ta)ta.value=S.traits;toast("Species traits","Filled from "+raceData().name+" ("+RACE_ED[raceData().ed]+")","")};
+document.addEventListener("change",e=>{const el=e.target;if(!el)return;
+  if(el.id==="spEd"){S.speciesEd=el.value;S.speciesFor=raceKey();if(S.speciesSub&&!raceSubs().includes(S.speciesSub))S.speciesSub="";S.example=false;e.stopImmediatePropagation();fxReset&&fxReset();renderLists();refresh();save()}
+  else if(el.id==="spSub"){S.speciesSub=el.value;if(S.speciesFor!==raceKey()){S.speciesEd=raceEd();S.speciesFor=raceKey()}S.example=false;e.stopImmediatePropagation();fxReset&&fxReset();renderLists();refresh();save()}
+  else if(el.id==="species")setTimeout(()=>{fxReset&&fxReset();refresh()},0)},true);
+// ---------- Character creator: a step-by-step window, with point buy for ability scores ----------
+const AB=["str","dex","con","int","wis","cha"],ABN={str:"Strength",dex:"Dexterity",con:"Constitution",int:"Intelligence",wis:"Wisdom",cha:"Charisma"};
+const PB_COST={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9},PB_TOTAL=27,STD=[15,14,13,12,10,8];
+// 2024 backgrounds: the three abilities they can raise, two skills, and the Origin feat.
+const BG24={Acolyte:[["int","wis","cha"],["insight","religion"],"Magic Initiate (Cleric)"],Artisan:[["str","dex","int"],["investigation","persuasion"],"Crafter"],
+ Charlatan:[["dex","con","cha"],["deception","sleight"],"Skilled"],Criminal:[["dex","con","int"],["sleight","stealth"],"Alert"],
+ Entertainer:[["str","dex","cha"],["acrobatics","performance"],"Musician"],Farmer:[["str","con","wis"],["animal","nature"],"Tough"],
+ Guard:[["str","int","wis"],["athletics","perception"],"Alert"],Guide:[["dex","con","wis"],["stealth","survival"],"Magic Initiate (Druid)"],
+ Hermit:[["con","wis","cha"],["medicine","religion"],"Healer"],Merchant:[["con","int","cha"],["animal","persuasion"],"Lucky"],
+ Noble:[["str","int","cha"],["history","persuasion"],"Skilled"],Sage:[["con","int","wis"],["arcana","history"],"Magic Initiate (Wizard)"],
+ Sailor:[["str","dex","wis"],["acrobatics","perception"],"Tavern Brawler"],Scribe:[["dex","int","wis"],["investigation","perception"],"Skilled"],
+ Soldier:[["str","dex","con"],["athletics","intimidation"],"Savage Attacker"],Wayfarer:[["dex","wis","cha"],["insight","stealth"],"Lucky"]};
+let W=null;
+function wzSelOpt(){const cs=$("charSel");if(cs&&!cs.querySelector('option[value="__wz"]')){const o=document.createElement("option");o.value="__wz";o.textContent="＋ Create a character…";cs.appendChild(o)}}
+document.addEventListener("change",e=>{const el=e.target;if(el&&el.id==="charSel"&&el.value==="__wz"){e.stopImmediatePropagation();el.value=roster.cur;wzOpen()}},true);
+const _renderRoster=renderRoster;renderRoster=function(){const r=_renderRoster.apply(this,arguments);try{wzSelOpt()}catch(e){}return r};
+function wzButton(){wzSelOpt();const n=document.querySelector('[data-act="charNew"]');if(n&&!$("wzStartBtn"))n.insertAdjacentHTML("afterend",`<button id="wzStartBtn" data-act="wzStart" title="Step by step: class, species, background and ability scores (point buy, standard array or rolls)">Create with the wizard</button>`)}
+function wzNew(){W={step:0,name:"",cls:"fighter",sub:"",level:1,species:"",ed:"",lin:"",bg:"",align:"",method:"pb",base:{str:8,dex:8,con:8,int:8,wis:8,cha:8},
+  arr:{str:"",dex:"",con:"",int:"",wis:"",cha:""},rolls:[],bmode:"21",b2:"",b1:"",b3:[]}}
+const wzRace=()=>{const t=W.species.toLowerCase();return Object.keys(RACES).sort((a,b)=>b.length-a.length).find(n=>t.includes(n.toLowerCase()))||null};
+const wzEds=()=>{const k=wzRace();return k?Object.keys(RACES[k]).sort().reverse():[]};
+const wzEd=()=>{const e=wzEds();return e.includes(W.ed)?W.ed:e[0]||""};
+const wzSubs=()=>{const k=wzRace(),e=wzEd();return k&&RACES[k][e]&&RACES[k][e].subs?Object.keys(RACES[k][e].subs):[]};
+const wzBgAb=()=>BG24[W.bg]?BG24[W.bg][0]:AB;
+function wzBase(){if(W.method==="pb")return W.base;const o={};AB.forEach(a=>{o[a]=Number(W.arr[a])||0});return o}
+function wzBonus(){const o={str:0,dex:0,con:0,int:0,wis:0,cha:0};if(W.bmode==="21"){if(W.b2)o[W.b2]+=2;if(W.b1&&W.b1!==W.b2)o[W.b1]+=1}else W.b3.slice(0,3).forEach(a=>o[a]+=1);return o}
+function wzFinal(){const b=wzBase(),x=wzBonus(),o={};AB.forEach(a=>o[a]=(b[a]||0)+x[a]);return o}
+const pbSpent=()=>AB.reduce((t,a)=>t+PB_COST[W.base[a]],0);
+const mfmt=v=>{const m=Math.floor((v-10)/2);return (m>=0?"+":"")+m};
+function wzPool(){return W.method==="std"?STD.slice():W.rolls.slice()}
+function wzIssues(step){const out=[];
+  if(step===0){if(!W.cls)out.push("Pick a class")}
+  if(step===3){if(W.method==="pb"&&pbSpent()>PB_TOTAL)out.push("You spent more than 27 points");
+    if(W.method!=="pb"){const pool=wzPool();if(W.method==="roll"&&!pool.length)out.push("Roll your scores first");
+      const used=AB.map(a=>W.arr[a]).filter(v=>v!=="");if(used.length<6)out.push("Give a score to every ability");
+      else{const left=pool.slice();for(const v of used){const i=left.indexOf(Number(v));if(i<0){out.push("Each score can be used once");break}left.splice(i,1)}}}
+    if(W.bmode==="21"&&(!W.b2||!W.b1||W.b1===W.b2))out.push("Choose where the +2 and the +1 go");
+    if(W.bmode==="111"&&W.b3.length!==3)out.push("Choose three abilities for +1");
+    const f=wzFinal();if(AB.some(a=>f[a]>20))out.push("A score can't go above 20")}
+  return out}
+const WZ_STEPS=["Class","Species","Background","Ability scores","Review"];
+function wzOpen(){wzNew();let d=$("wzDlg");
+  if(!d){d=document.createElement("div");d.className="modal";d.id="wzDlg";d.hidden=true;d.innerHTML=`<div class="panel wz" role="dialog" aria-labelledby="wzT"><header><h2 id="wzT">Create a character</h2><button class="btn-ghost" data-act="wzClose" aria-label="Close">✕</button></header><ol class="wzSteps" id="wzSteps"></ol><div id="wzBody" class="col" style="gap:12px"></div><div class="wzFoot"><button data-act="wzBack" id="wzBack">Back</button><span class="muted" id="wzWhy"></span><button class="btn-accent" data-act="wzNext" id="wzNext">Next</button></div></div>`;document.body.appendChild(d)}
+  d.hidden=false;wzRender()}
+function opts(list,val,ph){return (ph?`<option value="">${esc(ph)}</option>`:"")+list.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val)?" selected":""}>${esc(l)}</option>`).join("")}
+function wzRender(){
+  const b=$("wzBody");if(!b)return;
+  $("wzSteps").innerHTML=WZ_STEPS.map((s,i)=>`<li class="${i===W.step?"on":i<W.step?"done":""}">${esc(s)}</li>`).join("");
+  let h="";
+  if(W.step===0){
+    h=`<label class="f">Name<input id="wzName" data-wz="name" value="${esc(W.name)}" placeholder="Your character's name"></label>
+      <div class="row"><label class="f">Class<select data-wz="cls">${opts(Object.keys(CLASSES).map(k=>[k,CLASSES[k].n]),W.cls)}</select></label>
+      <label class="f">Level<select data-wz="level">${opts(Array.from({length:20},(_,i)=>[i+1,String(i+1)]),W.level)}</select></label></div>
+      ${W.level>=3?`<label class="f">Subclass<select data-wz="sub">${subOptions(W.cls,W.sub,"Choose later")}</select></label>`:`<div class="muted" style="font-size:.85rem">You pick a subclass at level 3.</div>`}
+      <div class="muted" style="font-size:.85rem">${esc(CLASSES[W.cls].n)}: Hit Die d${CLASSES[W.cls].hd}, saving throws ${CLASSES[W.cls].sv.map(a=>ABN[a]).join(" and ")}.</div>`}
+  if(W.step===1){const k=wzRace(),eds=wzEds(),subs=wzSubs(),e=wzEd();const names=[...new Set(SPECIES.concat(Object.keys(RACES)))].sort();
+    h=`<label class="f">Species<select data-wz="species">${opts(names.map(x=>[x,x]),k||W.species,"Choose a species")}</select></label>
+      ${eds.length?`<label class="f">Rules<select data-wz="ed"${eds.length<2?" disabled":""}>${opts(eds.map(x=>[x,RACE_ED[x]+" · "+RACES[k][x].src]),e)}</select></label>`:""}
+      ${subs.length?`<label class="f">Lineage<select data-wz="lin">${opts(subs.map(x=>[x,x]),W.lin,"Choose…")}</select></label>`:""}
+      ${k?`<div class="wzNote">${(RACES[k][e].p||[]).concat(W.lin&&RACES[k][e].subs&&RACES[k][e].subs[W.lin]?RACES[k][e].subs[W.lin].p||[]:[]).map(x=>"• "+esc(x)).join("<br>")}${(RACES[k][e].tr||[]).map(t=>"<br>• <b>"+esc(t[2])+"</b>").join("")}</div>`:""}`}
+  if(W.step===2){const bg=BG24[W.bg];
+    h=`<label class="f">Background<select data-wz="bg">${opts(BGS.map(x=>[x,x]),W.bg,"Choose a background")}</select></label>
+      <label class="f">Alignment<input data-wz="align" value="${esc(W.align)}" placeholder="Neutral Good, Chaotic Neutral…"></label>
+      ${bg?`<div class="wzNote">Ability scores: ${bg[0].map(a=>ABN[a]).join(", ")}<br>Skills: ${bg[1].map(s=>(SKILLS.find(x=>x[0]===s)||[,s])[1]).join(", ")}<br>Origin feat: ${esc(bg[2])} (pick it in the Feats tab)</div>`:""}`}
+  if(W.step===3){const pool=wzPool(),bAb=wzBgAb(),f=wzFinal(),x=wzBonus(),base=wzBase();
+    const meth=`<div class="seg" role="group" aria-label="How to get your scores">${[["pb","Point buy"],["std","Standard array"],["roll","Roll 4d6"]].map(([v,l])=>`<button data-act="wzMethod" data-v="${v}" aria-pressed="${W.method===v}">${l}</button>`).join("")}</div>`;
+    const top=W.method==="pb"?`<div class="wzPts"><b id="wzPtsLeft">${PB_TOTAL-pbSpent()}</b> of ${PB_TOTAL} points left <span class="muted">· 8 to 15 before bonuses · 14 costs 7, 15 costs 9</span></div>`
+      :W.method==="roll"?`<div class="row" style="align-items:center;gap:8px"><button data-act="wzRoll">${W.rolls.length?"Roll again":"Roll 4d6, drop the lowest, six times"}</button><span>${W.rolls.map(v=>`<b class="wzChip">${v}</b>`).join(" ")}</span></div>`
+      :`<div class="muted">Give each score once: ${STD.join(", ")}.</div>`;
+    const rows=AB.map(a=>{const ctl=W.method==="pb"?`<span class="wzPB"><button data-act="wzPb" data-v="${a}|-1" aria-label="Lower ${ABN[a]}"${W.base[a]<=8?" disabled":""}>−</button><b>${W.base[a]}</b><button data-act="wzPb" data-v="${a}|1" aria-label="Raise ${ABN[a]}"${W.base[a]>=15||pbSpent()-PB_COST[W.base[a]]+PB_COST[W.base[a]+1]>PB_TOTAL?" disabled":""}>+</button></span>`
+        :`<select data-wz="arr:${a}" aria-label="${ABN[a]} score">${opts(pool.map(v=>[v,String(v)]).filter((v,i,arr)=>arr.findIndex(q=>q[0]===v[0])===i),W.arr[a],"–")}</select>`;
+      return `<tr><th scope="row">${ABN[a]}</th><td>${ctl}</td><td class="muted">${x[a]?"+"+x[a]:""}</td><td><b>${base[a]?f[a]:"–"}</b></td><td class="muted">${base[a]?mfmt(f[a]):""}</td></tr>`}).join("");
+    const bopts=bAb.map(a=>[a,ABN[a]]);
+    h=meth+top+`<table class="wzTab"><thead><tr><th></th><th>Score</th><th>Bonus</th><th>Total</th><th>Mod</th></tr></thead><tbody>${rows}</tbody></table>
+      <fieldset class="wzBon"><legend>Ability bonuses ${BG24[W.bg]?"from your background ("+esc(W.bg)+")":"(2014: from your species, or any you choose)"}</legend>
+      <div class="seg">${[["21","+2 and +1"],["111","+1, +1, +1"]].map(([v,l])=>`<button data-act="wzBmode" data-v="${v}" aria-pressed="${W.bmode===v}">${l}</button>`).join("")}</div>
+      ${W.bmode==="21"?`<div class="row"><label class="f">+2<select data-wz="b2">${opts(bopts,W.b2,"Choose")}</select></label><label class="f">+1<select data-wz="b1">${opts(bopts.filter(o=>o[0]!==W.b2),W.b1,"Choose")}</select></label></div>`
+        :`<div class="row" style="flex-wrap:wrap;gap:10px">${bopts.map(([a,l])=>`<label class="chk"><input type="checkbox" data-wz="b3:${a}"${W.b3.includes(a)?" checked":""}${!W.b3.includes(a)&&W.b3.length>=3?" disabled":""}>${l}</label>`).join("")}</div>`}</fieldset>`}
+  if(W.step===4){const f=wzFinal(),c=CLASSES[W.cls],hp=wzHp();
+    h=`<div class="wzNote"><b>${esc(W.name||"Unnamed")}</b>, level ${W.level} ${esc(c.n)}${W.sub?" ("+esc(W.sub)+")":""}<br>${esc(W.species||"No species")}${W.lin?" ("+esc(W.lin)+")":""}${wzRace()?" · "+esc(RACE_ED[wzEd()]):""}<br>${esc(W.bg||"No background")}${W.align?" · "+esc(W.align):""}</div>
+      <table class="wzTab"><tbody>${AB.map(a=>`<tr><th scope="row">${ABN[a]}</th><td><b>${f[a]}</b></td><td class="muted">${mfmt(f[a])}</td></tr>`).join("")}</tbody></table>
+      <div>Hit Points: <b>${hp}</b> <span class="muted">(${W.level>1?"d"+c.hd+" maximum at level 1, then the average":"d"+c.hd+" maximum"} + CON)</span></div>
+      <div class="muted" style="font-size:.85rem">After creating: pick your class skills${BG24[W.bg]?", your Origin feat ("+esc(BG24[W.bg][2])+")":""} and your equipment on the sheet.</div>`}
+  b.innerHTML=h;
+  $("wzBack").disabled=W.step===0;$("wzNext").textContent=W.step===4?"Create the character":"Next";
+  const iss=W.step===4?[0,3].flatMap(wzIssues):wzIssues(W.step);$("wzWhy").textContent=iss[0]||"";$("wzNext").disabled=!!iss.length;
+}
+function wzHp(){const c=CLASSES[W.cls],m=Math.floor((wzFinal().con-10)/2);return Math.max(1,c.hd+m+(W.level-1)*Math.max(1,c.hd/2+1+m))}
+function roll4d6(){const r=[1,2,3,4].map(()=>1+Math.floor(Math.random()*6)).sort((a,b)=>a-b);return r[1]+r[2]+r[3]}
+Object.assign(ACT,{
+  wzStart:()=>wzOpen(),
+  wzClose:()=>{$("wzDlg").hidden=true},
+  wzBack:()=>{if(W.step>0){W.step--;wzRender()}},
+  wzNext:()=>{if(W.step<4){if(wzIssues(W.step).length)return;W.step++;wzRender();return}wzCreate()},
+  wzMethod:v=>{W.method=v;W.arr={str:"",dex:"",con:"",int:"",wis:"",cha:""};wzRender()},
+  wzPb:v=>{const [a,d]=String(v).split("|");const n=W.base[a]+Number(d);if(n<8||n>15)return;const old=W.base[a];W.base[a]=n;if(pbSpent()>PB_TOTAL)W.base[a]=old;wzRender()},
+  wzRoll:()=>{W.rolls=Array.from({length:6},roll4d6).sort((a,b)=>b-a);W.arr={str:"",dex:"",con:"",int:"",wis:"",cha:""};wzRender()},
+  wzBmode:v=>{W.bmode=v;wzRender()},
+});
+document.addEventListener("change",e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.wz||!W)return;e.stopImmediatePropagation();const k=el.dataset.wz;
+  if(k.startsWith("arr:"))W.arr[k.slice(4)]=el.value;
+  else if(k.startsWith("b3:")){const a=k.slice(3);W.b3=el.checked?W.b3.concat(a).slice(0,3):W.b3.filter(x=>x!==a)}
+  else if(k==="level")W.level=Number(el.value);
+  else{W[k]=el.value;if(k==="cls")W.sub="";if(k==="species"){W.ed="";W.lin=""}if(k==="ed")W.lin="";if(k==="bg"){const ab=wzBgAb();if(!ab.includes(W.b2))W.b2="";if(!ab.includes(W.b1))W.b1="";W.b3=W.b3.filter(a=>ab.includes(a))}}
+  wzRender()},true);
+document.addEventListener("input",e=>{const el=e.target;if(el&&el.dataset&&el.dataset.wz&&W&&(el.dataset.wz==="name"||el.dataset.wz==="align")){W[el.dataset.wz]=el.value;e.stopImmediatePropagation()}},true);
+function wzCreate(){
+  if([0,3].flatMap(wzIssues).length)return;
+  const f=wzFinal(),c=CLASSES[W.cls],hp=wzHp(),k=wzRace();
+  newChar(undefined,W.name);
+  S.classes=[{cls:W.cls,sub:W.level>=3?W.sub:"",level:W.level,third:false,hdUsed:0}];
+  S.species=W.species;S.background=W.bg;S.alignment=W.align;
+  if(k){S.speciesFor=k;S.speciesEd=wzEd();S.speciesSub=W.lin||""}
+  S.abil=Object.assign({},f);S.saveProf={};c.sv.forEach(a=>S.saveProf[a]=true);
+  S.skills={};if(BG24[W.bg])BG24[W.bg][1].forEach(s=>S.skills[s]=1);
+  S.hpMax=hp;S.hp=hp;
+  if(k){try{S.traits=raceText();S.traitsAuto=S.traits}catch(e){}}
+  S.example=false;$("wzDlg").hidden=true;
+  fxReset();syncSubSpells();renderLists();refresh();save();renderRoster(true);
+  toast("Character created",(W.name||"New character")+": level "+W.level+" "+c.n+". Now pick your skills, feats and equipment.","");
+}
+
 // Rolling initiative: ask whether to use the turn helper for this fight.
 const _init=ACT.init;
 ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
@@ -4819,8 +5412,8 @@ ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
   return r};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("initDlg")&&!$("initDlg").hidden){ACT.initNo();refresh();save()}});
 const _refresh=refresh;
-refresh=function(){_refresh();try{wgbEnd();const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
-ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{renderEffects()}catch(e){}renderTurn();
+refresh=function(){_refresh();try{wzButton();renderRaceUi();renderCoins();wgbEnd();const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
+ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();wzButton()}catch(e){console.error(e)}renderTurn();
 })();
 
 </script>
