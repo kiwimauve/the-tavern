@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet (test version)</title>
-<meta name="version" content="1.17.0-beta.7">
+<meta name="version" content="1.17.0-beta.10">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -725,7 +725,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.17.0-beta.7";
+const APP_VERSION="1.17.0-beta.10";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -4064,6 +4064,10 @@ html.wide .bar .wrap{flex-wrap:wrap!important}
 @keyframes scR{from{transform:rotate(120deg);opacity:0}to{transform:rotate(45deg);opacity:1}}
 @keyframes scSpark{from{transform:scale(0);opacity:1}to{transform:scale(1.8);opacity:0}}
 @keyframes scOut{to{opacity:0;transform:scale(1.15)}}
+.efsrc{font-size:.78rem;padding:1px 7px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);white-space:nowrap}
+.eff.other .efsrc,.tg.src{border-style:solid;border-color:var(--brass,#b08a3e);color:var(--ink);background:var(--brass-soft,transparent)}
+.eff.other{border-left:4px solid var(--brass,#b08a3e)}
+#effFromRow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 @media (max-width:760px){#turnPanel{top:auto;height:78vh;width:100vw;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}}
 @media print{#turnPanel,#turnBtn,#reactChip{display:none!important}}
 `;
@@ -4096,6 +4100,9 @@ const cond=k=>!!(S.conditions&&S.conditions[k]);
 const hasFeat=id=>featPicks().some(x=>x.pk.id===id);
 const res=k=>classMech().res.find(r=>r.key===k);
 const resLeft=r=>r?Math.max(0,r.max-num(S.featUse[r.key])):0;
+// Guided Strike: War Domain cleric 3+ (self or ally, ally takes the Reaction); Oath of Conquest paladin 3+ (self only).
+function guided(){const w=sub("cleric")&&/War/.test(sub("cleric"))&&cl("cleric")>=3,q=sub("paladin")&&/Conquest/.test(sub("paladin"))&&cl("paladin")>=3;
+  if(!w&&!q)return null;return {ally:w,x:w?res("cls:cleric:cd"):res("cls:paladin:cd")}}
 function spend(r,n){S.featUse[r.key]=num(S.featUse[r.key])+(n||1)}
 function speedNow(){const m=/(\d+)/.exec(($("speedEff")||{}).textContent||"");return m?Number(m[1]):num(S.speed)}
 function nAttacks(){let n=1;classMech().stats.forEach(([,t])=>{const m=/Extra Attack: (\d+)/.exec(t);if(m)n=Math.max(n,Number(m[1]))});return n}
@@ -4112,7 +4119,7 @@ function begin(){
   round++;reaction=true;
   const sp=SPEED0.some(cond)||num(S.hp)<=0?0:speedNow();
   // Durations count down at the start of each of your turns (a 1-minute spell cast on turn 1 ends when turn 11 starts).
-  const ended=round>1?effTick(1):[];if(ended.length)renderEffects();
+  const ended=round>1?effTick(1):[];renderEffects();
   T={ended,actions:1,surge:false,magicUsed:false,bonus:false,moveMax:sp,moveUsed:0,dashes:0,atkLeft:0,atkTaken:false,baAtk:0,baAtkSrc:"",ua:0,slot:false,log:[],prone:cond("prone")};
   note("Round "+round+" started");
   panelOpen=true;renderTurn();
@@ -4210,6 +4217,7 @@ function reactionOptions(){
   if(hasFeat("sentinel"))add("sentinel","Sentinel: Guardian","When a creature within 5 ft Disengages or hits someone else: an Opportunity Attack.","");
   if(hasFeat("mageslayer"))add("mageslayer","Mage Slayer: Concentration Breaker","Opportunity Attack against a creature within 5 ft that casts a spell.","");
   if(hasFeat("defduel"))add("defduel","Defensive Duelist","With a Finesse weapon: add "+pb()+" to your AC against one melee attack.","");
+  {const g=guided();if(g&&g.ally)add("guided","Guided Strike (ally)","A creature within 30 ft misses with an attack roll: spend 1 Channel Divinity to give that roll +10.",resLeft(g.x)?"":"No Channel Divinity left")}
   if(hasFeat("shieldmaster"))add("shieldm","Shield Master: Interpose Shield","Take no damage on a successful DEX save against an effect that deals half on a success.","");
   return L;
 }
@@ -4217,15 +4225,23 @@ function freeOptions(){
   const L=[];
   if(cl("fighter")>=2){const x=res("cls:fighter:as"),why=T.surge?"Already used this turn":resLeft(x)?"":"No Action Surge left";L.push(opt("turnFree","surge","Action Surge","One more action this turn (not the Magic action).",why,resLeft(x)+" left"))}
   if(cl("barbarian")>=2)L.push(opt("turnFree","reckless","Reckless Attack","On your first attack this turn: Advantage on Strength attacks; attacks against you have Advantage until your next turn.",""));
+  {const g=guided();if(g)L.push(opt("turnFree","guided","Guided Strike","One of your attack rolls misses: spend 1 Channel Divinity to give that roll +10. It may now hit.",resLeft(g.x)?"":"No Channel Divinity left",resLeft(g.x)+" left"))}
   if(S.inspiration)L.push(opt("turnFree","heroic","Heroic Inspiration","Reroll one die right after you roll it. You lose your Heroic Inspiration.",""));
   L.push(opt("turnFree","object","Interact with one object","Draw or sheathe a weapon, open a door, pick up an item…",T.object?"Already used: a second one takes the Utilize action":""));
   return L;
 }
 
 /* ---------- render ---------- */
+// The Active effects panel follows the fight: shows the turn, and "Next round" is left to the turn helper.
+function effSync(on){const nb=document.querySelector('[data-act="effRound"]');const fighting=on&&round>0;
+  if(nb){nb.disabled=fighting;nb.title=fighting?"The turn helper counts your effects down at the start of each of your turns":"Count down every effect measured in rounds or minutes"}
+  const host=$("effects");if(!host)return;let l=$("effFight");
+  if(!fighting){if(l)l.remove();return}
+  if(!l){l=document.createElement("div");l.id="effFight";l.className="muted";l.style.cssText="font-size:.85rem;padding:4px 8px;border-radius:6px;background:var(--sunk)";host.parentNode.insertBefore(l,host)}
+  l.textContent="Fight in progress: turn "+round+". Your effects count down by one round at the start of each of your turns.";}
 function renderTurn(){
   ensureUi();
-  const on=turnOn();
+  const on=turnOn();effSync(on);
   const tg=$("turnModeSeg");if(tg)tg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===tmMode())));
   if(!on){const b=$("turnBtn"),c=$("reactChip");if(b)b.hidden=true;if(c)c.hidden=true;return}
   if($("turnBtn"))$("turnBtn").hidden=false;
@@ -4268,7 +4284,7 @@ function renderTurn(){
   const free=`<section class="tsec"><h3>Free this turn</h3><div class="topts">${freeOptions().join("")}</div></section>`;
   const log=T.log.length>1?`<details class="tmore"><summary>This turn (${T.log.length-1})</summary><ul class="tlog">${T.log.slice(1).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:"";
   const timed=(S.effects||[]).filter(e=>!e.perm&&e.on!==false);
-  const effs=timed.length?`<section class="tsec"><h3>Active effects <span>count down at the start of your turns</span></h3><div class="topts">${timed.map(e=>`<div class="trow"><div class="topt done" style="cursor:default"><b>${esc(e.name||"Effect")}</b>${e.conc?`<span class="tg">Concentration</span>`:""}<small>${esc(effLeft(e)||(DUR.find(d=>d[0]===e.du)||["",""])[1])}${effSummary(e)?" · "+esc(effSummary(e)):""}</small></div><button class="mini" data-act="effDel" data-v="${esc(e.id)}" title="End this effect now">End</button></div>`).join("")}</div></section>`:"";
+  const effs=timed.length?`<section class="tsec"><h3>Active effects <span>count down at the start of your turns</span></h3><div class="topts">${timed.map(e=>`<div class="trow"><div class="topt done" style="cursor:default"><b>${esc(e.name||"Effect")}</b>${fromOther(e)?`<span class="tg src">${esc(srcLabel(e))}</span>`:""}${e.conc?`<span class="tg">${fromOther(e)?"Their concentration":"Concentration"}</span>`:""}<small>${esc(effLeft(e)||(DUR.find(d=>d[0]===e.du)||["",""])[1])}${effSummary(e)?" · "+esc(effSummary(e)):""}</small></div><button class="mini" data-act="effDel" data-v="${esc(e.id)}" title="End this effect now">End</button></div>`).join("")}</div></section>`:"";
   body.innerHTML=warn.join("")+econ+mv+effs+attacks+actSpells+bonus+actions+free+react+log;
   p.querySelector("#turnTitle").textContent=(S.name||"Your character")+" · turn "+round;
   body.scrollTop=st;
@@ -4323,10 +4339,12 @@ Object.assign(ACT,{
     if(["twf","dualw","polearm","gwm"].includes(id)){if(!T.atkTaken||!useBonus(id))return;T.baAtk=1;T.baAtkSrc={twf:"Two-Weapon Fighting",dualw:"Dual Wielder",polearm:"Pole Strike (1d4 bludgeoning)",gwm:"Hew"}[id];toast("Bonus attack ready",T.baAtkSrc+": pick the weapon in the Attack list","");return}
     if(id==="tk"){if(!useBonus("Telekinetic shove"))return;toast("Telekinetic shove","The target makes a Strength saving throw","");return}
   },
-  turnReact:v=>{if(!useReaction(v))return;toast("Reaction used",{oa:"Make one melee attack against the creature leaving your reach.",uncanny:"Halve the damage of that attack.",deflect:"Reduce the damage by 1d10 + DEX + Monk level.",protect:"The attack has Disadvantage.",intercept:"Reduce the damage by 1d10 + Proficiency Bonus.",sentinel:"Make an Opportunity Attack.",mageslayer:"Make an Opportunity Attack.",defduel:"Add your Proficiency Bonus to your AC for that attack.",shieldm:"No damage on a successful DEX save."}[v]||"","");if(v==="deflect"){const r=rollExpr("1d10+"+(mod("dex")+cl("monk")),1);record("Deflect Attacks",r.det+" damage reduced",r.total)}if(v==="intercept"){const r=rollExpr("1d10+"+pb(),1);record("Interception",r.det+" damage reduced",r.total)}},
+  turnReact:v=>{if(v==="guided"){const g=guided();if(!g||!g.ally||!resLeft(g.x)||!useReaction("Guided Strike"))return;spend(g.x);toast("Guided Strike","+10 to your ally's attack roll. 1 Channel Divinity spent ("+resLeft(g.x)+" left)","");return}
+    if(!useReaction(v))return;toast("Reaction used",{oa:"Make one melee attack against the creature leaving your reach.",uncanny:"Halve the damage of that attack.",deflect:"Reduce the damage by 1d10 + DEX + Monk level.",protect:"The attack has Disadvantage.",intercept:"Reduce the damage by 1d10 + Proficiency Bonus.",sentinel:"Make an Opportunity Attack.",mageslayer:"Make an Opportunity Attack.",defduel:"Add your Proficiency Bonus to your AC for that attack.",shieldm:"No damage on a successful DEX save."}[v]||"","");if(v==="deflect"){const r=rollExpr("1d10+"+(mod("dex")+cl("monk")),1);record("Deflect Attacks",r.det+" damage reduced",r.total)}if(v==="intercept"){const r=rollExpr("1d10+"+pb(),1);record("Interception",r.det+" damage reduced",r.total)}},
   turnFree:v=>{if(!T)return;
     if(v==="surge"){const x=res("cls:fighter:as");if(T.surge||!x||!resLeft(x))return;spend(x);T.surge=true;T.actions++;note("Action Surge");toast("Action Surge","One more action this turn (not the Magic action)","");return}
     if(v==="reckless"){mode="adv";note("Reckless Attack");toast("Reckless Attack","Roll mode set to Advantage for your Strength attacks. Attacks against you have Advantage until your next turn.","");return}
+    if(v==="guided"){const g=guided();if(!g||!resLeft(g.x))return;spend(g.x);note("Guided Strike");toast("Guided Strike","+10 to that attack roll: check it against the target's AC again. 1 Channel Divinity spent ("+resLeft(g.x)+" left)","");return}
     if(v==="heroic"){S.inspiration=false;note("Heroic Inspiration");toast("Heroic Inspiration used","Reroll the die and keep the new roll","");return}
     if(v==="object"){if(T.object)return;T.object=true;note("Object interaction");toast("Object interaction","Your free interaction for this turn is used","")}},
   turnCast:v=>{
@@ -4349,7 +4367,7 @@ function addEffect(name,conc,over){
   const du=m[2].toLowerCase()==="round"?"round":m[2].toLowerCase()==="min"?"min":"hour",q=Number(m[1]);
   const pre=Object.values(EFFP).find(p=>p.n===name);
   let msg="";
-  if(conc){const old=S.effects.filter(e=>!e.perm&&e.conc&&e.on!==false);if(old.length){S.effects=S.effects.filter(e=>!old.includes(e));msg="Concentration on "+old.map(e=>e.name||"Effect").join(", ")+" ended. "}}
+  if(conc){const old=S.effects.filter(e=>!e.perm&&e.conc&&e.on!==false&&!fromOther(e));if(old.length){S.effects=S.effects.filter(e=>!old.includes(e));msg="Concentration on "+old.map(e=>e.name||"Effect").join(", ")+" ended. "}}
   S.effects=S.effects.filter(e=>!(!e.perm&&e.name===name));
   S.effects.push({id:uid(),name,perm:false,on:true,du,q,left:effRounds(du,q),conc:!!conc,note:(pre&&pre.note)||(over&&over.note)||"",fx:JSON.parse(JSON.stringify((pre&&pre.fx)||(over&&over.fx)||{}))});
   return msg+"Added to Active effects ("+q+" "+(du==="round"?"round":du==="min"?"min":"h")+(q>1&&du==="round"?"s":"")+(conc?", Concentration":"")+")";
@@ -4371,7 +4389,7 @@ function ensureUi(){
   const d=document.createElement("div");d.className="modal";d.id="initDlg";d.hidden=true;
   d.innerHTML=`<div class="panel" role="dialog" aria-labelledby="initDlgT"><header><h2 id="initDlgT">Initiative</h2><button class="btn-ghost" data-act="initNo" aria-label="Play without the turn helper">✕</button></header>
     <p style="margin:0">You rolled <b id="initDlgV" style="font:800 1.4rem var(--display)"></b>. Use the turn helper for this fight? It shows what you can do on each turn and counts your effects down.</p>
-    <div class="col" style="gap:8px"><button class="btn-accent" data-act="initYes" data-v="now">Use it: start my turn now</button><button data-act="initYes" data-v="later">Use it: I'll start it when my turn comes</button><button data-act="initNo">Play this fight without it</button></div>
+    <div class="col" style="gap:8px"><button class="btn-accent" data-act="initYes" data-v="later">Use the turn helper</button><button data-act="initNo">Play this fight without it</button></div>
     <label class="chk" style="font-size:.9rem;color:var(--ink)"><input type="checkbox" id="initRemember">Remember my choice on this device</label></div>`;
   document.body.appendChild(d);
 }
@@ -4507,6 +4525,38 @@ function clash(){const b=$("initRoll");if(!b)return 0;
   setTimeout(()=>{d.remove();b.classList.remove("clash")},900);return 750}
 (function(){const b=$("initRoll");if(!b)return;b.classList.add("initBig");b.setAttribute("aria-label","Roll initiative");
   const n=b.nextElementSibling;if(n&&n.textContent.trim()==="Initiative")n.hidden=true})();
+// Effect source: from you (default) or from someone else (a Bless from an ally…).
+// Only your own effects count as your Concentration.
+function fromOther(e){return !!e&&e.src==="other"}
+function srcLabel(e){return fromOther(e)?"From "+(String(e.by||"").trim()||"someone else"):"From you"}
+const _effFx=effFx;
+effFx=function(){const o=_effFx.apply(this,arguments);o.conc=effOn().filter(e=>e.conc&&!e.perm&&!fromOther(e)).map(e=>e.name||"Effect");return o};
+const _renderEffects=renderEffects;
+renderEffects=function(){_renderEffects.apply(this,arguments);
+  const qa=$("effPreset");
+  if(qa&&!$("effFrom")){const row=qa.closest(".row");if(row){row.id="effFromRow";
+    row.insertAdjacentHTML("beforeend",`<label class="f">Cast by<select id="effFrom"><option value="me">You</option><option value="other">Someone else</option></select></label><label class="f" id="effByWrap" hidden>Who (optional)<input id="effBy" placeholder="Ally's name"></label>`)}}
+  document.querySelectorAll("#effects details[data-ef]").forEach(d=>{
+    const e=(S.effects||[]).find(x=>x.id===d.dataset.ef),item=d.closest(".item.eff");if(!e||!item)return;
+    item.classList.toggle("other",fromOther(e));
+    const eh=item.querySelector(".eh"),nm=eh&&eh.querySelector(".en");
+    if(nm){const t=document.createElement("span");t.className="efsrc";t.textContent=srcLabel(e);nm.insertAdjacentElement("afterend",t)}
+    if(fromOther(e)&&e.conc&&!e.perm)eh.querySelectorAll(".tag").forEach(t=>{if(t.textContent==="Concentration"){t.textContent="Their concentration";t.title="The caster concentrates on it: remove it if they lose Concentration. It doesn't use your Concentration."}});
+    const mfx=d.querySelector(".mfx");
+    if(mfx)mfx.insertAdjacentHTML("afterbegin",`<label class="f">Source<select data-efsrc="${esc(e.id)}"><option value="me">You</option><option value="other">Someone else</option></select></label>${fromOther(e)?`<label class="f">Who<input data-efby="${esc(e.id)}" placeholder="Ally's name"></label>`:""}`);
+    const sl=d.querySelector("[data-efsrc]");if(sl)sl.value=fromOther(e)?"other":"me";
+    const by=d.querySelector("[data-efby]");if(by)by.value=e.by||"";
+  });
+};
+document.addEventListener("change",e=>{const el=e.target;if(!el)return;
+  if(el.id==="effFrom"){const w=$("effByWrap");if(w)w.hidden=el.value!=="other";return}
+  if(el.id==="effPreset"&&el.value){const src=($("effFrom")||{}).value||"me",by=(($("effBy")||{}).value||"").trim(),n0=(S.effects||[]).length;
+    setTimeout(()=>{if(src!=="other")return;S.effects.slice(n0).forEach(x=>{x.src="other";if(by)x.by=by});renderEffects();refresh();save()},0);return}
+  const id=el.dataset&&(el.dataset.efsrc||el.dataset.efby);if(!id)return;
+  const ef=(S.effects||[]).find(x=>x.id===id);if(!ef)return;e.stopImmediatePropagation();
+  if(el.dataset.efsrc){if(el.value==="other")ef.src="other";else{delete ef.src;delete ef.by}}else{const v=el.value.trim();if(v)ef.by=v;else delete ef.by}
+  S.example=false;renderEffects();refresh();save();
+},true);
 // Rolling initiative: ask whether to use the turn helper for this fight.
 const _init=ACT.init;
 ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
@@ -4516,7 +4566,7 @@ ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("initDlg")&&!$("initDlg").hidden){ACT.initNo();refresh();save()}});
 const _refresh=refresh;
 refresh=function(){_refresh();try{const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
-ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}renderTurn();
+ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{renderEffects()}catch(e){}renderTurn();
 })();
 
 </script>
