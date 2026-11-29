@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet (test version)</title>
-<meta name="version" content="1.17.0-beta.5">
+<meta name="version" content="1.17.0-beta.7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -725,7 +725,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.17.0-beta.5";
+const APP_VERSION="1.17.0-beta.7";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -4050,6 +4050,20 @@ html.wide .bar .wrap{flex-wrap:wrap!important}
 .tmore summary{cursor:pointer;color:var(--muted)}
 .tmore .topts{margin-top:6px}
 @media (min-width:1100px){body.turnOpen{padding-right:440px}body.turnOpen #toast{left:calc(50% - 220px)}}
+#initRoll.initBig{background:var(--accent);color:var(--accent-ink);border-color:transparent;padding:.45rem .95rem;border-radius:10px;display:inline-flex;gap:.45rem;align-items:center;box-shadow:0 2px 0 rgba(0,0,0,.25);transition:transform .12s}
+#initRoll.initBig::before{content:"⚔ Initiative";font-weight:700}
+#initRoll.initBig:hover{transform:translateY(-1px)}
+#initRoll.clash{animation:initHit .3s ease-out .32s}
+@keyframes initHit{0%,100%{transform:none}30%{transform:translateX(-3px) rotate(-2deg)}60%{transform:translateX(3px) rotate(2deg)}}
+.swordClash{position:fixed!important;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;z-index:2147483000!important;color:#d9dfe4;animation:scOut .25s ease-in .6s both}
+.swordClash svg{width:100%;height:100%;overflow:visible;stroke:#26302e;stroke-width:1.6;paint-order:stroke;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.swordClash .sl{animation:scL .38s cubic-bezier(.3,1.5,.5,1) both}
+.swordClash .sr{animation:scR .38s cubic-bezier(.3,1.5,.5,1) both}
+.swordClash .sp{fill:#f0c46a;transform-origin:0 -6px;animation:scSpark .35s ease-out .3s both}
+@keyframes scL{from{transform:rotate(-120deg);opacity:0}to{transform:rotate(-45deg);opacity:1}}
+@keyframes scR{from{transform:rotate(120deg);opacity:0}to{transform:rotate(45deg);opacity:1}}
+@keyframes scSpark{from{transform:scale(0);opacity:1}to{transform:scale(1.8);opacity:0}}
+@keyframes scOut{to{opacity:0;transform:scale(1.15)}}
 @media (max-width:760px){#turnPanel{top:auto;height:78vh;width:100vw;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}}
 @media print{#turnPanel,#turnBtn,#reactChip{display:none!important}}
 `;
@@ -4399,17 +4413,28 @@ function checkLevels(){
 }
 function badge(){const b=document.querySelector('[data-tab="spells"]');if(!b)return;const n=Object.values(S.prepSwap||{}).reduce((t,x)=>t+num(x.p)+num(x.c),0)+pendList().length;
   b.textContent=n?"Spells •":"Spells";b.title=n?"Spell changes available or waiting":""}
-// A change outside the 2024 rules: refused, with the reason, and the rules box highlighted so it can be unticked.
-function block(why){
+// A change outside the 2024 rules: a window explains the rule, with a choice to keep it or ignore it for this change.
+let bypass=false,ruleAsk=null;
+function block(why,sel,old,nv){
   renderSpellsTab();
-  toast("Not allowed by the 2024 rules",why+" To make this change anyway, untick the highlighted box above your spells.","");
-  const bar=$("prepWaitBar");if(!bar)return;
-  bar.classList.remove("flash");void bar.offsetWidth;bar.classList.add("flash");
-  let h=bar.querySelector(".rulehint");if(!h){h=document.createElement("div");h.className="rulehint";bar.insertBefore(h,bar.children[1]||null)}
-  h.textContent="↑ Untick this box to change spells freely for this character (for example if your DM allows it). Tick it again to go back to the 2024 rules.";
-  bar.scrollIntoView({block:"center",behavior:"smooth"});const cb=$("prepWaitChk");if(cb)cb.focus({preventScroll:true});
-  clearTimeout(block.t);block.t=setTimeout(()=>{bar.classList.remove("flash");const x=bar.querySelector(".rulehint");if(x)x.remove()},9000);
+  let d=$("ruleDlg");
+  if(!d){d=document.createElement("div");d.className="modal";d.id="ruleDlg";d.hidden=true;
+    d.innerHTML=`<div class="panel" role="dialog" aria-labelledby="ruleDlgT"><header><h2 id="ruleDlgT">Not in the 2024 rules</h2><button class="btn-ghost" data-act="ruleKeep" aria-label="Keep the rule">✕</button></header>
+      <p id="ruleDlgWhy" style="margin:0"></p><p id="ruleDlgChg" class="muted" style="margin:0"></p>
+      <p class="muted" style="margin:0;font-size:.85rem">To stop these checks for this character, untick the rules box above your spells.</p>
+      <div class="col" style="gap:8px"><button class="btn-accent" data-act="ruleKeep">Keep the rule</button><button data-act="ruleIgnore">Ignore the rule and make the change</button></div></div>`;
+    document.body.appendChild(d)}
+  $("ruleDlgWhy").textContent=why;
+  $("ruleDlgChg").textContent="Change you tried: "+(old||"empty")+" → "+(nv||"empty");
+  ruleAsk={sel:sel&&sel.id,nv};d.hidden=false;setTimeout(()=>{const k=d.querySelector(".btn-accent");if(k)k.focus()},0);
 }
+Object.assign(ACT,{
+  ruleKeep:()=>{$("ruleDlg").hidden=true;ruleAsk=null},
+  ruleIgnore:()=>{$("ruleDlg").hidden=true;const q=ruleAsk;ruleAsk=null;const sel=q&&$(q.sel);if(!sel)return;
+    sel.value=q.nv;bypass=true;try{sel.dispatchEvent(new Event("change",{bubbles:true}))}finally{bypass=false}
+    setTimeout(()=>{renderSpellsTab();badge();toast("Change made","2024 rule ignored for this change: "+(q.nv||"box emptied"),"")},0)}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ruleDlg")&&!$("ruleDlg").hidden){ACT.ruleKeep()}});
 function applyPending(){
   const done=[],skip=[];
   pendList().forEach(p=>{const arr=prepOf(p.c)[p.kd];if(p.nv&&arr.some((x,j)=>x===p.nv&&j!==p.i)){skip.push(p.nv);return}arr[p.i]=p.nv;done.push((p.old||"empty")+" → "+(p.nv||"empty"))});
@@ -4417,7 +4442,7 @@ function applyPending(){
   S.prepPending={};return {done,skip};
 }
 document.addEventListener("change",e=>{
-  const el=e.target;if(!el||!el.dataset||!el.dataset.pb||!prepWait()||S.example)return;
+  const el=e.target;if(bypass||!el||!el.dataset||!el.dataset.pb||!prepWait()||S.example)return;
   const [c,kd,si]=el.dataset.pb.split("|"),i=Number(si),arr=prepOf(c)[kd],old=arr[i]||"",nv=el.value;
   const cls=S.classes.find(k=>k.cls===c),x=cls&&casterInfo(cls),limit=x?(kd==="c"?x.cant:x.prep):0;
   if(!old||i>=limit)return;
@@ -4427,12 +4452,12 @@ document.addEventListener("change",e=>{
     const t=tokens(c);
     if(num(t[kd])>0){t[kd]=num(t[kd])-1;S.prepSwap[c]=t;setTimeout(()=>{toast("Spell replaced",old+" → "+nv+" (your level-up change"+(kd==="c"?" for a cantrip":"")+")","");badge()},0);return}
     e.stopImmediatePropagation();
-    block(cName(c)+"s replace one "+what+" only when they gain a level"+(cLvl(cls)<20?" (next chance: "+cName(c)+" level "+(cLvl(cls)+1)+")":"")+".");
+    block(cName(c)+"s replace one "+what+" only when they gain a level"+(cLvl(cls)<20?" (next chance: "+cName(c)+" level "+(cLvl(cls)+1)+")":"")+".",el,old,nv);
     return;
   }
   e.stopImmediatePropagation();
   const others=Object.keys(P).filter(k=>k.startsWith(kd+":")&&k!==key).length;
-  if(nv!==old&&others>=n){block(cName(c)+"s replace only one "+what+" per Long Rest, and another change is already waiting. You can also cancel that change under its box.");return}
+  if(nv!==old&&others>=n){block(cName(c)+"s replace only one "+what+" per Long Rest, and another change is already waiting. You can also cancel that change under its box.",el,old,nv);return}
   const Q=pend()[c]||(pend()[c]={});
   if(nv===old)delete Q[key];else Q[key]=nv;
   if(!Object.keys(Q).length)delete pend()[c];
@@ -4471,11 +4496,22 @@ Object.assign(ACT,{
     setTimeout(()=>toast("Long rest","Recovered everything. Prepared spells changed: "+r.done.join(", ")+(r.skip.length?" · Skipped (already prepared): "+r.skip.join(", "):""),"",null,true),0)},
   restAsk:(...a)=>{_restAsk(...a);const L=pendList();if(!L.length||a[0]!=="long")return;const ul=$("rdList");if(ul){const li=document.createElement("li");li.textContent="Prepared spells change: "+L.map(p=>(p.old||"empty")+" → "+(p.nv||"empty")).join(", ");ul.appendChild(li)}}
 });
+// Initiative button: easier to spot, with a short sword clash when rolled.
+function clash(){const b=$("initRoll");if(!b)return 0;
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return 0;
+  const r=b.getBoundingClientRect();const d=document.createElement("div");d.className="swordClash";d.setAttribute("aria-hidden","true");
+  d.style.left=(r.left+r.width/2)+"px";d.style.top=(r.top+r.height/2)+"px";
+  const sw='<path d="M0-30L3.5-23V6h-7V-23Z" fill="currentColor"/><rect x="-10" y="6" width="20" height="4" rx="2" fill="currentColor"/><rect x="-2" y="10" width="4" height="10" fill="currentColor"/><circle cy="22" r="3" fill="currentColor"/>';
+  d.innerHTML=`<svg viewBox="-32 -32 64 64"><g class="sl">${sw}</g><g class="sr">${sw}</g><path class="sp" d="M0-16l2.5 7 7.5 1-6 4.5 2 7.5L0 0l-6 4.5 2-7.5-6-4.5 7.5-1Z"/></svg>`;
+  document.body.appendChild(d);b.classList.remove("clash");void b.offsetWidth;b.classList.add("clash");
+  setTimeout(()=>{d.remove();b.classList.remove("clash")},900);return 750}
+(function(){const b=$("initRoll");if(!b)return;b.classList.add("initBig");b.setAttribute("aria-label","Roll initiative");
+  const n=b.nextElementSibling;if(n&&n.textContent.trim()==="Initiative")n.hidden=true})();
 // Rolling initiative: ask whether to use the turn helper for this fight.
 const _init=ACT.init;
-ACT.init=(...a)=>{const r=_init(...a);const m=tmMode();
+ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
   if(m==="always")newFight("on");
-  else if(m==="ask"){$("initDlgV").textContent=r&&r.total!=null?r.total:"";$("initRemember").checked=false;$("initDlg").hidden=false;setTimeout(()=>{const b=$("initDlg").querySelector(".btn-accent");if(b)b.focus()},0)}
+  else if(m==="ask")setTimeout(()=>{$("initDlgV").textContent=r&&r.total!=null?r.total:"";$("initRemember").checked=false;$("initDlg").hidden=false;setTimeout(()=>{const b=$("initDlg").querySelector(".btn-accent");if(b)b.focus()},0)},wait);
   return r};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("initDlg")&&!$("initDlg").hidden){ACT.initNo();refresh();save()}});
 const _refresh=refresh;
