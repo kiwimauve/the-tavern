@@ -300,6 +300,13 @@
     stats: function () { return need().then(function () { return B.list("stats").catch(friendly); }); },
     accounts: function () { return need().then(function () { return B.count("logins").catch(friendly); }); }
   };
+  // Table code: the key that unlocks the extra content, wrapped with the code. Anyone can read the wrapped key; only the owner can change it.
+  api.tableCode = {
+    read: function () { return backendP.then(function (b) { return b ? b.get("config/tableCode") : null; }); },
+    readAdmin: function () { return need().then(function () { return B.get("config/tableCodeAdmin").catch(friendly); }); },
+    write: function (pub, priv) { return need().then(function () { return B.set("config/tableCode", pub).then(function () { return B.set("config/tableCodeAdmin", priv); }).catch(friendly); }); },
+    kdf: kdf, b64: b64, unb64: unb64, rnd: rnd
+  };
   window.Tavern = api;
 
   /* ---------- the bridge the tools already understand ---------- */

@@ -1,4 +1,4 @@
-# The Tavern — site d'outils D&D 2024 (v1.11.0)
+# The Tavern — site d'outils D&D 2024 (v1.13.0)
 
 Site statique, avec des comptes optionnels (nom d'usager + mot de passe) gérés par Firebase.
 
@@ -112,6 +112,20 @@ Ce sont seulement des compteurs par jour, dans la collection `stats` : aucun nom
 - **Mark as done** range le message ; **Delete** le supprime pour de bon, avec sa capture.
 
 Les captures sont réduites dans le navigateur avant l'envoi (moins de 850 Ko) et stockées dans Firestore (`feedbackShots`). On n'utilise pas Firebase Storage, parce qu'il exige maintenant le plan payant Blaze. Le plan gratuit Spark donne 1 Go dans Firestore, soit plus de mille captures.
+
+## Code de table (une case à cocher sur la page propriétaire)
+
+Le contenu en plus du **SRD 5.2.1** (licence CC-BY-4.0) est chiffré dans la fiche : les autres sous-classes, espèces et éditions, historiques, dons et sorts. La section **Table code** de la page propriétaire décide qui le voit.
+
+- **Case décochée** : tout le monde voit tout, sans code. La fiche se déverrouille toute seule.
+- **Case cochée** : sans le code, on voit seulement le SRD. Tes amis cliquent sur **🔒 SRD only** en haut de la fiche et tapent le code une fois par appareil, sans compte.
+- Tu peux changer le code au même endroit. Ceux qui avaient tapé l'ancien gardent l'accès jusqu'à la prochaine mise à jour de la fiche.
+
+Mise en place, une seule fois :
+1. Colle `firestore.rules` dans la console Firebase (Firestore Database → Rules → Publish). Ce fichier contient la collection `config`.
+2. Sur la page propriétaire, tape le code de départ donné par Claude, laisse la case décochée, puis clique sur Save.
+
+Tant que l'étape 2 n'est pas faite, les visiteurs voient seulement le SRD.
 
 ## Ancienne version de test
 

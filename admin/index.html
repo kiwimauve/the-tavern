@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <title>Owner page — The Tavern</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;0,800;1,400&family=Pirata+One&display=swap" rel="stylesheet">
@@ -80,6 +80,11 @@ dialog#big::backdrop{background:rgba(10,6,3,.85)}
 dialog#big img{max-width:96vw;max-height:88vh;display:block;border-radius:4px;background:#fff}
 dialog#big button{margin-top:.5rem}
 .err{padding:.6rem .8rem;border-radius:6px;background:rgba(156,58,47,.25);border:1px solid var(--wine);color:#f2c1b8}
+.tc{padding:1rem 1.1rem;border-radius:6px;background:var(--oak);box-shadow:inset 0 0 0 1px var(--oak-hi);display:flex;flex-direction:column;gap:.7rem;max-width:40rem}
+.tc .now{font-size:1.05rem}.tc .now b{font:800 1.35rem/1.2 var(--body);color:var(--candle);letter-spacing:.02em;overflow-wrap:anywhere}
+.tc label{display:flex;flex-direction:column;gap:.2rem;color:var(--chalk-dim);font-size:.95rem}
+.tc input{font:inherit;color:var(--chalk);background:#1d140d;border:1px solid var(--oak-hi);border-radius:6px;padding:.4rem .6rem;max-width:22rem}
+.tc .ok{color:#a9d49a}
 @media (max-width:560px){header.top h1{font-size:2rem}.tile b{font-size:1.6rem}}
 </style>
 <script src="../firebase-config.js"></script>
@@ -146,6 +151,10 @@ async function start(){
       </div>
       <div class="chartcard"><h3>Visits per page</h3><div id="pages"></div></div>
     </section>
+    <section aria-labelledby="hTc"><h2 id="hTc">Table code</h2>
+      <p class="note">While the box below is ticked, visitors without the code only see the free SRD 5.2.1 content. Your friends type the code once per device in the character sheet (the 🔒 button) to see everything else. No account needed.</p>
+      <div class="tc" id="tcBox"><p class="note" style="margin:0">Loading…</p></div>
+    </section>
     <section aria-labelledby="hFb"><h2 id="hFb">Messages</h2>
       <div class="bar"><div class="seg" role="group" aria-label="Which messages" id="fbSeg">
         <button type="button" data-v="todo">To read</button><button type="button" data-v="done">Done</button><button type="button" data-v="all">All</button></div>
@@ -158,8 +167,59 @@ async function start(){
   document.getElementById("fbSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){fbView=b.dataset.v;renderFb()}});
   document.getElementById("fbKind").addEventListener("change",e=>{fbKind=e.target.value;renderFb()});
   document.getElementById("fbList").addEventListener("click",onFbClick);
-  renderStats();renderFb();
+  renderStats();renderFb();tcInit();
 }
+
+/* ---------- table code ---------- */
+// config/tableCode (anyone can read): kid + the content key K wrapped with the code (salt, iv, it, wk),
+// and K itself in "k" while the content is open to everyone. config/tableCodeAdmin (owner only): the code.
+const tcNorm=c=>String(c||"").trim().toLowerCase().replace(/\s+/g," ");
+let TC={meta:null,off:false,pub:null,code:null,err:""};
+async function tcInit(){
+  try{const h=await (await fetch("../tools/character-sheet/",{cache:"no-store"})).text();const m=/<script id="tav-pack" type="application\/json">([^<]+)<\/script>/.exec(h);TC.meta=m?JSON.parse(m[1]):null;TC.off=!m}catch(e){TC.meta=null}
+  if(TC.off){tcRender();return}
+  try{TC.pub=await T.tableCode.read()}catch(e){TC.pub=null}
+  try{const a=await T.tableCode.readAdmin();TC.code=a&&a.code||null;TC.err=""}catch(e){TC.err="rules"}
+  // a new version of the sheet has a new key: carry the saved setting over by itself
+  if(!TC.err&&TC.code&&!tcMatch()){try{await tcWrite(await tcKey(TC.code),TC.code,!(TC.pub&&TC.pub.k===undefined&&TC.pub.kid))}catch(e){}}
+  tcRender()}
+const tcMatch=()=>!!(TC.pub&&TC.meta&&TC.pub.kid===TC.meta.kid);
+const tcRequired=()=>tcMatch()&&!TC.pub.k;
+async function tcKey(code){const K=T.tableCode;
+  if(tcMatch()&&TC.pub.k&&!code)return K.unb64(TC.pub.k);
+  const w=tcMatch()&&TC.pub.wk?TC.pub:TC.meta.w;
+  const kek=await K.kdf(tcNorm(code),K.unb64(w.salt),w.it);
+  return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:K.unb64(w.iv)},kek,K.unb64(w.wk)))}
+async function tcWrite(raw,code,open){const K=T.tableCode,salt=K.rnd(16),iv=K.rnd(12),it=200000;
+  const kek=await K.kdf(code,salt,it);const wk=await crypto.subtle.encrypt({name:"AES-GCM",iv},kek,raw);
+  const pub={kid:TC.meta.kid,salt:K.b64(salt),iv:K.b64(iv),it,wk:K.b64(wk),updated:Date.now()};if(open)pub.k=K.b64(raw);
+  await K.write(pub,{code,kid:TC.meta.kid,required:!open,updated:Date.now()});TC.pub=pub;TC.code=code}
+function tcRender(msg,ok){const box=document.getElementById("tcBox");if(!box)return;
+  if(TC.off){box.innerHTML=`<p style="margin:0"><b>Not available in this version of the sheet.</b> Everyone sees all the content.</p>`;return}
+  if(!TC.meta){box.innerHTML=`<p class="err">The character sheet couldn't be read, so the code can't be managed right now. Reload the page to try again.</p>`;return}
+  if(TC.err){box.innerHTML=`<p class="err">Firebase refused to give the table code. Publish the latest <code>firestore.rules</code> in the Firebase console (Firestore Database → Rules → Publish), then reload this page.</p>`;return}
+  const ready=tcMatch()&&!!TC.code,req=tcRequired();
+  const state=!ready?`<p class="err" style="margin:0"><b>Not set up yet:</b> visitors only see the SRD content for now. Type the starting code below and press Save (leave the box unticked to keep everything open).</p>`
+    :req?`<p class="now" style="margin:0">🔒 A code is required. Current code: <b id="tcNow">${esc(TC.code)}</b> <button class="btn" type="button" id="tcCopy">Copy</button></p>`
+    :`<p class="now" style="margin:0">🔓 Everything is open to everyone. Code ready for later: <b id="tcNow">${esc(TC.code)}</b> <button class="btn" type="button" id="tcCopy">Copy</button></p>`;
+  box.innerHTML=state
+    +(ready?"":`<label>Starting code<input id="tcCur" autocomplete="off" spellcheck="false"></label>`)
+    +`<label style="flex-direction:row;align-items:center;gap:.5rem;color:var(--chalk)"><input type="checkbox" id="tcReq" ${req?"checked":""} style="width:1.1rem;height:1.1rem"> Require the table code (without it, visitors only see the free SRD content)</label>
+    <label>${ready?"New code (optional)":"New code (optional, replaces the starting code)"}<input id="tcNew" autocomplete="off" spellcheck="false" placeholder="At least 4 characters"></label>
+    <p class="note" style="margin:0">Capital letters and extra spaces don't matter. When you tick the box, visitors who don't have the code lose the extra content on their next visit. Friends who typed an old code keep it until the next sheet update.</p>
+    <div class="bar" style="margin:0"><button class="btn" type="button" id="tcSave">Save</button><span id="tcMsg" role="status" class="${ok?"ok":"note"}" style="margin:0">${esc(msg||"")}</span></div>`;
+  const c=document.getElementById("tcCopy");if(c)c.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(TC.code);tcMsg("Copied.",true)};
+  document.getElementById("tcSave").onclick=tcSave}
+function tcMsg(t,ok){const m=document.getElementById("tcMsg");if(m){m.textContent=t;m.className=ok?"ok":"note"}}
+async function tcSave(){
+  const ready=tcMatch()&&!!TC.code,cur=ready?TC.code:tcNorm((document.getElementById("tcCur")||{}).value),nw=tcNorm(document.getElementById("tcNew").value),req=document.getElementById("tcReq").checked;
+  if(!cur){tcMsg("Type the starting code first.");return}
+  if(nw&&nw.length<4){tcMsg("The new code needs at least 4 characters.");return}
+  const b=document.getElementById("tcSave");b.disabled=true;tcMsg("Saving…");
+  let raw;try{raw=await tcKey(cur)}catch(e){b.disabled=false;tcMsg(ready?"The saved code no longer matches the sheet. Ask Claude to rebuild the sheet with your code.":"That isn't the starting code: it doesn't unlock the sheet.");return}
+  try{await tcWrite(raw,nw||cur,!req);
+    tcRender(req?(nw?"Saved: the new code is required. Give it to your friends.":"Saved: the code is now required."):"Saved: everything is open to everyone.",true)}
+  catch(e){b.disabled=false;tcMsg((e&&e.userMessage)||"Couldn't save. Try again.")}}
 
 function renderStats(){
   document.querySelectorAll("#rangeSeg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.r===range)));

@@ -37,6 +37,14 @@ service cloud.firestore {
         && request.resource.data.json.size() < 900000;
     }
 
+    // Table code: "tableCode" holds the content key wrapped with the current code (anyone may read it, it is useless without the code).
+    // "tableCodeAdmin" holds the code itself, for the owner page. Only the owner can change them.
+    match /config/{name} {
+      allow get: if name == 'tableCode' || (name == 'tableCodeAdmin' && isAdmin());
+      allow list: if false;
+      allow write: if isAdmin() && name in ['tableCode', 'tableCodeAdmin'];
+    }
+
     // Feedback: anyone can send a message (with or without an account). Only the owner can read, sort and delete.
     match /feedback/{id} {
       allow create: if request.resource.data.keys().hasOnly(['kind', 'message', 'page', 'version', 'created', 'user', 'shot'])
