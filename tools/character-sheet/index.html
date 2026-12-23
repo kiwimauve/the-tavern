@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.25.1">
+<meta name="version" content="1.26.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -722,7 +722,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.25.1";
+const APP_VERSION="1.26.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -5300,6 +5300,16 @@ exportPdf=function(){
     blocks.unshift({h2:"Attacks"},{table:{cols:[["Attack",30],["To hit",12,"r"],["Damage",38],["Mastery",20]],rows:atks}})}
   if(lateRes.length)blocks.unshift({h2:"Class resources (continued)"},{list:lateRes});
   T(M,y-12,nm+" (continued)",12,1);y-=20;
+  // last session's note to reread before playing, then ruled lines to write this session's notes on paper
+  {let last=null;try{last=nbSorted(nbGet().notes)[0]||null}catch(e){}
+   y-=4;T(M,y-11,"LAST SESSION",10.5,1);y-=15;Ln(M,y,W-M,y);y-=8;
+   if(last){T(M,y-10,(last.t||"Untitled")+(last.d?" · "+nbDate(last.d):"")+(last.f?" · "+nbFolderName(last.f):""),10,1);y-=15;
+     const ls=wrap(String(last.b||"").trim()||"(empty note)",9.5,CW);ls.forEach(l=>{need(13);T(M,y-10,l,9.5);y-=12.5})}
+   else{T(M,y-10,"No session notes yet. Write them in the Notes and backup tab of the sheet.",9,0,1);y-=14}
+   y-=10;need(40);T(M,y-11,"THIS SESSION",10.5,1);y-=15;Ln(M,y,W-M,y);y-=4;
+   T(M,y-9,"Date: ____________________",8.5,0,1);y-=8;
+   for(let k=0;k<12&&y-20>M+14;k++){y-=19;Ln(M,y,W-M,y,"0.8",0.5)}
+   y-=14}
   for(const b of blocks){
     if(b.h2){need(60);y-=10;T(M,y-11,b.h2.toUpperCase(),10.5,1);y-=15;Ln(M,y,W-M,y);y-=6}
     else if(b.h3){need(22);T(M,y-10,b.h3,10,1);y-=15}
