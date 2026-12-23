@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.24.0">
+<meta name="version" content="1.25.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -722,7 +722,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.24.0";
+const APP_VERSION="1.25.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -5171,6 +5171,222 @@ ACT.dmg=(...a)=>{const before=num(S.hp)+num(S.hpTemp),held=concMine();
   if(res.total>=dc){toast("Concentration kept",names+" · CON save "+res.total+" vs DC "+dc,res.total,"")}
   else drop("CON save "+res.total+" vs DC "+dc,res.total);
   return r};
+
+/* ---------- PDF export: page 1 laid out like the Play tab (stats, abilities, skills, combat, attacks, resources, slots),
+   with real checkboxes you can tick in a PDF reader or on paper. The rest of the sheet follows on the next pages. ---------- */
+exportPdf=function(){
+  const W=612,H=792,M=32,CW=W-2*M,pages=[],boxes=[];let ops=[],y=H-M,pageNo=0;
+  let pimg=null;try{const m=/^data:image\/jpeg;base64,(.+)$/.exec(S.portrait||"");if(m&&num(S.portraitW)&&num(S.portraitH))pimg={w:num(S.portraitW),h:num(S.portraitH),bin:atob(m[1])}}catch(e){pimg=null}
+  const WIN={"€":128,"‚":130,"„":132,"…":133,"‘":145,"’":146,"“":147,"”":148,"•":149,"–":150,"—":151,"·":183,"×":215};
+  const enc=s=>String(s).replace(/−/g,"-").replace(/[✓✔]/g,"x").normalize("NFC").split("").map(ch=>{const k=ch.charCodeAt(0);if(WIN[ch])return String.fromCharCode(WIN[ch]);if(k<256)return ch;const b=ch.normalize("NFD")[0];return b.charCodeAt(0)<128?b:"?"}).join("").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+  const cw=ch=>/[ilIj.,:;'|!\[\]()ft]/.test(ch)?.3:/[mwMW]/.test(ch)?.85:/[A-Z]/.test(ch)?.68:/[0-9]/.test(ch)?.56:ch===" "?.28:.52;
+  const tw=(s,sz,b)=>[...String(s)].reduce((t,ch)=>t+cw(ch),0)*sz*(b?1.06:1);
+  const wrap=(s,sz,w,b)=>{const out=[];String(s).split(/\n/).forEach(par=>{let line="";par.split(/\s+/).forEach(word=>{const t=line?line+" "+word:word;if(tw(t,sz,b)>w&&line){out.push(line);line=word}else line=t});out.push(line)});return out};
+  const fit=(s,sz,w,b)=>{s=String(s);if(tw(s,sz,b)<=w)return s;while(s.length>1&&tw(s+"…",sz,b)>w)s=s.slice(0,-1);return s+"…"};
+  const f=n=>fmt(n).replace("−","-");
+  const T=(x,yy,s,sz,b,gray)=>ops.push((gray?"0.38 g ":"0 g ")+"BT /"+(b?"F2":"F1")+" "+sz+" Tf "+x.toFixed(1)+" "+yy.toFixed(1)+" Td ("+enc(s)+") Tj ET");
+  const TR=(xr,yy,s,sz,b,gray)=>T(xr-tw(s,sz,b),yy,s,sz,b,gray);
+  const TC=(xc,yy,s,sz,b,gray)=>T(xc-tw(s,sz,b)/2,yy,s,sz,b,gray);
+  const R=(x,yy,w,h,g)=>ops.push(g+" g "+x.toFixed(1)+" "+yy.toFixed(1)+" "+w.toFixed(1)+" "+h.toFixed(1)+" re f 0 g");
+  const RS=(x,yy,w,h,g,lw)=>ops.push((g||"0.55")+" G "+(lw||0.7)+" w "+x.toFixed(1)+" "+yy.toFixed(1)+" "+w.toFixed(1)+" "+h.toFixed(1)+" re S 0 G");
+  const Ln=(x1,y1,x2,y2,g,lw)=>ops.push((g||"0.75")+" G "+(lw||0.6)+" w "+x1.toFixed(1)+" "+y1.toFixed(1)+" m "+x2.toFixed(1)+" "+y2.toFixed(1)+" l S 0 G");
+  // a checkbox: drawn by the PDF reader from its appearance, and tickable there
+  let nb=0;const CB=(x,yy,on,name,s)=>{s=s||8;boxes.push({p:pageNo,x,y:yy,s,on:!!on,name:(name||"box").replace(/[^A-Za-z0-9_.-]/g,"_")+"_"+(++nb)})};
+  const CBS=(x,yy,n,used,name,s,gap)=>{s=s||8;gap=gap||2.5;for(let j=0;j<n;j++)CB(x+j*(s+gap),yy,j<used,name,s);return n*(s+gap)};
+  const newPage=()=>{pages.push(ops);ops=[];y=H-M;pageNo++};
+  const need=h=>{if(y-h<M+14)newPage()};
+  // section title inside a column
+  const head=(x,w,yy,t)=>{T(x,yy-9,t.toUpperCase(),8,1);Ln(x,yy-12,x+w,yy-12,"0.3",0.8);return yy-17};
+
+  /* ---------- page 1 ---------- */
+  const nm=S.name||"Unnamed character";
+  const cls=S.classes.map(c=>CLASSES[c.cls].n+" "+cLvl(c)+(c.sub?" ("+c.sub+")":"")).join(" / ");
+  let iw=0;
+  if(pimg){const bw=62,bh=76,sc=Math.min(bw/pimg.w,bh/pimg.h);iw=pimg.w*sc;const ih=pimg.h*sc;ops.push("q "+iw.toFixed(1)+" 0 0 "+ih.toFixed(1)+" "+(W-M-iw).toFixed(1)+" "+(y-ih).toFixed(1)+" cm /Im1 Do Q");iw+=10}
+  T(M,y-19,fit(nm,20,CW-iw,1),20,1);y-=25;
+  wrap([S.species,cls,S.background&&("Background: "+S.background),S.alignment].filter(Boolean).join(" · "),9.5,CW-iw).slice(0,2).forEach(l=>{T(M,y-9,l,9.5,0,1);y-=12});
+  y-=4;
+  // stat strip
+  {const st=[["Armor Class",String(acTotal())],["Hit Points",""],["Temp HP",""],["Initiative",f(initTotal())],["Speed",$("speedEff")?$("speedEff").textContent:(num(S.speed)+" ft")],["Proficiency",f(pb())],["Passive Perc.",String(10+skillBonus("perception"))],["Level",String(lvl())]];
+   const wts=[1,1.7,1,1,1.1,1,1,0.8],tot=wts.reduce((a,b)=>a+b,0),gap=5,bh=40;let x=M;const top=y;
+   st.forEach(([k,v],j)=>{const w=(CW-gap*(st.length-1))*wts[j]/tot;RS(x,top-bh,w,bh,"0.45",0.8);T(x+5,top-10,k,6.5,0,1);
+     if(k==="Hit Points"){TR(x+w-6,top-33,"/ "+hpMax(),11,1);T(x+5,top-33,String(num(S.hp)),13,1)}
+     else if(k==="Temp HP"){if(num(S.hpTemp))TC(x+w/2,top-32,String(num(S.hpTemp)),13,1)}
+     else TC(x+w/2,top-32,v,14,1);
+     x+=w+gap});
+   y=top-bh-6;
+   // inspiration, exhaustion, conditions, concentration
+   let line=M;CB(line,y-9,S.inspiration,"heroic_inspiration",8);T(line+12,y-8,"Heroic Inspiration",8.5);line+=12+tw("Heroic Inspiration",8.5)+16;
+   T(line,y-8,"Exhaustion",8.5,0,1);line+=tw("Exhaustion",8.5)+5;line+=CBS(line,y-9,6,num(S.exhaustion),"exhaustion",8)+12;
+   const conds=CONDS.filter(([k])=>(S.conditions||{})[k]).map(x=>x[1]),conc=effFx().conc;
+   const extra=[conds.length?"Conditions: "+conds.join(", "):"",conc.length?"Concentrating: "+conc.join(", "):""].filter(Boolean).join("   ");
+   if(extra)T(line,y-8,fit(extra,8.5,W-M-line,1),8.5,1);
+   y-=17}
+  const top=y,gap=12,wA=128,wB=168,wC=CW-wA-wB-2*gap,xA=M,xB=xA+wA+gap,xC=xB+wB+gap,floor=M+16;
+  // column A: ability scores with saving throws
+  {let yy=head(xA,wA,top,"Abilities and saves");const bh=Math.min(50,(yy-floor-150)/6);
+   ABILS.forEach(([k,n])=>{RS(xA,yy-bh+3,wA,bh-4,"0.6",0.7);T(xA+6,yy-12,n,8.5,1);TR(xA+wA-6,yy-12,"score "+score(k),7.5,0,1);
+     TC(xA+26,yy-bh/2-9,f(mod(k)),17,1);
+     CB(xA+56,yy-bh/2-7,svProf(k),"save_prof_"+k,8);T(xA+68,yy-bh/2-6,"Save",8,0,1);TR(xA+wA-6,yy-bh/2-6,f(saveBonus(k)),11,1);
+     yy-=bh});
+   // hit dice and death saves under the abilities
+   yy-=4;yy=head(xA,wA,yy,"Hit dice");
+   S.classes.forEach(c=>{const L=cLvl(c),used=Math.min(L,num(c.hdUsed));T(xA,yy-9,CLASSES[c.cls].n+" d"+CLASSES[c.cls].hd,8.5,1);TR(xA+wA,yy-9,(L-used)+" / "+L+" left",7.5,0,1);yy-=13;
+     if(L<=20){const per=Math.floor((wA+2)/10.5);for(let r=0;r<L;r+=per){CBS(xA,yy-9,Math.min(per,L-r),Math.max(0,Math.min(per,used-r)),"hd_"+c.cls,8);yy-=12}}});
+   yy-=4;yy=head(xA,wA,yy,"Death saves");
+   T(xA,yy-9,"Successes",8.5);CBS(xA+wA-34,yy-10,3,num(S.deathS),"death_success",9,2.5);yy-=14;
+   T(xA,yy-9,"Failures",8.5);CBS(xA+wA-34,yy-10,3,num(S.deathF),"death_failure",9,2.5);yy-=14}
+  // column B: skills, tools, coins
+  {let yy=head(xB,wB,top,"Skills");TR(xB+wB-34,top-9,"prof.",6,0,1);TR(xB+wB-10,top-9,"exp.",6,0,1);yy-=1;
+   SKILLS.forEach(([k,n,a],i)=>{const p=skProf(k);if(i%2)R(xB,yy-12.5,wB,12.5,"0.95");
+     T(xB+3,yy-9,n,8.5);T(xB+3+tw(n,8.5)+4,yy-9,ABBR[a],6,0,1);TR(xB+wB-50,yy-9,f(skillBonus(k)),9,1);
+     CB(xB+wB-38,yy-10.5,p>=1,"skill_"+k,8);CB(xB+wB-16,yy-10.5,p>=2,"exp_"+k,8);yy-=12.5});
+   yy-=8;const tl=(S.tools||[]).filter(t=>t.name);
+   if(tl.length){yy=head(xB,wB,yy,"Tools and other checks");tl.slice(0,6).forEach(t=>{T(xB+3,yy-9,fit(t.name,8.5,wB-60),8.5);TR(xB+wB-50,yy-9,f(toolBonus(t)),9,1);CB(xB+wB-38,yy-10.5,num(t.lvl)>=1,"tool",8);CB(xB+wB-16,yy-10.5,num(t.lvl)>=2,"tool_exp",8);yy-=12.5});yy-=8}
+   yy=head(xB,wB,yy,"Coins");const co=S.coins||{},cs=["pp","gp","ep","sp","cp"],cw5=(wB-4*4)/5;
+   cs.forEach((c,j)=>{const x=xB+j*(cw5+4);RS(x,yy-28,cw5,26,"0.6",0.7);TC(x+cw5/2,yy-9,c.toUpperCase(),6.5,0,1);TC(x+cw5/2,yy-23,num(co[c])?String(num(co[c])):"",10,1)});yy-=34;
+   const pv=[["Passive Insight",10+skillBonus("insight")],["Passive Investigation",10+skillBonus("investigation")]];
+   pv.forEach(([k,v])=>{T(xB+3,yy-9,k,8,0,1);TR(xB+wB-3,yy-9,String(v),9,1);yy-=12});
+   const d=defenses(),dl=k=>Object.keys(d[k]).join(", ");const dk=[["Resistances",dl("res")],["Immunities",dl("imm")],["Vulnerabilities",dl("vul")]].filter(x=>x[1]);
+   if(dk.length){yy-=6;yy=head(xB,wB,yy,"Defenses");dk.forEach(([k,v])=>{const ls=wrap(k+": "+v,8,wB-4);ls.forEach(l=>{if(yy-11>floor){T(xB+2,yy-9,l,8);yy-=11}})})}}
+  // column C: attacks, resources, spell slots; whatever does not fit goes to page 2
+  const later=[],lateRes=[];
+  {let yy=top;const room=h=>yy-h>=floor;
+   const atks=S.attacks.map(a=>{const db=dmgBonus(a);return [a.name||"Unnamed",f(atkBonus(a)),(a.dmg||"0")+(db?" "+f(db):"")+(a.type?" "+a.type:"")+itemExtra(a).map(x=>" + "+x.d+(x.t?" "+x.t:"")).join("")+(MAST[a.mastery]&&a.mastery?" · "+MAST[a.mastery][0]:""),""]});
+   if(atks.length){const rows=atks.map(r=>({r,ls:wrap(r[2],8,wC*0.47-4)}));const h=17+12+rows.reduce((t,x)=>t+Math.max(1,x.ls.length)*10+4,0);
+     if(room(h)){yy=head(xC,wC,yy,"Attacks");const c1=wC*0.36,c2=wC*0.14;T(xC+2,yy-8,"Attack",6.5,0,1);TR(xC+c1+c2-4,yy-8,"To hit",6.5,0,1);T(xC+c1+c2+4,yy-8,"Damage",6.5,0,1);yy-=11;
+       rows.forEach(({r,ls},i)=>{const rh=Math.max(1,ls.length)*10+4;if(i%2)R(xC,yy-rh,wC,rh,"0.95");T(xC+2,yy-10,fit(r[0],8.5,c1-6,1),8.5,1);TR(xC+c1+c2-4,yy-10,r[1],9,1);ls.forEach((l,k)=>T(xC+c1+c2+4,yy-10-10*k,l,8));yy-=rh});yy-=8}
+     else later.push("Attacks")}
+   // spellcasting summary + slots
+   const casters=S.classes.map(casterInfo).filter(Boolean);
+   const slotRows=[];for(let L=1;L<=9;L++){const s=S.slots[L];if(num(s.max))slotRows.push(["Level "+L,num(s.max),num(s.used),"slot_L"+L])}
+   if(num(S.pact.max))slotRows.push(["Pact (level "+S.pact.level+")",num(S.pact.max),num(S.pact.used),"slot_pact"]);
+   if(casters.length||slotRows.length){const h=17+casters.length*12+slotRows.length*13+8;
+     if(room(h)){yy=head(xC,wC,yy,"Spellcasting");casters.forEach(x=>{const dc=8+pb()+mod(x.abil);T(xC+2,yy-9,fit(CLASSES[x.c.cls].n+" ("+ABBR[x.abil]+"): save DC "+dc+" · spell attack "+f(pb()+mod(x.abil)),8.5,wC-4),8.5);yy-=12});
+       slotRows.forEach(([n,mx,us,key])=>{T(xC+2,yy-9,n,8.5,1);CBS(xC+70,yy-10,Math.min(mx,12),Math.min(us,12),key,8.5,3);T(xC+wC-28,yy-9,"used",6.5,0,1);yy-=13});yy-=8}
+     else later.push("Spell slots")}
+   // class resources
+   const res=[];const seen=new Set();
+   S.resources.filter(r=>r.name).forEach(r=>res.push([r.name,num(r.max),num(r.used),r.reset==="short"?"Short rest":"Long rest",false]));
+   classMech().res.forEach(r=>res.push([r.name,r.max,Math.min(r.max,num(S.featUse[r.key])),r.reset==="short"?"Short rest":r.reset==="short1"?"1 back, Short rest":"Long rest",r.pool||r.max>12]));
+   FX().res.forEach(r=>res.push([r.name,r.max,Math.min(r.max,num(S.featUse[r.key])),r.reset==="short"?"Short rest":"Long rest",r.max>12]));
+   res.splice(0,res.length,...res.slice().reverse().filter(r=>{const k=String(r[0]).trim().toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).reverse());
+   if(res.length){const h=17+res.length*24+6;
+     if(room(Math.min(h,17+3*24))){yy=head(xC,wC,yy,"Class resources");
+       res.forEach(([n,mx,us,rs,pool])=>{if(!room(26)){lateRes.push(n+": "+(mx-us)+" of "+mx+" left ("+rs+")");return}
+         T(xC+2,yy-9,fit(n,8.5,wC-70,1),8.5,1);TR(xC+wC-2,yy-9,rs,6.5,0,1);yy-=12;
+         if(pool){T(xC+2,yy-9,"Left:",8,0,1);RS(xC+28,yy-12,40,13,"0.6",0.7);TC(xC+48,yy-9,String(mx-us),9,1);T(xC+74,yy-9,"of "+mx,8,0,1)}
+         else CBS(xC+2,yy-10,Math.min(mx,20),us,"res",8.5,3);
+         yy-=12});yy-=6}
+     else res.forEach(([n,mx,us,rs])=>lateRes.push(n+": "+(mx-us)+" of "+mx+" left ("+rs+")"))}
+   // active effects (short)
+   const ef=(S.effects||[]).filter(e=>e.on!==false);
+   if(ef.length&&room(17+12*Math.min(ef.length,4))){yy=head(xC,wC,yy,"Active effects");
+     ef.forEach(e=>{if(!room(12))return;const t=(e.name||"Effect")+" ("+(e.perm?"permanent":effLeft(e)||(DUR.find(z=>z[0]===e.du)||["",""])[1])+")"+(e.conc&&!e.perm?" · concentration":"");T(xC+2,yy-9,fit(t,8,wC-4),8);yy-=11})}}
+  T(M,M-4,"Boxes can be ticked in a PDF reader, or with a pencil on paper. Ticked slots, hit dice and uses are spent.",6.5,0,1);
+
+  /* ---------- page 2 and after: the rest of the sheet, without what page 1 already shows ---------- */
+  newPage();
+  const skip=new Set(["Abilities and saving throws","Skills","Tools and other checks","Attacks","Defenses","Class resources"]);
+  let cur="",first=true;const blocks=[];
+  for(const b of exportDoc()){
+    if(b.h1)continue;
+    if(first&&b.kv&&!b.wide){first=false;continue}
+    if(b.h2)cur=b.h2;
+    if(skip.has(cur))continue;
+    if(b.kv&&b.wide&&b.kv.length===1&&(b.kv[0][0]==="Coins"||(b.kv[0][0]==="Spell slots"&&!later.includes("Spell slots"))))continue;
+    blocks.push(b)}
+  if(later.includes("Attacks")){const atks=S.attacks.map(a=>{const db=dmgBonus(a);return [a.name||"Unnamed",f(atkBonus(a)),(a.dmg||"0")+(db?" "+f(db):"")+(a.type?" "+a.type:""),MAST[a.mastery]&&a.mastery?MAST[a.mastery][0]:""]});
+    blocks.unshift({h2:"Attacks"},{table:{cols:[["Attack",30],["To hit",12,"r"],["Damage",38],["Mastery",20]],rows:atks}})}
+  if(lateRes.length)blocks.unshift({h2:"Class resources (continued)"},{list:lateRes});
+  T(M,y-12,nm+" (continued)",12,1);y-=20;
+  for(const b of blocks){
+    if(b.h2){need(60);y-=10;T(M,y-11,b.h2.toUpperCase(),10.5,1);y-=15;Ln(M,y,W-M,y);y-=6}
+    else if(b.h3){need(22);T(M,y-10,b.h3,10,1);y-=15}
+    else if(b.kv&&!b.wide){const n=4,cwid=CW/n;for(let r=0;r<b.kv.length;r+=n){need(28);b.kv.slice(r,r+n).forEach(([k,v],j)=>{const x=M+j*cwid;R(x,y-26,cwid-6,26,"0.94");T(x+5,y-9,k,7,0,1);T(x+5,y-21,v,10.5,1)});y-=31}}
+    else if(b.kv){b.kv.forEach(([k,v])=>{const kw=tw(k+":",9,1)+6,ls=wrap(v,9,CW-kw);need(12*ls.length+2);T(M,y-9,k+":",9,1);ls.forEach((l,j)=>T(M+kw,y-9-12*j,l,9));y-=12*ls.length+3})}
+    else if(b.table){const tot=b.table.cols.reduce((t,c)=>t+c[1],0),ws=b.table.cols.map(c=>c[1]/tot*CW);
+      const hd=()=>{need(16);let x=M;b.table.cols.forEach((c,j)=>{const t=c[0];T(c[2]==="r"?x+ws[j]-6-tw(t,8,1):x+3,y-9,t,8,1,1);x+=ws[j]});y-=13;Ln(M,y,W-M,y)};
+      hd();b.table.rows.forEach((r,ri)=>{const cells=r.map((v,j)=>wrap(v,9,ws[j]-8));const h=Math.max(...cells.map(c=>c.length))*11+4;
+        if(y-h<M+14){newPage();hd()}if(ri%2)R(M,y-h,CW,h,"0.96");let x=M;cells.forEach((ls,j)=>{const c=b.table.cols[j];ls.forEach((l,k)=>T(c[2]==="r"?x+ws[j]-6-tw(l,9):x+3,y-10-11*k,l,9));x+=ws[j]});y-=h});y-=6}
+    else if(b.list){b.list.forEach(it=>{const ls=wrap(it,9,CW-12);need(11*ls.length+2);T(M+2,y-9,"•",9);ls.forEach((l,j)=>T(M+12,y-9-11*j,l,9));y-=11*ls.length+2});y-=3}
+    else if(b.p){wrap(b.p,9.5,CW).forEach(l=>{need(13);T(M,y-10,l,9.5);y-=12.5});y-=4}
+    else if(b.foot){need(20);y-=8;T(M,y-8,b.foot,7.5,0,1);y-=12}
+  }
+
+  /* ---------- spell list: every spell on the character's class lists (up to the highest level they can cast), plus spells from
+     the subclass, feats and species, with the full text. All boxes start empty: on paper you tick what you prepare. ---------- */
+  {const L=new Map();const addS=(n,src,prep)=>{if(!n)return;const k=String(n).trim();if(!k)return;const o=L.get(k);if(o){if(!o.src.includes(src))o.src.push(src);o.prep=o.prep||prep}else L.set(k,{n:k,src:[src],prep})};
+   const casters=S.classes.map(casterInfo).filter(Boolean);
+   casters.forEach(x=>{const cn=CLASSES[x.c.cls].n;SPELLS.filter(sp=>String(sp.cl||"").includes(x.letter)&&sp.lvl<=x.maxLvl).forEach(sp=>addS(sp.name,cn+" list",false));
+     const st=prepOf(x.c.cls);st.c.concat(st.p).filter(Boolean).forEach(n=>addS(n,cn+" list",false))});
+   [...alwaysSet()].forEach(n=>addS(n,"Always prepared",true));
+   FX().spells.forEach(sp=>addS(sp.name,sp.src,true));
+   (S.spells||[]).filter(sp=>sp&&sp.name).forEach(sp=>addS(sp.name,"Other",false));
+   try{const rd=raceData&&raceData();if(rd&&Array.isArray(rd.cast))rd.cast.forEach(c=>{if(lvl()>=num(c[1]))addS(c[0],"Species",true)})}catch(e){}
+   const lv=n=>{const i=spInfo(n);if(i)return i.lvl;const x=(S.spells||[]).find(sp=>sp&&sp.name===n);return x?num(x.lvl):99};
+   const list=[...L.values()].sort((a,b)=>lv(a.n)-lv(b.n)||a.n.localeCompare(b.n));
+   if(list.length){
+     newPage();T(M,y-14,"Spells",15,1);y-=20;
+     casters.forEach(x=>{T(M,y-9,CLASSES[x.c.cls].n+" ("+abName(x.abil)+"): spell save DC "+(8+pb()+mod(x.abil))+" · spell attack "+f(pb()+mod(x.abil))+" · every "+CLASSES[x.c.cls].n+" spell up to level "+x.maxLvl,9,0,1);y-=12});
+     T(M,y-9,"All the spells available to you. Tick the ones you know or prepare. C = Concentration, R = Ritual.",8,0,1);y-=16;
+     const gapC=16,colW=(CW-gapC)/2,topY=y;let col=0;
+     const colX=()=>M+col*(colW+gapC);
+     const nextCol=()=>{if(col===0){col=1;y=topY}else{newPage();col=0;y=H-M;tyTop()}};
+     let tyTop=()=>{};
+     const room=h=>y-h>=M+14;
+     let curLv=null;
+     list.forEach(sp=>{const i=spInfo(sp.n),o=OFFICIAL[sp.n],d=DESC[sp.n],l=lv(sp.n);
+       const lvName=l===0?"Cantrips":l===99?"Other spells":"Level "+l;
+       const sub=o&&o.h?o.h:(i?(l===0?SCH[i.sch]+" cantrip":"Level "+l+" "+(SCH[i.sch]||"")):"");
+       const tags=[(i&&i.c)?"C":"",(i&&i.r)?"R":""].filter(Boolean).join(" ");
+       const meta=o?["Casting time: "+o.t,"Range: "+o.r,"Duration: "+o.d]:d?["Casting time: "+(TIME[d[0]]||d[0]),"Range: "+d[1],"Duration: "+(d[2]==="Inst"?"Instantaneous":d[2])]:[];
+       const lines=[];const tx=(colW-4)*0.95;
+       wrap(meta.join(" · "),7.5,tx).forEach(t=>lines.push([t,7.5,0,1]));
+       if(o&&o.c)wrap("Components: "+o.c,7.5,tx).forEach(t=>lines.push([t,7.5,0,1]));
+       if(o)o.p.forEach(([hd,txt])=>{if(hd)wrap(hd,8,tx,1).forEach(t=>lines.push([t,8,1,0]));wrap(txt,8,tx).forEach(t=>lines.push([t,8,0,0]))});
+       else if(d)wrap(d[3],8,tx).forEach(t=>lines.push([t,8,0,0]));
+       else lines.push(["See the spell's description in your book.",8,0,1]);
+       wrap("From: "+sp.src.join(", "),7,tx).forEach(t=>lines.push([t,7,0,1]));
+       const headH=(lvName!==curLv?18:0)+24,firstH=headH+Math.min(3,lines.length)*10;
+       if(!room(firstH))nextCol();
+       if(lvName!==curLv){curLv=lvName;T(colX(),y-11,lvName.toUpperCase(),9.5,1);Ln(colX(),y-14,colX()+colW,y-14,"0.3",0.8);y-=18}
+       const x=colX();R(x,y-23,colW,23,"0.94");
+       CB(x+4,y-12.5,false,"spell_"+sp.n,8.5);
+       T(x+17,y-11,fit(sp.n,10,colW-50,1),10,1);if(tags)TR(x+colW-5,y-11,tags,8.5,1);
+       T(x+17,y-20,fit(sub,7,colW-22),7,0,1);y-=27;
+       lines.forEach(([t,sz,b,g])=>{const h=sz+2;if(!room(h)){nextCol();T(colX(),y-8,sp.n+" (continued)",8,1,1);y-=12}T(colX()+2,y-sz,t,sz,b,g);y-=h});
+       y-=9});
+   }}
+  pages.push(ops);
+
+  /* ---------- write the file ---------- */
+  const N=pages.length;pages.forEach((p,k)=>p.push("0.5 g BT /F1 7.5 Tf "+(W-M-40)+" "+(M-18)+" Td (Page "+(k+1)+" / "+N+") Tj ET"));
+  const objs=[];const add=s=>{objs.push(s);return objs.length};const reserve=()=>add("");
+  const cat=reserve(),pg=reserve(),f1=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),f2=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const im=pimg?add("<< /Type /XObject /Subtype /Image /Width "+pimg.w+" /Height "+pimg.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+pimg.bin.length+" >>\nstream\n"+pimg.bin+"\nendstream"):0;
+  // one pair of appearances (ticked / empty) per box size
+  const ap={};const apFor=s=>{if(ap[s])return ap[s];const k=s.toFixed(1);
+    const off="0.35 G 0.8 w 1 1 1 rg 0.4 0.4 "+(s-0.8).toFixed(2)+" "+(s-0.8).toFixed(2)+" re B";
+    const on=off+" 0.08 G "+(s/6.5).toFixed(2)+" w 1 J 1 j "+(s*0.2).toFixed(2)+" "+(s*0.52).toFixed(2)+" m "+(s*0.42).toFixed(2)+" "+(s*0.25).toFixed(2)+" l "+(s*0.82).toFixed(2)+" "+(s*0.78).toFixed(2)+" l S";
+    const mk=c=>add("<< /Type /XObject /Subtype /Form /BBox [0 0 "+k+" "+k+"] /Resources << >> /Length "+c.length+" >>\nstream\n"+c+"\nendstream");
+    return ap[s]={on:mk(on),off:mk(off)}};
+  const pageIds=pages.map(()=>reserve());
+  const annots=pages.map(()=>[]),fields=[];
+  boxes.forEach(b=>{const a=apFor(b.s),st=b.on?"/Yes":"/Off";
+    const id=add("<< /Type /Annot /Subtype /Widget /FT /Btn /T ("+b.name+") /F 4 /P "+pageIds[b.p]+" 0 R /Rect ["+b.x.toFixed(1)+" "+b.y.toFixed(1)+" "+(b.x+b.s).toFixed(1)+" "+(b.y+b.s).toFixed(1)+"] /V "+st+" /AS "+st+" /MK << /BC [0.35 0.35 0.35] /BG [1 1 1] >> /AP << /N << /Yes "+a.on+" 0 R /Off "+a.off+" 0 R >> >> >>");
+    annots[b.p].push(id);fields.push(id)});
+  pages.forEach((p,k)=>{const s=p.join("\n");const c=add("<< /Length "+s.length+" >>\nstream\n"+s+"\nendstream");
+    objs[pageIds[k]-1]="<< /Type /Page /Parent "+pg+" 0 R /MediaBox [0 0 "+W+" "+H+"] /Resources << /Font << /F1 "+f1+" 0 R /F2 "+f2+" 0 R >>"+(im&&k===0?" /XObject << /Im1 "+im+" 0 R >>":"")+" >> /Contents "+c+" 0 R"+(annots[k].length?" /Annots ["+annots[k].map(x=>x+" 0 R").join(" ")+"]":"")+" >>"});
+  objs[cat-1]="<< /Type /Catalog /Pages "+pg+" 0 R"+(fields.length?" /AcroForm << /Fields ["+fields.map(x=>x+" 0 R").join(" ")+"] >>":"")+" >>";
+  objs[pg-1]="<< /Type /Pages /Kids ["+pageIds.map(k=>k+" 0 R").join(" ")+"] /Count "+pageIds.length+" >>";
+  const info=add("<< /Title ("+enc(S.name||"Character")+") /Producer (D&D 2024 Character Sheet) >>");
+  let out="%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";const off=[];
+  objs.forEach((o,k)=>{off.push(out.length);out+=(k+1)+" 0 obj\n"+o+"\nendobj\n"});
+  out+="%"+BK_TAG+":"+backupB64()+"\n";
+  const xr=out.length;out+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n"+off.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+(objs.length+1)+" /Root "+cat+" 0 R /Info "+info+" 0 R >>\nstartxref\n"+xr+"\n%%EOF";
+  const u=new Uint8Array(out.length);for(let k=0;k<out.length;k++)u[k]=out.charCodeAt(k)&255;return u;
+};
 // Rolling initiative: ask whether to use the turn helper for this fight.
 const _init=ACT.init;
 ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
