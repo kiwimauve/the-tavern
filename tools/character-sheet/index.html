@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.25.0">
+<meta name="version" content="1.25.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -722,7 +722,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.25.0";
+const APP_VERSION="1.25.1";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -5201,11 +5201,11 @@ exportPdf=function(){
   /* ---------- page 1 ---------- */
   const nm=S.name||"Unnamed character";
   const cls=S.classes.map(c=>CLASSES[c.cls].n+" "+cLvl(c)+(c.sub?" ("+c.sub+")":"")).join(" / ");
-  let iw=0;
-  if(pimg){const bw=62,bh=76,sc=Math.min(bw/pimg.w,bh/pimg.h);iw=pimg.w*sc;const ih=pimg.h*sc;ops.push("q "+iw.toFixed(1)+" 0 0 "+ih.toFixed(1)+" "+(W-M-iw).toFixed(1)+" "+(y-ih).toFixed(1)+" cm /Im1 Do Q");iw+=10}
+  let iw=0,pBottom=null;
+  if(pimg){const bw=60,bh=72,sc=Math.min(bw/pimg.w,bh/pimg.h);iw=pimg.w*sc;const ih=pimg.h*sc;ops.push("q "+iw.toFixed(1)+" 0 0 "+ih.toFixed(1)+" "+(W-M-iw).toFixed(1)+" "+(y-ih).toFixed(1)+" cm /Im1 Do Q");pBottom=y-ih;iw+=10}
   T(M,y-19,fit(nm,20,CW-iw,1),20,1);y-=25;
   wrap([S.species,cls,S.background&&("Background: "+S.background),S.alignment].filter(Boolean).join(" · "),9.5,CW-iw).slice(0,2).forEach(l=>{T(M,y-9,l,9.5,0,1);y-=12});
-  y-=4;
+  y-=4;if(pBottom!==null)y=Math.min(y,pBottom-6);
   // stat strip
   {const st=[["Armor Class",String(acTotal())],["Hit Points",""],["Temp HP",""],["Initiative",f(initTotal())],["Speed",$("speedEff")?$("speedEff").textContent:(num(S.speed)+" ft")],["Proficiency",f(pb())],["Passive Perc.",String(10+skillBonus("perception"))],["Level",String(lvl())]];
    const wts=[1,1.7,1,1,1.1,1,1,0.8],tot=wts.reduce((a,b)=>a+b,0),gap=5,bh=40;let x=M;const top=y;
