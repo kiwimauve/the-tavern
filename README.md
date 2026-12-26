@@ -1,4 +1,4 @@
-# The Tavern — site d'outils D&D 2024 (v1.18.0)
+# The Tavern — site d'outils D&D 2024 (v1.19.0)
 
 Site statique, avec des comptes optionnels (nom d'usager + mot de passe) gérés par Firebase.
 
