@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.29.0">
+<meta name="version" content="1.30.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -740,7 +740,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.29.0";
+const APP_VERSION="1.30.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -1600,7 +1600,7 @@ function example(){
 
 let S, mode="norm", log=[], undo=null;
 /* filled in by the class rules module at the end of the script */
-let alwaysFrom=()=>"Subclass",ccExtra=()=>"",statExtra=()=>"",d20Floor=()=>"",deathCrit=()=>20,deathAdv=fn=>fn(),kxRageRes=()=>"bludgeoning, piercing, slashing",kxOnRage=()=>{},kxOnShape=()=>{},kxLoh=null,kxCS=null,kxCand=()=>false,metaKnown=()=>true;
+let alwaysFrom=()=>"Subclass",ccExtra=()=>"",statExtra=()=>"",d20Floor=()=>"",deathCrit=()=>20,deathAdv=fn=>fn(),kxRageRes=()=>"bludgeoning, piercing, slashing",kxOnRage=()=>{},kxOnShape=()=>{},kxLoh=null,kxCS=null,kxCand=()=>false,castTimed=()=>{},metaKnown=()=>true;
 const KEY="dnd-2024-sheet-v2";
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -2617,7 +2617,7 @@ function boxFoot(name,d){
   const op=openSp.has(name);
   return `<div class="bi"><span class="tag lv">${d.lvl?"Level "+d.lvl:"Cantrip"}</span>${spellTags(d)}<span class="grow"></span>
       <button class="btn-ghost" data-act="boxOpen" data-v="${esc(name)}" aria-expanded="${op}">${op?"Hide":"Details"}</button>
-      ${d.lvl?`<button class="cast" data-act="castN" data-v="${esc(name)}">Cast</button>${HEAL[name]?`<button class="cast" data-act="healRoll" data-v="${esc(name)}" title="Roll the healing again without spending a slot (for example each turn of Aura of Vitality)">Heal</button>`:""}`:""}</div>
+      ${d.lvl||/\d/.test((DESC[name]||[])[2]||"")?`<button class="cast" data-act="castN" data-v="${esc(name)}">Cast</button>${HEAL[name]?`<button class="cast" data-act="healRoll" data-v="${esc(name)}" title="Roll the healing again without spending a slot (for example each turn of Aura of Vitality)">Heal</button>`:""}`:""}</div>
     ${op?`<div class="spd">${descHtml(d)}<input data-sn="${esc(name)}" value="${esc(S.spellNotes[name]||"")}" placeholder="Your notes for this spell" aria-label="Notes for ${esc(name)}"></div>`:""}`;
 }
 function boxSection(x,kind,title,limit,always,featNames){
@@ -2725,8 +2725,8 @@ function openCast(name,L,conc){
 function spellRecall(pool,n){if(n<1||n>4||!featPicks().some(x=>x.pk.id==="b_recall"))return "";
   const r=1+Math.floor(Math.random()*4);if(r===n){pool.used--;return " · Spell Recall: "+r+" on the d4, slot kept"}return " · Spell Recall: "+r+" on the d4"}
 function castSpell(name,L,conc){
-  for(let n=L;n<=9;n++){const sl=S.slots[n];if(sl.used<num(sl.max)){sl.used++;const rc=spellRecall(sl,n);renderSlots();toast("Cast "+name,"Level "+n+" slot spent"+rc+(conc?" · Concentration":""),"");if(HEAL[name])healRoll(name,L,n,true);return}}
-  if(num(S.pact.level)>=L&&S.pact.used<num(S.pact.max)){S.pact.used++;const rc=spellRecall(S.pact,num(S.pact.level));renderSlots();toast("Cast "+name,"Pact slot (level "+S.pact.level+") spent"+rc+(conc?" · Concentration":""),"");if(HEAL[name])healRoll(name,L,num(S.pact.level),true);return}
+  for(let n=L;n<=9;n++){const sl=S.slots[n];if(sl.used<num(sl.max)){sl.used++;const rc=spellRecall(sl,n);renderSlots();toast("Cast "+name,"Level "+n+" slot spent"+rc+(conc?" · Concentration":""),"");if(HEAL[name])healRoll(name,L,n,true);castTimed({name,L,conc},n);return}}
+  if(num(S.pact.level)>=L&&S.pact.used<num(S.pact.max)){S.pact.used++;const rc=spellRecall(S.pact,num(S.pact.level));renderSlots();toast("Cast "+name,"Pact slot (level "+S.pact.level+") spent"+rc+(conc?" · Concentration":""),"");if(HEAL[name])healRoll(name,L,num(S.pact.level),true);castTimed({name,L,conc},num(S.pact.level));return}
   toast("No slot available","No unspent slot of level "+L+" or higher","");
 }
 /* move an old flat spell list into boxes */
@@ -3104,7 +3104,7 @@ const ACT={
   charOpen:v=>openChar(v),
   charDel:(v,btn)=>{if(btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="Click again to delete";setTimeout(()=>{if(btn.isConnected){btn.dataset.sure="";btn.textContent="Delete"}},4000);return}
     const n=(roster.list[v]&&roster.list[v].name)||"Unnamed character";deleteChar(v);toast("Character deleted",n,"")},
-  effAdd:v=>{const e={id:uid(),name:"",perm:v==="perm",on:true,du:v==="perm"?"none":"min",q:1,left:10,conc:false,note:"",fx:{}};S.effects.push(e);openEff.add(e.id);renderEffects()},
+  effAdd:v=>{const e={id:uid(),name:"",perm:v==="perm",on:true,du:v==="perm"?"none":"min",q:1,left:10,clk:v!=="perm",conc:false,note:"",fx:{}};if(v!=="perm"&&($("effFrom")||{}).value==="other"){e.src="other";const by=(($("effBy")||{}).value||"").trim();if(by)e.by=by}S.effects.push(e);openEff.add(e.id);renderEffects()},
   effDel:v=>{S.effects=S.effects.filter(e=>e.id!==v);renderEffects()},
   effToggle:v=>{const e=S.effects.find(x=>x.id===v);if(e){e.on=e.on===false;renderEffects()}},
   effRound:()=>{const end=effTick(1);renderEffects();toast("Next round",end.length?"Ended: "+end.join(", "):"Effects counted down by one round","")},
@@ -3181,7 +3181,7 @@ const ACT={
     if(k==="pact"){if(S.pact.used>=num(S.pact.max))return;S.pact.used++}else{const sl=S.slots[L];if(sl.used>=num(sl.max))return;sl.used++}
     const rc=spellRecall(k==="pact"?S.pact:S.slots[L],L);renderSlots();const g=upGain(upText(c.name),c.L,L);
     record("Cast "+c.name,(k==="pact"?"Pact slot, level "+L:"Level "+L+" slot")+rc+(L>c.L?" · upcast"+(g?": "+g:""):"")+(c.conc?" · Concentration":""),"");
-    toast("Cast "+c.name+(L>c.L?" at level "+L:""),(k==="pact"?"Pact slot spent":"Level "+L+" slot spent")+rc+(g?" · "+g:"")+(c.conc?" · Concentration":""),"");if(HEAL[c.name])healRoll(c.name,c.L,L,true)},
+    toast("Cast "+c.name+(L>c.L?" at level "+L:""),(k==="pact"?"Pact slot spent":"Level "+L+" slot spent")+rc+(g?" · "+g:"")+(c.conc?" · Concentration":""),"");if(HEAL[c.name])healRoll(c.name,c.L,L,true);castTimed(c,L)},
   autoSlots:()=>{const r=applySlots(S.classes,false),cl=r.c,w=r.w;
     renderSlots();
     toast("Spell slots filled",cl||w?(cl?"Caster level "+cl:"")+(cl&&w?" · ":"")+(w?"Pact Magic from Warlock "+w:""):"No spellcasting class on this character","")},
@@ -3650,7 +3650,7 @@ function onInput(e){
   if(ds.cc!==undefined){if(e.type!=="change")return;(S.classCh=S.classCh||{})[ds.cc]=el.value;if(/:ud$/.test(ds.cc)&&S.acMode==="man")delete S.acMode;S.example=false;fxReset();renderLists();refresh();save();return}
   if(ds.pool!==undefined){if(e.type!=="change")return;const r=classMech().res.find(x=>x.key===ds.pool);if(r){S.featUse[r.key]=Math.max(0,Math.min(r.max,r.max-num(el.value)))}refresh();save();return}
   if(el.id==="effPreset"){if(e.type!=="change"||!el.value)return;const p=EFFP[el.value];el.value="";
-    const ef={id:uid(),name:p.n,perm:!p.t,on:true,du:p.t?p.du:"none",q:p.q||1,left:effRounds(p.du,p.q),conc:!!p.conc,note:p.note||"",fx:JSON.parse(JSON.stringify(p.fx))};
+    const ef={id:uid(),name:p.n,perm:!p.t,on:true,du:p.t?p.du:"none",q:p.q||1,clk:!!p.t,left:effRounds(p.du,p.q),conc:!!p.conc,note:p.note||"",fx:JSON.parse(JSON.stringify(p.fx))};
     S.effects.push(ef);if(p.note&&/Type/.test(p.note))openEff.add(ef.id);S.example=false;renderEffects();refresh();save();return}
   if(el.id==="charSel"){if(e.type!=="change")return;const v=el.value;el.blur();if(v==="__new"){newChar();toast("New character","Fill it in, or import a PDF or a backup into it","")}else openChar(v);return}
   if(el.id==="dmgType"){if(e.type==="change"){drManual={};refresh()}return}
@@ -3681,7 +3681,7 @@ function onInput(e){
     else if(p.startsWith("pact.")){S.pact.used=Math.min(S.pact.used,num(S.pact.max));renderSlots()}
     else if(/^resources\.\d+\.max$/.test(p)){const r=S.resources[p.split(".")[1]];r.used=Math.min(r.used,num(r.max));renderLists()}
     else if(/^spells\.\d+\.(lvl|c|r)$/.test(p))renderLists();
-    else if(/^effects\.\d+\.(du|q)$/.test(p)){const ef=S.effects[p.split(".")[1]];if(ef){ef.left=effRounds(ef.du,ef.q);if(p.endsWith(".du"))renderEffects();else{const t=$("efftag-"+ef.id);if(t)t.textContent=effLeft(ef)}}}
+    else if(/^effects\.\d+\.(du|q)$/.test(p)){const ef=S.effects[p.split(".")[1]];if(ef){ef.left=effRounds(ef.du,ef.q);delete ef.end;ef.clk=true;if(p.endsWith(".du"))renderEffects();else{const t=$("efftag-"+ef.id);if(t)t.textContent=effLeft(ef)}}}
     else if(/^effects\.\d+\.(conc|perm)$/.test(p))renderEffects()
     else if(/^items\.\d+\.loc$/.test(p)){const it=S.items[p.split(".")[1]];if(it){it.eq=it.loc==="worn";const was=acTouch(it);if(was!==null)toast("Armor Class","Your base AC now follows your armor: "+acInfo().v+" (it was "+was+"). Type a number on the Play tab to use your own.","")}renderLists()}
     else if(/^items\.\d+\.att$/.test(p)){const it=S.items[p.split(".")[1]];if(it&&it.att)attTry(it);renderLists()}
@@ -4580,7 +4580,7 @@ function addEffect(name,conc,over){
   let msg="";
   if(conc){const old=S.effects.filter(e=>!e.perm&&e.conc&&e.on!==false&&!fromOther(e));if(old.length){S.effects=S.effects.filter(e=>!old.includes(e));msg="Concentration on "+old.map(e=>e.name||"Effect").join(", ")+" ended. "}}
   S.effects=S.effects.filter(e=>!(!e.perm&&e.name===name));
-  S.effects.push({id:uid(),name,perm:false,on:true,du,q,left:effRounds(du,q),conc:!!conc,note:(over&&over.note)||(pre&&pre.note)||"",fx:JSON.parse(JSON.stringify((over&&over.fx)||(pre&&pre.fx)||{})),...(over&&over.wgb?{wgb:true}:{})});
+  S.effects.push({id:uid(),name,perm:false,on:true,du,q,clk:true,left:effRounds(du,q),conc:!!conc,note:(over&&over.note)||(pre&&pre.note)||"",fx:JSON.parse(JSON.stringify((over&&over.fx)||(pre&&pre.fx)||{})),...(over&&over.wgb?{wgb:true}:{})});
   return msg+"Added to Active effects ("+q+" "+(du==="round"?"round":du==="min"?"min":"h")+(q>1&&du==="round"?"s":"")+(conc?", Concentration":"")+")";
 }
 function rollUa(){const u=unarmed();rollD20("Attack: "+u.name,u.bonus+effFx().atk,"atk")}
@@ -6322,6 +6322,99 @@ ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("initDlg")&&!$("initDlg").hidden){ACT.initNo();refresh();save()}});
 const _refresh=refresh;
 refresh=function(){_refresh();try{nbRefresh()}catch(e){console.error(e)}try{arrangePlay();wzButton();tcButton();renderRaceUi();renderRacePanel();renderCoins();wgbEnd();const g=checkLevels();if(g.length){toast("Level gained",g.join(" · "),"");renderSpellsTab()}badge();renderTurn()}catch(e){console.error(e)}};
+/* ===== Real-time timers: outside a fight, a spell you cast counts down in real minutes =====
+   e.clk = this effect has a timer; e.end = when it runs out (clock time); e.hold = paused by hand.
+   During a fight the timers stop and the rounds take over (1 round = 6 seconds); they start again after the fight. */
+let clkFight=false,clkAsk=null;
+const clkTimed=e=>!!e&&!e.perm&&["round","min","hour"].includes(e.du);
+const clkPaused=()=>!!fight||clkFight;
+const clkFmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),p=n=>String(n).padStart(2,"0");return h?h+":"+p(m)+":"+p(s%60):m+":"+p(s%60)};
+const clkStop=e=>{e.left=Math.max(1,Math.ceil((e.end-Date.now())/6000));delete e.end};
+const clkWords=e=>{const q=Math.max(1,num(e.q)||1);return e.du==="round"?q+" round"+(q>1?"s":""):e.du==="min"?q+" minute"+(q>1?"s":""):q+" hour"+(q>1?"s":"")};
+const _clkLeft=effLeft;
+effLeft=function(e){if(!clkTimed(e)||!e.clk)return _clkLeft(e);
+  if(e.end){const r=e.end-Date.now();return r<=0?"time's up":clkFmt(r)+" left"}
+  if(clkPaused()){const n=num(e.left);return n>10&&n<=600?n+" rounds left":_clkLeft(e)}
+  return clkFmt(num(e.left)*6000)+" left · paused"};
+function clkSync(){let ch=false;const stop=clkPaused();(S.effects||[]).forEach(e=>{
+  if(!e.clk&&!e.end)return;
+  if(!clkTimed(e)){if(e.end){delete e.end;ch=true}return}
+  const run=!stop&&!e.hold&&e.on!==false;
+  if(run&&!e.end){e.end=Date.now()+Math.max(1,num(e.left))*6000;ch=true}
+  else if(!run&&e.end){clkStop(e);ch=true}});
+  if(ch)save();return ch}
+const _clkTick=effTick;
+effTick=function(n){(S.effects||[]).forEach(e=>{if(e.end)clkStop(e)});const r=_clkTick.apply(this,arguments);clkSync();return r};
+function clkTags(){(S.effects||[]).forEach(e=>{if(!e.end)return;const t=$("efftag-"+e.id);if(t){const x=effLeft(e);if(t.textContent!==x)t.textContent=x}})}
+function clkGone(L){S.effects=S.effects.filter(e=>!L.includes(e));if(L.some(e=>e.name==="Rage")&&S.riders)S.riders["c:barbarian:raging"]=false;fxReset();renderEffects();refresh();save()}
+function clkLoop(){
+  if(clkSync())renderEffects();clkTags();clkNote();
+  const now=Date.now(),old=(S.effects||[]).filter(e=>e.end&&now-e.end>36e5);
+  if(old.length){clkGone(old);toast("Ended while you were away",old.map(e=>e.name||"Effect").join(", "),"")}
+  const d=$("clkDlg"),open=d&&!d.hidden;
+  if(open){const e=S.effects.find(x=>x.id===clkAsk);if(!e||!e.end||e.end>now)d.hidden=true;return}
+  const e=(S.effects||[]).find(x=>x.end&&x.end<=now);if(!e||[...document.querySelectorAll(".modal")].some(m=>!m.hidden))return;
+  const f=document.activeElement;if(f&&f.closest&&f.closest("#effects details")&&/INPUT|SELECT/.test(f.tagName)&&now-e.end<6e4)return; // still filling in an effect
+  clkOpen(e)}
+function clkOpen(e){let d=$("clkDlg");
+  if(!d){d=document.createElement("div");d.className="modal";d.id="clkDlg";d.hidden=true;document.body.appendChild(d)}
+  clkAsk=e.id;const nm=e.name||"Effect",ago=Math.floor((Date.now()-e.end)/60000);
+  d.innerHTML=`<div class="panel" role="alertdialog" aria-labelledby="clkT"><header><h2 id="clkT">${esc(nm)}: time's up</h2></header><p style="margin:0">${ago>=1?"It ran out "+ago+" minute"+(ago>1?"s":"")+" ago.":"The time is over."}${e.conc&&!fromOther(e)?" You were concentrating on it.":""} ${effSummary(e)?"In effect: "+esc(effSummary(e))+".":""}</p><div class="col" style="gap:6px"><button class="cdslot" data-act="clkMore"><span><b style="white-space:normal">Extend by 1 minute</b><br><span class="muted">It stays in your active effects, with a new timer</span></span></button><button class="cdslot" data-act="clkEnd"><span><b style="white-space:normal">The spell is over</b><br><span class="muted">Remove it, with its bonuses</span></span></button></div></div>`;
+  d.hidden=false;try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(x){}
+  const b=d.querySelector("button");if(b)setTimeout(()=>b.focus(),0)}
+ACT.clkMore=()=>{const e=S.effects.find(x=>x.id===clkAsk);$("clkDlg").hidden=true;if(!e)return;e.end=Date.now()+60000;e.left=10;record((e.name||"Effect")+": extended","1 more minute","");renderEffects();refresh();save()};
+ACT.clkEnd=()=>{const e=S.effects.find(x=>x.id===clkAsk);$("clkDlg").hidden=true;if(!e)return;clkGone([e]);record((e.name||"Effect")+" ended","Removed from your active effects","")};
+ACT.clkHold=v=>{const e=S.effects.find(x=>x.id===v);if(!e)return;if(e.end){clkStop(e);e.hold=true}else{delete e.hold;e.clk=true;if(num(e.left)<=0)e.left=effRounds(e.du,e.q)}clkSync();renderEffects();save()};
+ACT.clkResume=()=>{clkFight=false;if(fight==="off")fight=null;clkSync();renderEffects();clkNote();toast("Fight over","The timers of your effects run again","")};
+/* a line in the Active effects panel during a fight */
+function clkNote(){const host=$("effects");if(!host)return;let n=$("clkNote");const on=clkPaused()&&(S.effects||[]).some(e=>e.clk&&clkTimed(e));
+  if(!on){if(n)n.remove();return}
+  if(!n){n=document.createElement("div");n.id="clkNote";n.className="row muted";n.style.fontSize=".85rem";host.insertAdjacentElement("beforebegin",n)}
+  const h=`<span>Fight in progress: the timers are paused, count in rounds.</span>${fight==="on"?"":`<button data-act="clkResume">Fight over</button>`}`;if(n.dataset.h!==h){n.dataset.h=h;n.innerHTML=h}}
+const _clkRender=renderEffects;
+renderEffects=function(){clkSync();_clkRender.apply(this,arguments);if(!clkPaused())(S.effects||[]).forEach(e=>{const t=clkTimed(e)&&e.on!==false&&$("efftag-"+e.id);if(!t)return;
+  t.insertAdjacentHTML("afterend",`<button class="btn-ghost" data-act="clkHold" data-v="${esc(e.id)}" aria-label="${e.end?"Pause":"Start"} the timer" title="${e.end?"Pause":"Start"} the timer">${e.end?"Pause":"Start"}</button>`)});clkNote()};
+const _clkInit=ACT.init;
+ACT.init=(...a)=>{const r=_clkInit(...a);if(tmMode()==="never"){clkFight=true;renderEffects()}return r};
+
+/* ---------- casting: how long it lasts with the slot you used, and who it's on ---------- */
+const HARM=["Bane","Slow"];
+function durAt(n,L){const t=(...s)=>{let r=null;s.forEach(([lv,d,nc])=>{if(L>=lv)r={dur:d,nc}});return r};
+  return n==="Hex"?t([2,"4 hr"],[3,"8 hr"],[5,"24 hr"]):n==="Hunter's Mark"?t([3,"8 hr"],[5,"24 hr"]):n==="Bestow Curse"?t([4,"10 min"],[5,"8 hr",1],[7,"24 hr",1],[9,"",1]):n==="Major Image"?t([4,"",1]):n==="Dominate Beast"?t([5,"10 min"],[6,"1 hr"],[7,"8 hr"]):n==="Dominate Person"?t([6,"10 min"],[7,"1 hr"],[8,"8 hr"]):n==="Dominate Monster"?t([9,"8 hr"]):n==="Magic Circle"&&L>3?{dur:L-2+" hr"}:null}
+let clkCast=null;
+const _clkAdd=addEffect;
+addEffect=function(name,conc,over){const known=!!spInfo(name);
+  if(!over&&known){const u=clkCast&&clkCast.name===name?durAt(name,clkCast.L):null;over={};let dur=String((DESC[name]||[])[2]||"");
+    if(u){if(u.nc)conc=false;if(!u.dur){S.effects=S.effects.filter(e=>e.perm||e.name!==name);S.effects.push({id:uid(),name,perm:false,on:true,du:"none",q:1,left:0,conc:false,note:"Lasts until dispelled",fx:{}});return "Added to Active effects (until dispelled)"}dur=u.dur}
+    const m=/(\d+)\s*day/i.exec(dur);if(m)dur=24*Number(m[1])+" hr";over.dur=dur;
+    if(HARM.includes(name))over={dur,fx:{},note:"On your targets"}}
+  const r=_clkAdd.call(this,name,conc,over);
+  if(HARM.includes(name)&&known){const e=S.effects.find(x=>!x.perm&&x.name===name);if(e){e.fx={};e.note=(over&&over.note)||""}}
+  return r};
+const hasFx=e=>e&&Object.values(e.fx||{}).some(v=>v!==""&&v!==null&&v!==undefined&&v!==0);
+function clkWho(name){if(fight==="on")return;const e=S.effects.find(x=>!x.perm&&x.name===name);if(!hasFx(e))return;
+  setTimeout(()=>kxAsk(name,"Are you one of its targets?",[["me","Yes, it's on me","Its bonuses are applied to your sheet"],["al","No, only on someone else","Only the timer"+(e.conc?" and your Concentration":"")]],v=>{if(v==="al"){e.fx={};e.note="On someone else";fxReset();renderEffects();refresh();save()}}),30)}
+castTimed=(c,L)=>{clkCast={name:c.name,L};if(castFromTurn){setTimeout(()=>{clkCast=null},50);return}
+  const m=addEffect(c.name,c.conc);clkCast=null;if(!m)return;S.example=false;fxReset();renderEffects();refresh();save();setTimeout(()=>toast("Cast "+c.name,m,""),30);clkWho(c.name)};
+const _clkFree=ACT.castFree;
+ACT.castFree=v=>{const n=castCtx&&castCtx.name,out=!castFromTurn;_clkFree(v);if(n&&out)clkWho(n)};
+const _clkCastN=ACT.castN;
+ACT.castN=n=>{const d=spInfo(n);if(!d||d.lvl)return _clkCastN(n);
+  if(n==="Guidance"){ACT.guidancePick();return}
+  const m=addEffect(n,d.c);record("Cast "+n,"Cantrip"+(m?" · "+m:""),"");S.example=false;fxReset();renderEffects();refresh();save();clkWho(n)};
+/* Guidance: who casts it, and on whom */
+const knows=n=>alwaysSet().has(n)||(FX().spells||[]).some(s=>s&&s.name===n)||Object.values(S.prep||{}).some(p=>(p.c||[]).includes(n));
+const _clkGuid=ACT.guidancePick;
+ACT.guidancePick=(...a)=>{_clkGuid(...a);const g=$("infoBody").querySelector(".themes");if(!g)return;
+  g.insertAdjacentHTML("beforebegin",`<label class="f">Cast by<select id="gdBy"><option value="me">You (uses your Concentration)</option><option value="other">Someone else, on you</option></select></label>`);$("gdBy").value=knows("Guidance")?"me":"other";
+  g.insertAdjacentHTML("afterend",`<button data-act="guidanceAdd" data-v="_ally">You cast it on someone else: only the timer</button>`)};
+ACT.guidanceAdd=k=>{const other=k!=="_ally"&&($("gdBy")||{}).value==="other";$("infoDlg").hidden=true;S.effects=S.effects.filter(e=>!/^Guidance/.test(e.name||"")||e.perm);
+  const sk=(SKILLS.find(s=>s[0]===k)||["",""])[1],nm=k==="_ally"?"Guidance (on someone else)":"Guidance ("+sk+")";
+  const m=addEffect(nm,!other,{dur:"1 min",fx:k==="_ally"?{}:{checkDie:"1d4",checkSkill:k}});
+  if(other){const e=S.effects.find(x=>x.name===nm);if(e){e.src="other";e.conc=true}}
+  S.example=false;fxReset();renderEffects();refresh();save();toast("Guidance",(sk?sk+" checks get +1d4 for 1 minute. ":"")+m,"")};
+setInterval(()=>{try{clkLoop()}catch(e){console.error(e)}},1000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")try{clkLoop()}catch(e){console.error(e)}});
 ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{arrangePlay()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();renderRacePanel();wzButton();tcButton();nbRefresh()}catch(e){console.error(e)}renderTurn();
 })();
 
