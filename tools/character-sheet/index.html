@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.31.1">
+<meta name="version" content="1.32.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -740,7 +740,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.31.1";
+const APP_VERSION="1.32.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -6371,7 +6371,7 @@ ACT.clkEnd=()=>{const e=S.effects.find(x=>x.id===clkAsk);$("clkDlg").hidden=true
 ACT.clkHold=v=>{const e=S.effects.find(x=>x.id===v);if(!e)return;if(e.end){clkStop(e);e.hold=true}else{delete e.hold;e.clk=true;if(num(e.left)<=0)e.left=effRounds(e.du,e.q)}clkSync();renderEffects();save()};
 ACT.clkResume=()=>{clkFight=false;if(fight==="off")fight=null;clkSync();renderEffects();clkNote();toast("Fight over","The timers of your effects run again","")};
 /* a line in the Active effects panel during a fight */
-function clkNote(){const host=$("effects");if(!host)return;let n=$("clkNote");const on=clkPaused()&&(S.effects||[]).some(e=>e.clk&&clkTimed(e));
+function clkNote(){const host=$("effects");if(!host)return;let n=$("clkNote");const on=clkPaused()&&fight!=="on"&&(S.effects||[]).some(e=>e.clk&&clkTimed(e));
   if(!on){if(n)n.remove();return}
   if(!n){n=document.createElement("div");n.id="clkNote";n.className="row muted";n.style.fontSize=".85rem";host.insertAdjacentElement("beforebegin",n)}
   const h=`<span>Fight in progress: the timers are paused, count in rounds.</span>${fight==="on"?"":`<button data-act="clkResume">Fight over</button>`}`;if(n.dataset.h!==h){n.dataset.h=h;n.innerHTML=h}}
@@ -6419,28 +6419,52 @@ ACT.guidanceAdd=k=>{const other=k!=="_ally"&&($("gdBy")||{}).value==="other";$("
   S.example=false;fxReset();renderEffects();refresh();save();toast("Guidance",(sk?sk+" checks get +1d4 for 1 minute. ":"")+m,"")};
 setInterval(()=>{try{clkLoop()}catch(e){console.error(e)}},1000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")try{clkLoop()}catch(e){console.error(e)}});
-/* ===== Tablet layout =====
+/* ===== Phone, tablet and computer layouts =====
+   Phone (under 700 px): one column, combat first. 
    Automatic on a touch screen of tablet size (iPad and Android), or chosen in Notes and backup. The panels of the Play tab
    are placed in two or three columns, with what you use in play first; leaving the layout puts them back. */
 const TABC={
+  1:[["Combat","Attacks","Active effects","Class resources","@compPanel","Class abilities","Species abilities","Ability scores","Skills","Coins","Tools and other checks","Roll log"],[],[]],
+  4:[["Ability scores","Roll log"],["Skills","Coins","Tools and other checks"],["Combat","Class abilities","@compPanel","Species abilities"],["Attacks","Active effects","Class resources"]],
   2:[["Combat","Active effects","Class resources","@compPanel","Class abilities","Species abilities"],["Attacks","Ability scores","Skills","Roll log","Coins","Tools and other checks"],[]],
   3:[["Combat","Active effects","Class abilities","Species abilities"],["Attacks","Class resources","@compPanel","Roll log","Coins","Tools and other checks"],["Ability scores","Skills"]],
-  0:[["Ability scores","Roll log"],["Skills","Coins","Tools and other checks"],["Attacks","Combat","Class abilities","@compPanel","Species abilities","Active effects","Class resources"]]};
+  0:[["Ability scores","Roll log"],["Skills","Coins","Tools and other checks"],["Attacks","Combat","Active effects","Class resources","Class abilities","@compPanel","Species abilities"]]};
 const tabTouch=()=>{try{return matchMedia("(pointer:coarse)").matches}catch(e){return false}};
+const phoneOn=()=>{const p=layoutPref();return p==="phone"||(p==="auto"||p==="compact")&&window.innerWidth<700};
 const tabOn=()=>{const p=layoutPref(),w=window.innerWidth,h=window.innerHeight;return p==="tablet"||(p==="auto"&&tabTouch()&&Math.min(screen.width||w,screen.height||h)>=600&&w>=700&&w<=1400)};
-function tabPlace(n){const grid=document.querySelector("#tab-play>.g-main");if(!grid)return;const cols=[...grid.children].filter(c=>c.id!=="playCol4"),by={};
+function tabPlace(n){const grid=document.querySelector("#tab-play>.g-main");if(!grid)return;const cols=[...grid.children].filter(c=>n===4||c.id!=="playCol4"),by={};
   grid.querySelectorAll(".panel").forEach(p=>{const h=p.querySelector("h2");by[p.id==="compPanel"?"@compPanel":h?h.textContent.trim():""]=p});
-  TABC[n].forEach((L,i)=>{let prev=null;L.forEach(k=>{const p=by[k];if(!p)return;const at=prev?prev.nextElementSibling:cols[i].firstElementChild;if(at!==p)cols[i].insertBefore(p,at);prev=p})})}
-let tabWas=false;
-function tabFit(){const on=tabOn(),H=document.documentElement,w=window.innerWidth,open=document.body.classList.contains("turnOpen"),side=on&&w>=1000,three=on&&w-(open&&side?400:0)>=1000;
-  if(on!==H.classList.contains("tablet")||side!==H.classList.contains("tabSide")||three!==H.classList.contains("tab3")){H.classList.toggle("tablet",on);H.classList.toggle("tabSide",side);H.classList.toggle("tab3",three)}
-  if(on){H.classList.remove("wide");tabPlace(three?3:2);const c4=$("playCol4");if(c4)c4.remove();const b=document.querySelector(".bar");if(b)H.style.setProperty("--barH",Math.round(b.offsetHeight)+"px")}
-  else if(tabWas)tabPlace(0);
-  tabWas=on}
+  TABC[n].forEach((L,i)=>{if(!cols[i])return;let prev=null;L.forEach(k=>{const p=by[k];if(!p)return;const at=prev?prev.nextElementSibling:cols[i].firstElementChild;if(at!==p)cols[i].insertBefore(p,at);prev=p})})}
+/* parts of Combat that fold on a phone */
+const foldOpen={};
+const FOLDS=[["ac","AC and speed",()=>"AC "+acTotal()+" · "+(($("speedEff")||{}).textContent||"")],["hd","Hit dice",()=>S.classes.map(c=>Math.max(0,cLvl(c)-num(c.hdUsed))+"/"+cLvl(c)+" d"+CLASSES[c.cls].hd).join(" · ")],["ds","Death saving throws",()=>num(S.hp)>0?"":"✓ "+num(S.deathS)+" · ✕ "+num(S.deathF)],["ex","Exhaustion",()=>String(num(S.exhaustion))],["co","Conditions",()=>Object.keys(S.conditions||{}).filter(k=>S.conditions[k]).map(capz).join(", ")||"none"]];
+function foldBuild(){const hp=$("hpAmt"),P=hp&&hp.closest(".panel");if(!P||P.id==="combatP")return;P.id="combatP";
+  const own=x=>x&&x.closest("#combatP>*"),B={ac:[own($("ac")),$("acNote")],hd:[own($("hd"))],ds:[own($("dsS"))],ex:[own($("exh"))],co:[own($("conds"))]};
+  FOLDS.forEach(([k,t])=>{const L=B[k].filter(Boolean);if(!L.length)return;const h=document.createElement("button");h.type="button";h.className="foldH";h.dataset.act="fold";h.dataset.v=k;h.innerHTML=`<span>${t}</span><span class="fs"></span>`;L[0].insertAdjacentElement("beforebegin",h);L.forEach(e=>{e.classList.add("foldB","foldP");e.dataset.fold=k})})}
+function foldSync(){foldBuild();FOLDS.forEach(([k,t,f])=>{const h=document.querySelector(`.foldH[data-v="${k}"]`);if(!h)return;const o=foldOpen[k]!==undefined?foldOpen[k]:k==="ds"&&num(S.hp)<=0;
+  h.setAttribute("aria-expanded",o);let s="";try{s=f()}catch(e){}const x=h.querySelector(".fs");if(x.textContent!==s)x.textContent=s;document.querySelectorAll(`.foldB[data-fold="${k}"]`).forEach(e=>e.toggleAttribute("data-shut",!o))})}
+ACT.fold=k=>{const h=document.querySelector(`.foldH[data-v="${k}"]`);foldOpen[k]=h.getAttribute("aria-expanded")!=="true";foldSync()};
+let tabWas="";
+function tabFit(){const H=document.documentElement,C=H.classList,w=window.innerWidth,open=document.body.classList.contains("turnOpen"),m=phoneOn()?"phone":tabOn()?"tablet":C.contains("wide")?"wide":"midd";
+  const side=m==="tablet"&&w>=1000,three=m==="tablet"&&w-(open&&side?400:0)>=1000;
+  [["phone",m==="phone"],["tablet",m==="tablet"],["midd",m==="midd"],["tabSide",side],["tab3",three]].forEach(([k,v])=>{if(C.contains(k)!==v)C.toggle(k,v)});
+  if(m==="phone"||m==="tablet")C.remove("wide");
+  tabPlace({phone:1,tablet:three?3:2,wide:4,midd:0}[m]);
+  if(m==="phone"||m==="tablet"){const c4=$("playCol4");if(c4)c4.remove()}
+  phFight();foldSync();tabName(m==="phone");tabBar();tabWas=m}
+/* the header: the name field goes with the species on a phone */
+function tabName(ph){const n=$("name");if(!n)return;let h=$("nameHost");if(!h){const g=$("species")&&$("species").closest(".g-id");if(!g)return;h=document.createElement("label");h.className="f";h.id="nameHost";h.textContent="Character name";g.insertBefore(h,g.firstChild)}
+  if(ph){if(n.parentNode!==h)h.appendChild(n)}else if(n.parentNode===h)$("charBar").insertAdjacentElement("afterend",n)}
+function tabBar(){const b=document.querySelector(".bar"),H=document.documentElement;if(!b)return;const hp=b.querySelector(".stat.hp"),set=(k,v)=>{if(H.style.getPropertyValue(k)!==v)H.style.setProperty(k,v)};
+  if(H.classList.contains("tablet"))set("--barH",Math.round(b.offsetHeight)+"px");if(H.classList.contains("phone")&&hp)set("--rowA",Math.max(0,Math.round(hp.getBoundingClientRect().top-b.getBoundingClientRect().top)-6)+"px")}
+const phFight=()=>{const b=$("turnBtn"),v=document.documentElement.classList.contains("phone")&&!!b&&!b.hidden;if(document.documentElement.classList.contains("phFight")!==v)document.documentElement.classList.toggle("phFight",v)};
+const _tabRT=renderTurn;renderTurn=function(){const r=_tabRT.apply(this,arguments);phFight();return r};
 const _tabArr=arrangePlay;
-arrangePlay=function(){if(tabOn()){tabFit();return}if(tabWas)tabFit();return _tabArr.apply(this,arguments)};
+arrangePlay=function(){if(phoneOn()||tabOn()){tabFit();return}const r=_tabArr.apply(this,arguments);tabFit();return r};
 const _tabApply=applyLayout;
-applyLayout=function(){if(tabOn()){tabFit();document.querySelectorAll("#layoutSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===layoutPref()));return}if(tabWas)tabFit();return _tabApply.apply(this,arguments)};
+applyLayout=function(){let r;if(!phoneOn()&&!tabOn())r=_tabApply.apply(this,arguments);tabFit();document.querySelectorAll("#layoutSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===layoutPref()));return r};
+document.addEventListener("click",e=>{const s=e.target.closest&&e.target.closest(".bar .stat.hp");if(!s||!document.documentElement.classList.contains("phone"))return;const t=document.querySelector('[data-tab="play"]');if(t.getAttribute("aria-selected")!=="true")t.click();
+  const a=$("hpAmt");if(a){a.scrollIntoView({block:"center"});a.focus({preventScroll:true})}});
 {const st=document.createElement("style");st.textContent=`/* ===== Tablet layout: two columns (three when lying down), bigger buttons, the turn panel beside or under the sheet ===== */
 html.tablet .bar .wrap{gap:8px 10px;padding-top:8px;padding-bottom:8px}
 html.tablet .wrap{max-width:none}
@@ -6460,25 +6484,25 @@ html.tablet .skill{padding:4px 0}
 html.tablet .linkroll{min-height:36px;align-items:center}
 html.tablet .chip{min-height:38px;padding:6px 13px;font-size:.92rem}
 html.tablet .btn-ghost[aria-label]{min-width:40px}
-html.tablet #tab-play>.g-2{order:2}
+html:is(.tablet,.phone) #tab-play>.g-2{order:2}
 html.tablet #tab-play>.g-main{grid-template-columns:repeat(2,minmax(0,1fr))}
 html.tablet.tab3 #tab-play>.g-main{grid-template-columns:repeat(3,minmax(0,1fr))}
 html.tablet #tab-play>.g-main>.col:last-child{grid-column:auto}
 html.tablet:not(.tab3) #tab-play>.g-main>.col:nth-child(3){display:none}
-html.tablet #abils{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-html.tablet .abil{grid-template-columns:58px minmax(0,1fr) 30px;gap:6px;border:1px solid var(--line);border-radius:9px;padding:8px}
-html.tablet .abil .nm{grid-column:1/3;grid-row:1}
-html.tablet .abil>.info{grid-column:3;grid-row:1}
-html.tablet .abil>input{grid-row:2;grid-column:1;padding:4px;min-width:0}
-html.tablet .abil>.roll{grid-row:2;grid-column:2/-1}
-html.tablet .abil .linkroll span{font-size:0}html.tablet .abil .linkroll span::after{content:"Save";font-size:.9rem}
-html.tablet .abil .sv{gap:6px}
-html.tablet .res{grid-template-columns:64px minmax(0,1fr) auto}html.tablet .res>:nth-child(1),html.tablet .res .pips{grid-column:1/-1}
-html.tablet #tab-play .atk{grid-template-columns:80px 56px 70px minmax(0,1fr) 40px}
-html.tablet #tab-play .atk>:nth-child(1){grid-column:1/5;grid-row:1}html.tablet #tab-play .atk>:nth-child(5){grid-column:4/6;grid-row:2}html.tablet #tab-play .atk>:nth-child(6){grid-column:5;grid-row:1}
-html.tablet #tab-play .atk>:nth-child(2),html.tablet #tab-play .atk>:nth-child(3),html.tablet #tab-play .atk>:nth-child(4){grid-row:2}
-html.tablet #tab-play .atk .out{gap:6px}
-html.tablet #tab-play .atk .out select{flex:1 1 120px;min-width:0}
+html:is(.tablet,.phone) #abils{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html:is(.tablet,.phone) .abil{grid-template-columns:58px minmax(0,1fr) 30px;gap:6px;border:1px solid var(--line);border-radius:9px;padding:8px}
+html:is(.tablet,.phone) .abil .nm{grid-column:1/3;grid-row:1}
+html:is(.tablet,.phone) .abil>.info{grid-column:3;grid-row:1}
+html:is(.tablet,.phone) .abil>input{grid-row:2;grid-column:1;padding:4px;min-width:0}
+html:is(.tablet,.phone) .abil>.roll{grid-row:2;grid-column:2/-1}
+html:is(.tablet,.phone) .abil .linkroll span{font-size:0}html:is(.tablet,.phone) .abil .linkroll span::after{content:"Save";font-size:.9rem}
+html:is(.tablet,.phone) .abil .sv{gap:6px}
+html:is(.tablet,.phone,.wide,.midd) .res{grid-template-columns:64px minmax(0,1fr) auto}html:is(.tablet,.phone,.wide,.midd) .res>:nth-child(1),html:is(.tablet,.phone,.wide,.midd) .res .pips{grid-column:1/-1}
+html:is(.tablet,.phone) #tab-play .atk{grid-template-columns:80px 56px 70px minmax(0,1fr) 40px}
+html:is(.tablet,.phone) #tab-play .atk>:nth-child(1){grid-column:1/5;grid-row:1}html:is(.tablet,.phone) #tab-play .atk>:nth-child(5){grid-column:4/6;grid-row:2}html:is(.tablet,.phone) #tab-play .atk>:nth-child(6){grid-column:5;grid-row:1}
+html:is(.tablet,.phone) #tab-play .atk>:nth-child(2),html:is(.tablet,.phone) #tab-play .atk>:nth-child(3),html:is(.tablet,.phone) #tab-play .atk>:nth-child(4){grid-row:2}
+html:is(.tablet,.phone) #tab-play .atk .out{gap:6px}
+html:is(.tablet,.phone) #tab-play .atk .out select{flex:1 1 120px;min-width:0}
 html.tablet .g-sp{grid-template-columns:minmax(250px,300px) minmax(0,1fr)}
 html.tablet #log{max-height:360px}
 html.tablet .modal .panel{max-width:640px}
@@ -6500,10 +6524,52 @@ html.tablet:not(.tab3) .g-sp>.col:first-child{flex-direction:row;align-items:str
 html.tablet:not(.tab3) .g-sp>.col:first-child>.panel{flex:1 1 0;min-width:0}
 html.tablet .chk{white-space:normal}
 html.tablet body>.bar{position:sticky!important;top:0;z-index:5!important}
+
+/* ===== Phone layout: what you use in play first, a small header that stays, folded parts ===== */
+html.phone body{padding-bottom:16px}
+html.phone body>#tavernDock{position:static!important;margin:14px 16px 0}
+html.phone body>.bar{position:sticky!important;top:calc(-1*var(--rowA,0px));z-index:5!important}
+html.phone.phFight body>.bar{top:0}
+html.phone .bar .wrap{gap:6px 7px;padding:7px 12px}
+html.phone .bar #avatar,html.phone .bar #cloudTag,html.phone .bar .wrap>.tag,html.phone .bar .stat.st0{display:none}
+html.phone .bar .wrap>*{order:1}
+html.phone .bar .wrap::before{content:"";order:2;flex-basis:100%;height:0;margin-top:-6px}
+html.phone .bar .stat,html.phone .bar .seg{order:3}
+html.phone .bar #charBar{flex:1 1 130px;min-width:0}html.phone .bar #charSel{width:100%;max-width:none}
+html.phone .bar .stat{padding:4px 5px;min-width:44px}html.phone .bar .stat.hp{flex:1 1 76px;min-width:76px;cursor:pointer}html.phone .bar #tcBtn{order:4}
+html.phone #combatP>header button{padding:6px 8px;font-size:.92rem}
+html.phone .bar .seg button{padding:8px 6px;font-size:0}html.phone .bar .seg button::after{font-size:.82rem;content:"Norm."}
+html.phone .bar .seg button[data-v=dis]::after{content:"Dis."}html.phone .bar .seg button[data-v=adv]::after{content:"Adv."}
+html.phone .bar #inspBtn{font-size:0;padding:6px 10px}html.phone .bar #inspBtn::after{content:"★ Insp.";font-size:.88rem}
+html.phone nav.tabs{flex-wrap:nowrap;margin:4px 0 10px;gap:0;justify-content:space-between}
+html.phone nav.tabs button{padding:10px 9px;font-size:.95rem;white-space:nowrap}
+html.phone nav.tabs [data-tab=bag],html.phone nav.tabs [data-tab=notes]{font-size:0}
+html.phone nav.tabs [data-tab=bag]::after{content:"Inventory";font-size:.95rem}html.phone nav.tabs [data-tab=notes]::after{content:"Notes";font-size:.95rem}
+html.phone #tab-play>.g-main{grid-template-columns:minmax(0,1fr)}
+html.phone #tab-play>.g-main>.col:nth-child(n+2){display:none}
+html.phone #tab-play .panel>header>.muted{display:none}
+html.phone #tab-play .panel>header>.muted#coinTotal{display:inline}
+html.phone #nameHost{grid-column:1/-1}html:not(.phone) #nameHost{display:none}
+html.phone #nameHost #name{width:100%;flex:none;height:44px;font-size:1.1rem;border:1px solid var(--line);border-radius:7px;padding:4px 9px;background:var(--surface)}
+.foldH{display:none}
+html.phone .foldH{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 10px;background:var(--bg);font-weight:700}
+html.phone .foldH .fs{margin-left:auto;font-weight:400;color:var(--muted);font-size:.88rem;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.phone .foldH::after{content:"▾";color:var(--muted)}html.phone .foldH[aria-expanded=true]::after{content:"▴"}
+html.phone .foldB[data-shut]{display:none}
+html.phone .foldP>h3{display:none}
+html.phone #combatP{gap:9px}
+/* computer: readable attack rows, Active effects next to them */
+html.wide #tab-play .atk,html.midd #tab-play .atk{grid-template-columns:78px 58px 66px minmax(0,1fr) 36px}
+html:is(.wide,.midd) #tab-play .atk>:nth-child(1){grid-column:1/5;grid-row:1}html:is(.wide,.midd) #tab-play .atk>:nth-child(5){grid-column:4/6;grid-row:2}html:is(.wide,.midd) #tab-play .atk>:nth-child(6){grid-column:5;grid-row:1}
+html:is(.wide,.midd) #tab-play .atk>:nth-child(2),html:is(.wide,.midd) #tab-play .atk>:nth-child(3),html:is(.wide,.midd) #tab-play .atk>:nth-child(4){grid-row:2}
+html:is(.wide,.midd) #tab-play .atk .out select{flex:1 1 120px;min-width:0}
+html:is(.phone,.wide,.midd) .chk{white-space:normal}
+html.phone.phFight .bar #inspBtn::after{content:"★"}html.phone.phFight .bar #charBar{flex-basis:90px}html.phone.phFight .bar #reactChip{padding:4px 8px}
 `;document.head.appendChild(st);
  const b=document.querySelector('#layoutSeg [data-v="wide"]');if(b&&!document.querySelector('#layoutSeg [data-v="tablet"]'))b.insertAdjacentHTML("beforebegin",'<button data-act="layout" data-v="tablet">Tablet</button>');
- new MutationObserver(()=>{if(tabOn())tabFit()}).observe(document.body,{attributes:true,attributeFilter:["class"]});
- const bar=document.querySelector(".bar");if(bar&&window.ResizeObserver)new ResizeObserver(()=>{if(tabWas)document.documentElement.style.setProperty("--barH",Math.round(bar.offsetHeight)+"px")}).observe(bar)}
+ new MutationObserver(()=>{tabFit()}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+ const bar=document.querySelector(".bar");if(bar&&window.ResizeObserver)new ResizeObserver(()=>tabBar()).observe(bar);
+ ["tPb","tLvl"].forEach(i=>{const x=$(i);if(x)x.closest(".stat").classList.add("st0")})}
 ensureUi();try{applyLayout()}catch(e){console.error(e)}try{checkLevels();renderSpellsTab()}catch(e){}try{arrangePlay()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();renderRacePanel();wzButton();tcButton();nbRefresh()}catch(e){console.error(e)}renderTurn();
 })();
 
