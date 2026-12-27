@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.30.0">
+<meta name="version" content="1.31.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -740,7 +740,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.30.0";
+const APP_VERSION="1.31.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -5217,7 +5217,7 @@ function renderRacePanel(){try{raceSpeedFix()}catch(e){}
   d.cast.forEach(([sp,mn,u,rs,tn])=>{const lock=L<(mn||1);
     rows.push(`<div class="rpRow${lock?" lock":""}"><div><b>${esc(sp)}</b> <span class="tag">spell, no slot</span><div class="muted">${esc(tn)}</div></div><span class="rpUse">${lock?"from level "+mn:left("sp:c_"+spSlug(sp))+" · "+(rs==="short"?"Short Rest":"Long Rest")}</span></div>`)});
   p.innerHTML=`<header><h2>Species abilities</h2><span class="muted" style="font-size:.8rem">${esc(d.name+(d.sub?" ("+d.sub+")":"")+" · "+RACE_ED[d.ed])}</span></header>
-    ${raceSubs().length&&!d.sub?`<div class="tnote" style="font-size:.85rem">Choose your lineage next to Species (top of the sheet) to get its abilities.</div>`:""}
+    ${raceSubs().length&&!d.sub?`<div class="tnote" style="font-size:.85rem">Choose your lineage next to Species on the Play tab to get its abilities.</div>`:""}
     ${rows.join("")||`<div class="muted">No limited-use abilities: see Species traits for the rest.</div>`}
     ${d.p.length?`<div class="muted" style="font-size:.85rem">${d.p.map(esc).join(" · ")}</div>`:""}
     ${raceApplied().length?`<div class="rpAuto"><b>Applied to the sheet:</b> ${raceApplied().map(esc).join(" · ")}</div>`:""}
@@ -6415,7 +6415,92 @@ ACT.guidanceAdd=k=>{const other=k!=="_ally"&&($("gdBy")||{}).value==="other";$("
   S.example=false;fxReset();renderEffects();refresh();save();toast("Guidance",(sk?sk+" checks get +1d4 for 1 minute. ":"")+m,"")};
 setInterval(()=>{try{clkLoop()}catch(e){console.error(e)}},1000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")try{clkLoop()}catch(e){console.error(e)}});
-ensureUi();try{checkLevels();renderSpellsTab()}catch(e){}try{arrangePlay()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();renderRacePanel();wzButton();tcButton();nbRefresh()}catch(e){console.error(e)}renderTurn();
+/* ===== Tablet layout =====
+   Automatic on a touch screen of tablet size (iPad and Android), or chosen in Notes and backup. The panels of the Play tab
+   are placed in two or three columns, with what you use in play first; leaving the layout puts them back. */
+const TABC={
+  2:[["Combat","Active effects","Class resources","@compPanel","Class abilities","Species abilities"],["Attacks","Ability scores","Skills","Roll log","Coins","Tools and other checks"],[]],
+  3:[["Combat","Active effects","Class abilities","Species abilities"],["Attacks","Class resources","@compPanel","Roll log","Coins","Tools and other checks"],["Ability scores","Skills"]],
+  0:[["Ability scores","Roll log"],["Skills","Coins","Tools and other checks"],["Attacks","Combat","Class abilities","@compPanel","Species abilities","Active effects","Class resources"]]};
+const tabTouch=()=>{try{return matchMedia("(pointer:coarse)").matches}catch(e){return false}};
+const tabOn=()=>{const p=layoutPref(),w=window.innerWidth,h=window.innerHeight;return p==="tablet"||(p==="auto"&&tabTouch()&&Math.min(screen.width||w,screen.height||h)>=600&&w>=700&&w<=1400)};
+function tabPlace(n){const grid=document.querySelector("#tab-play>.g-main");if(!grid)return;const cols=[...grid.children].filter(c=>c.id!=="playCol4"),by={};
+  grid.querySelectorAll(".panel").forEach(p=>{const h=p.querySelector("h2");by[p.id==="compPanel"?"@compPanel":h?h.textContent.trim():""]=p});
+  TABC[n].forEach((L,i)=>{let prev=null;L.forEach(k=>{const p=by[k];if(!p)return;const at=prev?prev.nextElementSibling:cols[i].firstElementChild;if(at!==p)cols[i].insertBefore(p,at);prev=p})})}
+let tabWas=false;
+function tabFit(){const on=tabOn(),H=document.documentElement,w=window.innerWidth,open=document.body.classList.contains("turnOpen"),side=on&&w>=1000,three=on&&w-(open&&side?400:0)>=1000;
+  if(on!==H.classList.contains("tablet")||side!==H.classList.contains("tabSide")||three!==H.classList.contains("tab3")){H.classList.toggle("tablet",on);H.classList.toggle("tabSide",side);H.classList.toggle("tab3",three)}
+  if(on){H.classList.remove("wide");tabPlace(three?3:2);const c4=$("playCol4");if(c4)c4.remove();const b=document.querySelector(".bar");if(b)H.style.setProperty("--barH",Math.round(b.offsetHeight)+"px")}
+  else if(tabWas)tabPlace(0);
+  tabWas=on}
+const _tabArr=arrangePlay;
+arrangePlay=function(){if(tabOn()){tabFit();return}if(tabWas)tabFit();return _tabArr.apply(this,arguments)};
+const _tabApply=applyLayout;
+applyLayout=function(){if(tabOn()){tabFit();document.querySelectorAll("#layoutSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===layoutPref()));return}if(tabWas)tabFit();return _tabApply.apply(this,arguments)};
+{const st=document.createElement("style");st.textContent=`/* ===== Tablet layout: two columns (three when lying down), bigger buttons, the turn panel beside or under the sheet ===== */
+html.tablet .bar .wrap{gap:8px 10px;padding-top:8px;padding-bottom:8px}
+html.tablet .wrap{max-width:none}
+html.tablet .bar #cloudTag,html.tablet .bar .wrap>.tag{display:none}
+html.tablet .bar #name{flex:1 1 150px;min-width:120px;width:auto}
+html.tablet nav.tabs{position:sticky;top:var(--barH,0px);z-index:4;margin:0 -16px 12px;padding:4px 12px 0;background:var(--bg);border-bottom:1px solid var(--line);flex-wrap:nowrap;overflow-x:auto}
+html.tablet nav.tabs button{min-height:46px;white-space:nowrap;padding:8px 13px}
+html.tablet body{padding-bottom:72px;touch-action:manipulation}
+html.tablet button{min-height:40px}
+html.tablet input:not([type=checkbox]):not([type=radio]):not([type=range]),html.tablet select{min-height:40px;font-size:1rem}
+html.tablet input[type=checkbox]{width:22px;height:22px}
+html.tablet .chk{min-height:36px}
+html.tablet .info{width:30px;height:30px;min-height:0;font-size:.85rem}
+html.tablet .pip{width:26px;height:26px;min-height:0}
+html.tablet .sq{width:28px;height:28px;min-height:0}
+html.tablet .skill{padding:4px 0}
+html.tablet .linkroll{min-height:36px;align-items:center}
+html.tablet .chip{min-height:38px;padding:6px 13px;font-size:.92rem}
+html.tablet .btn-ghost[aria-label]{min-width:40px}
+html.tablet #tab-play>.g-2{order:2}
+html.tablet #tab-play>.g-main{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.tablet.tab3 #tab-play>.g-main{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.tablet #tab-play>.g-main>.col:last-child{grid-column:auto}
+html.tablet:not(.tab3) #tab-play>.g-main>.col:nth-child(3){display:none}
+html.tablet #abils{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.tablet .abil{grid-template-columns:58px minmax(0,1fr) 30px;gap:6px;border:1px solid var(--line);border-radius:9px;padding:8px}
+html.tablet .abil .nm{grid-column:1/3;grid-row:1}
+html.tablet .abil>.info{grid-column:3;grid-row:1}
+html.tablet .abil>input{grid-row:2;grid-column:1;padding:4px;min-width:0}
+html.tablet .abil>.roll{grid-row:2;grid-column:2/-1}
+html.tablet .abil .linkroll span{font-size:0}html.tablet .abil .linkroll span::after{content:"Save";font-size:.9rem}
+html.tablet .abil .sv{gap:6px}
+html.tablet .res{grid-template-columns:64px minmax(0,1fr) auto}html.tablet .res>:nth-child(1),html.tablet .res .pips{grid-column:1/-1}
+html.tablet #tab-play .atk{grid-template-columns:80px 56px 70px minmax(0,1fr) 40px}
+html.tablet #tab-play .atk>:nth-child(1){grid-column:1/5;grid-row:1}html.tablet #tab-play .atk>:nth-child(5){grid-column:4/6;grid-row:2}html.tablet #tab-play .atk>:nth-child(6){grid-column:5;grid-row:1}
+html.tablet #tab-play .atk>:nth-child(2),html.tablet #tab-play .atk>:nth-child(3),html.tablet #tab-play .atk>:nth-child(4){grid-row:2}
+html.tablet #tab-play .atk .out{gap:6px}
+html.tablet #tab-play .atk .out select{flex:1 1 120px;min-width:0}
+html.tablet .g-sp{grid-template-columns:minmax(250px,300px) minmax(0,1fr)}
+html.tablet #log{max-height:360px}
+html.tablet .modal .panel{max-width:640px}
+html.tablet .cdslot{min-height:54px}
+html.tablet #turnPanel .topt{padding:10px 12px}
+html.tablet #turnPanel .trow .mini{padding:4px 13px}
+html.tablet.tabSide body.turnOpen{padding-right:400px}
+html.tablet.tabSide #turnPanel{width:400px}
+html.tablet.tabSide body.turnOpen #toast{left:calc(50% - 200px)}
+html.tablet:not(.tabSide) body.turnOpen{padding-right:0;padding-bottom:calc(52vh + 20px)}
+html.tablet:not(.tabSide) #turnPanel{top:auto;left:0;right:0;bottom:0;width:100%;height:52vh;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;overflow:hidden}
+html.tablet:not(.tabSide) #turnPanel .th{padding:6px 14px}
+html.tablet:not(.tabSide) #turnPanel .topts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+html.tablet:not(.tabSide) body.turnOpen #toast{left:50%;bottom:calc(52vh + 12px)}
+html.tablet body.turnOpen #tavernDock{display:none}
+html.tablet body.turnOpen .bar #name{display:none}
+html.tablet:not(.tab3) .g-sp{grid-template-columns:minmax(0,1fr)}
+html.tablet:not(.tab3) .g-sp>.col:first-child{flex-direction:row;align-items:stretch}
+html.tablet:not(.tab3) .g-sp>.col:first-child>.panel{flex:1 1 0;min-width:0}
+html.tablet .chk{white-space:normal}
+html.tablet body>.bar{position:sticky!important;top:0;z-index:5!important}
+`;document.head.appendChild(st);
+ const b=document.querySelector('#layoutSeg [data-v="wide"]');if(b&&!document.querySelector('#layoutSeg [data-v="tablet"]'))b.insertAdjacentHTML("beforebegin",'<button data-act="layout" data-v="tablet">Tablet</button>');
+ new MutationObserver(()=>{if(tabOn())tabFit()}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+ const bar=document.querySelector(".bar");if(bar&&window.ResizeObserver)new ResizeObserver(()=>{if(tabWas)document.documentElement.style.setProperty("--barH",Math.round(bar.offsetHeight)+"px")}).observe(bar)}
+ensureUi();try{applyLayout()}catch(e){console.error(e)}try{checkLevels();renderSpellsTab()}catch(e){}try{arrangePlay()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();renderRacePanel();wzButton();tcButton();nbRefresh()}catch(e){console.error(e)}renderTurn();
 })();
 
 </script>
