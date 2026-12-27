@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.31.0">
+<meta name="version" content="1.31.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -740,7 +740,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.31.0";
+const APP_VERSION="1.31.1";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -1621,7 +1621,11 @@ const dmgBonus=a=>mod(a.abil)+num(a.bonus)+num(a.dmgAdj)+atkItems(a).reduce((t,i
 function uid(){return "i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 const attOK=it=>!it.req||!!it.att;
 const itemOn=it=>!!it.eq&&attOK(it);
-function dmgList(s){s=String(s||"").toLowerCase();if(/\ball\b/.test(s))return ALLDMG.slice();return ALLDMG.filter(x=>s.includes(x))}
+function dmgList(s){s=String(s||"").toLowerCase().replace(/\bphysi(cal|ques?)\b/g,"bludgeoning, piercing, slashing");if(/\ball\b/.test(s))return ALLDMG.slice();return ALLDMG.filter(x=>s.includes(x))}
+/* what a damage reduction works against: the field of the item, else physical damage for a shield, else everything (null) */
+const DRPHYS=["bludgeoning","piercing","slashing"];
+const isShield=it=>!!(it.arm&&it.arm.k==="S")||/\b(shield|bouclier|buckler)\b/i.test(it.name||"");
+const drTypes=it=>String((it.fx||{}).drt||"").trim()?dmgList(it.fx.drt):isShield(it)?DRPHYS:null;
 function itemFx(){
   const o={ac:0,save:0,setAb:{},res:{},imm:{},vul:{},glob:[],bits:[],dr:[]};
   for(const it of S.items){
@@ -1631,8 +1635,8 @@ function itemFx(){
     if(f.sab&&num(f.sv)&&num(f.sv)>((o.setAb[f.sab]||{}).v||0))o.setAb[f.sab]={v:num(f.sv),n};
     for(const k of ["res","imm","vul"])dmgList(f[k]).forEach(t=>{if(!o[k][t])o[k][t]=n});
     if(f.scope==="all"&&(num(f.atk)||num(f.dmg)||f.xd))o.glob.push(it);
-    if(num(f.dr)>0||num(f.drf)>0){o.dr.push({id:it.id,n,flat:Math.max(0,num(f.dr)),div:Math.max(0,num(f.drf)),types:String(f.drt||"").trim()?dmgList(f.drt):null});
-      o.bits.push("Damage taken "+(num(f.drf)>0?"−1/"+num(f.drf)+" (min 1)":"−"+num(f.dr))+(String(f.drt||"").trim()?" vs "+dmgList(f.drt).join(", "):"")+" ("+n+")")}
+    if(num(f.dr)>0||num(f.drf)>0){o.dr.push({id:it.id,n,flat:Math.max(0,num(f.dr)),div:Math.max(0,num(f.drf)),types:drTypes(it),auto:!String(f.drt||"").trim()});
+      o.bits.push("Damage taken "+(num(f.drf)>0?"−1/"+num(f.drf)+" (min 1)":"−"+num(f.dr))+(drTypes(it)?" vs "+drTypes(it).join(", "):"")+" ("+n+")")}
   }
   return o;
 }
@@ -2197,7 +2201,7 @@ function healRoll(name,base,L,slot){
 let lastHeal=null;
 
 let drManual={};
-const drDefault=(r,ty)=>r.types?!!ty&&r.types.includes(ty):true;
+const drDefault=(r,ty)=>r.types?(ty?r.types.includes(ty):!!r.auto):true;
 const drUse=(r,ty)=>drManual[r.id]!==undefined?drManual[r.id]:drDefault(r,ty);
 function rollExtras(a,times){let t=0;const det=[];for(const x of itemExtra(a)){const r=rollExpr(x.d,times);t+=r.total;det.push("+ "+r.det+(x.t?" "+x.t:"")+" ("+x.n+")")}return {total:t,det:det.join(" ")}}
 const MAGIC={
@@ -2547,7 +2551,7 @@ function renderLists(){
           <label class="f">Vulnerabilities<input data-b="items.${i}.fx.vul"></label>
           <label class="f">Reduce damage taken by<input type="number" min="0" data-b="items.${i}.fx.dr" title="Flat reduction, e.g. 3"></label>
           <label class="f">or by 1/X of the damage<input type="number" min="0" data-b="items.${i}.fx.drf" placeholder="X, e.g. 8" title="Rounded down, minimum 1"></label>
-          <label class="f">Reduction only against<input data-b="items.${i}.fx.drt" placeholder="all damage, or e.g. bludgeoning, piercing, slashing"></label>
+          <label class="f">Reduction only against<input data-b="items.${i}.fx.drt" placeholder="${isShield(S.items[i])?"empty: physical damage":"empty: all damage"}, or all, physical, fire…"></label>
         </div>
         <div class="muted" style="font-size:.8rem;margin-top:4px">A weapon: put it in the Attacks list and choose this item in that attack's "magic item" menu. Armor, rings and cloaks apply as soon as they're in On me (and attuned if required).</div>
       </details>
