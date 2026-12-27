@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.33.0">
+<meta name="version" content="1.33.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -717,7 +717,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.33.0";
+const APP_VERSION="1.33.1";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -6583,7 +6583,7 @@ ACT.defEd=()=>{const s=$("defChips").classList.toggle("shut");$("defEd").textCon
 /* uses of your species are ticked in Species abilities, next to their rules */
 resSkip=r=>/^sp:/.test(r.key)&&!!raceData()&&raceKeys().has(r.key)}
 function raceKeys(){const d=raceData(),o=new Set();if(d){d.tr.forEach(x=>o.add("sp:"+x[1]));d.cast.forEach(x=>o.add("sp:c_"+spSlug(x[0])))}return o}
-try{renderLists()}catch(e){console.error(e)}
+try{renderLists();refresh()}catch(e){console.error(e)}
 ensureUi();try{applyLayout()}catch(e){console.error(e)}try{checkLevels();renderSpellsTab()}catch(e){}try{arrangePlay()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();renderRacePanel();wzButton();tcButton();nbRefresh()}catch(e){console.error(e)}renderTurn();
 })();
 
