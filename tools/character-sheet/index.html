@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.32.0">
+<meta name="version" content="1.33.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -442,13 +442,12 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
       <div class="col">
         <div class="panel">
-          <header><h2>Skills</h2><span class="row" style="gap:8px"><span class="muted">click a circle: ○ none → ● proficient → ◆ expertise</span><button class="btn-ghost" data-act="guidancePick" title="Add Guidance: +1d4 to checks with one skill">+ Guidance</button></span></header>
+          <header><h2>Skills</h2><span class="row" style="gap:8px"><button class="btn-ghost" data-act="guidancePick" title="Add Guidance: +1d4 to checks with one skill">+ Guidance</button></span><details class="hint"><summary aria-label="Help">i</summary><p>Click a bonus to roll. Click a circle to change it: ○ none, ● proficient, ◆ expertise.</p></details></header>
           <div id="skills"></div>
           <div class="muted row" style="gap:6px">Passive Perception: <b id="passive"></b><button class="info" data-act="info" data-v="passive|" aria-label="About Passive Perception">i</button></div>
         </div>
         <div class="panel">
-          <header><h2>Tools and other checks</h2><button data-act="toolAdd">Add</button></header>
-          <div class="muted" style="font-size:.8rem;margin-top:-6px">Pick a tool from the list (its ability is set for you) or choose "Other" to type your own. Same circles: ○ none, ● proficient, ◆ expertise.</div>
+          <header><h2>Tools and other checks</h2><button data-act="toolAdd">Add</button><details class="hint"><summary aria-label="Help">i</summary><p>Pick a tool from the list (its ability is set for you) or choose "Other" to type your own. Same circles: ○ none, ● proficient, ◆ expertise.</p></details></header>
           <div id="tools" class="col" style="gap:6px"></div>
         </div>
         <div class="panel">
@@ -589,36 +588,25 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
           <div id="classChoices" class="col" style="gap:10px"></div>
         </div>
         <div class="panel"><header><h2>Class and subclass features</h2><span class="muted">filled in from your classes, subclasses and levels</span></header><div id="autoFeat" class="col" style="gap:10px"></div></div>
-        <div class="panel"><header><h2>Feats and other features</h2></header><textarea id="features" data-b="features" rows="9" aria-label="Class features and feats"></textarea></div>
-        <div class="panel"><header><h2>Species traits</h2></header><textarea id="traits" data-b="traits" rows="5" aria-label="Species traits"></textarea></div>
+        <div class="panel"><header><h2>Your own notes on features</h2></header>
+          <label class="f">Feats and other features<textarea id="features" data-b="features" rows="2"></textarea></label>
+          <label class="f">Species traits<textarea id="traits" data-b="traits" rows="2"></textarea></label></div>
         <div class="panel"><header><h2>Proficiencies and languages</h2></header>
           <label class="f">Armor and weapons<input id="profArms" data-b="profArms"></label>
           <label class="f">Tools<input id="profTools" data-b="profTools"></label>
           <label class="f">Languages<input id="langs" data-b="langs"></label>
         </div>
         <div class="panel">
-          <header><h2>Permanent resistances and immunities</h2></header>
-          <div class="muted" style="font-size:.8rem">Tap a damage type for your species or class. Types from equipped items, feats and active effects light up on their own (spells you receive go in Active effects, on the Play tab).</div>
+          <header><h2>Permanent resistances and immunities</h2><button class="btn-ghost" id="defEd" data-act="defEd">Edit</button><details class="hint"><summary aria-label="Help">i</summary><p>Tap a damage type for your species or class. Types from equipped items, feats and active effects light up on their own (spells you receive go in Active effects, on the Play tab).</p></details></header>
           <div id="defChips" class="col" style="gap:8px"></div>
         </div>
       </div>
       <div class="col">
         <div class="panel">
-          <header><h2>Inventory</h2><button class="btn-accent" data-act="catOpen" data-v="">Add from the list</button></header>
+          <header><h2>Inventory</h2><span class="row" style="gap:10px"><span class="muted" title="An item that requires attunement only works once you're attuned to it. Attuning takes a Short Rest. Tick Attuned under the item's Edit button.">Attuned <span id="attCount"></span></span><button class="btn-accent" data-act="catOpen" data-v="">Add from the list</button></span></header>
           <div id="items" class="col" style="gap:8px"></div>
-        </div>
-        <div class="panel"><header><h2>Coins</h2></header>
-          <div class="row">
-            <label class="f">CP<input id="c-cp" type="number" min="0" data-b="coins.cp"></label>
-            <label class="f">SP<input id="c-sp" type="number" min="0" data-b="coins.sp"></label>
-            <label class="f">EP<input id="c-ep" type="number" min="0" data-b="coins.ep"></label>
-            <label class="f">GP<input id="c-gp" type="number" min="0" data-b="coins.gp"></label>
-            <label class="f">PP<input id="c-pp" type="number" min="0" data-b="coins.pp"></label>
-          </div>
-        </div>
-        <div class="panel"><header><h2>Attuned magic items</h2><span class="muted" id="attCount"></span></header>
           <div id="attList" class="col" style="gap:4px"></div>
-          <div class="muted" style="font-size:.8rem">Tick "Attuned" on an item in the inventory. An item that requires attunement only works once you're attuned to it. Attuning takes a Short Rest.</div>
+          <div class="muted" style="font-size:.8rem">Your coins are on the Play tab.</div>
         </div>
       </div>
     </div>
@@ -654,27 +642,16 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
       <div id="roster"></div>
     </div>
     <div class="panel">
-      <header><h2>Export</h2></header>
-      <p class="muted" style="margin:0">A readable copy of the whole sheet, to print, send to your DM, or paste into another tool or a note-taking app. The PDF, the .md and the backup file all load back into this sheet exactly as they were: use Import a PDF character sheet or load a backup file, below.</p>
-      <div class="row">
-        <button data-act="expPdf" class="btn-accent">PDF</button>
-        <button data-act="expMd">Text file (.md)</button>
-        <button data-act="expCopy">Copy as text</button>
-        <button data-act="expJson">Backup file (.json)</button>
-      </div>
-    </div>
-    <div class="panel">
-      <header><h2>Backup and sharing</h2><span class="row"><span class="muted" id="saveState"></span><span class="tag">Sheet version <b class="appVer"></b></span></span></header>
-      <p class="muted" style="margin:0">The sheet saves itself in this browser, so each player who opens it gets their own character. To move a character to another device or send it to a friend, copy the backup text below and paste it into a file or a message; they load it here.</p>
-      <div class="row">
-        <button data-act="export" class="btn-accent">Generate and copy backup</button>
-        <button data-act="download" id="dlBtn" hidden>Download backup file</button>
-        <button data-act="import">Load the text pasted below</button>
-        <label class="btnlike">Import a PDF character sheet <input type="file" id="pdfFile" accept=".pdf,application/pdf,.json,.md,.txt" style="display:none"></label>
-        <label class="btn-ghost" style="cursor:pointer">or load a backup file <input type="file" id="file" accept=".json,.md,.txt,.pdf,application/json,application/pdf" style="display:none"></label>
-        <button data-act="blank" class="btn-bad" id="blankBtn" style="margin-left:auto">Erase and start over</button>
-      </div>
-      <textarea id="io" rows="5" spellcheck="false" aria-label="Backup text" placeholder="Paste a backup here to load it"></textarea>
+      <header><h2>Export and backup</h2><span class="row"><span class="muted" id="saveState"></span><span class="tag">Sheet version <b class="appVer"></b></span></span></header>
+      <div class="exG"><b>Save a copy</b><span class="muted" style="font-size:.85rem">To print, to send to your DM, or to move to another device. Every file loads back into this sheet exactly as it was.</span>
+        <div class="row"><button data-act="expPdf" class="btn-accent">PDF</button><button data-act="expJson">Backup file</button><button data-act="expMd">Text file (.md)</button><button data-act="expCopy">Copy as text</button></div></div>
+      <div class="exG"><b>Load a character</b><span class="muted" style="font-size:.85rem">A PDF character sheet, or a file saved here (PDF, backup or .md).</span>
+        <div class="row"><label class="btnlike" for="file">Choose a file</label></div>
+        <input type="file" id="pdfFile" accept=".pdf,application/pdf,.json,.md,.txt" style="display:none"><input type="file" id="file" accept=".json,.md,.txt,.pdf,application/json,application/pdf" style="display:none"></div>
+      <details><summary class="muted" style="cursor:pointer">Backup as text, to copy and paste</summary><div class="col" style="gap:8px;margin-top:8px">
+        <div class="row"><button data-act="export">Generate and copy</button><button data-act="download" id="dlBtn" hidden>Download backup file</button><button data-act="import">Load the text below</button></div>
+        <textarea id="io" rows="5" spellcheck="false" aria-label="Backup text" placeholder="Paste a backup here to load it"></textarea></div></details>
+      <div class="row"><button data-act="blank" class="btn-bad" id="blankBtn">Erase and start over</button></div>
     </div>
   </section>
 </div>
@@ -740,7 +717,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.32.0";
+const APP_VERSION="1.33.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -1600,7 +1577,7 @@ function example(){
 
 let S, mode="norm", log=[], undo=null;
 /* filled in by the class rules module at the end of the script */
-let alwaysFrom=()=>"Subclass",ccExtra=()=>"",statExtra=()=>"",d20Floor=()=>"",deathCrit=()=>20,deathAdv=fn=>fn(),kxRageRes=()=>"bludgeoning, piercing, slashing",kxOnRage=()=>{},kxOnShape=()=>{},kxLoh=null,kxCS=null,kxCand=()=>false,castTimed=()=>{},metaKnown=()=>true;
+let alwaysFrom=()=>"Subclass",ccExtra=()=>"",statExtra=()=>"",d20Floor=()=>"",deathCrit=()=>20,deathAdv=fn=>fn(),kxRageRes=()=>"bludgeoning, piercing, slashing",kxOnRage=()=>{},kxOnShape=()=>{},kxLoh=null,kxCS=null,kxCand=()=>false,castTimed=()=>{},resSkip=()=>false,metaKnown=()=>true;
 const KEY="dnd-2024-sheet-v2";
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -2413,7 +2390,7 @@ function build(){
   if(location.protocol==="file:")$("dlBtn").hidden=false;
 }
 const del=(list,i)=>`<button class="btn-ghost" data-act="del" data-v="${list}.${i}" aria-label="Remove" title="Remove">✕</button>`;
-const openIt=new Set(),openEff=new Set();
+const openIt=new Set(),openEff=new Set(),openItm=new Set(),openAtk=new WeakSet();
 function effSummary(e){const f=e.fx||{},b=[];
   if(num(f.ac))b.push("AC "+fmt(num(f.ac)));if(num(f.atk))b.push("Attacks "+fmt(num(f.atk)));if(String(f.atkDie||"").trim())b.push("Attacks "+(/^-/.test(f.atkDie)?"":"+")+f.atkDie);
   if(num(f.dmg))b.push("Damage "+fmt(num(f.dmg)));if(String(f.xd||"").trim())b.push("Damage "+(/^-/.test(f.xd)?"":"+")+f.xd+(f.xt?" "+f.xt:""));
@@ -2476,7 +2453,7 @@ function renderLists(){
       ${S.classes.length>1?del("classes",i):`<span></span>`}
     </div>`).join("");
   $("attacks").innerHTML=S.attacks.map((a,i)=>`
-    <div class="item atk">
+    <div class="item atk${openAtk.has(a)?"":" shut"}">
       <input id="at-n-${i}" data-b="attacks.${i}.name" placeholder="Weapon or attack name" aria-label="Attack name">
       <select id="at-a-${i}" data-b="attacks.${i}.abil" aria-label="Ability"><option value="">—</option>${ABILS.map(([k])=>`<option value="${k}">${ABBR[k]}</option>`).join("")}</select>
       <input id="at-b-${i}" type="number" data-b="attacks.${i}.bonus" aria-label="Magic or other bonus" title="Magic or other bonus (attack and damage)">
@@ -2487,11 +2464,13 @@ function renderLists(){
         <button class="roll" data-act="atk" data-v="${i}" id="atk-${i}"></button>
         <button data-act="dmgRoll" data-v="${i}" id="dmg-${i}"></button>
         <button data-act="critRoll" data-v="${i}">Critical</button>
+        <span class="atkT">${esc([a.type,a.mastery&&MAST[a.mastery]?MAST[a.mastery][0]:""].filter(Boolean).join(" · "))}</span>
         <label class="chk"><input id="at-p-${i}" type="checkbox" data-b="attacks.${i}.prof">Proficient</label>
         <select id="at-i-${i}" data-b="attacks.${i}.item" aria-label="Magic item used" title="Magic weapon used for this attack" style="flex:1 1 150px;width:auto"><option value="">No magic item</option>${S.items.filter(it=>String(it.name||"").trim()).map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join("")}</select>
         <select id="at-m-${i}" data-b="attacks.${i}.mastery" aria-label="Weapon mastery" style="flex:1 1 150px;width:auto">${Object.entries(MAST).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select>
       </div>
       <div class="mas" id="mas-${i}"></div>
+      <button class="btn-ghost atkEd" data-act="atkEd" data-v="${i}" aria-expanded="${openAtk.has(a)}">${openAtk.has(a)?"Done":"Edit"}</button>
     </div>`).join("")||`<div class="muted">No attacks yet.</div>`;
   $("resources").innerHTML=S.resources.map((r,i)=>`
     <div class="item res">
@@ -2500,7 +2479,7 @@ function renderLists(){
       <input id="rs-m-${i}" type="number" min="0" max="20" data-b="resources.${i}.max" aria-label="Maximum" title="Maximum">
       <select id="rs-r-${i}" data-b="resources.${i}.reset" aria-label="Recovers on"><option value="short">Short rest</option><option value="long">Long rest</option></select>
       ${del("resources",i)}
-    </div>`).join("")+classMech().res.map(r=>{const u=Math.min(r.max,num(S.featUse[r.key]));return `<div class="item res">
+    </div>`).join("")+classMech().res.filter(r=>!resSkip(r)).map(r=>{const u=Math.min(r.max,num(S.featUse[r.key]));return `<div class="item res">
       <span><b>${esc(r.name)}</b></span>
       ${r.pool||r.max>20?`<span class="row" style="gap:6px"><input type="number" min="0" max="${r.max}" data-pool="${esc(r.key)}" value="${r.max-u}" style="width:80px" aria-label="${esc(r.name)} remaining"><span class="muted">left</span></span>`:`<span class="pips">${Array.from({length:r.max},(_,j)=>`<button class="sq ${j<u?"used":""}" data-act="featPip" data-v="${esc(r.key)}|${j}" aria-label="Use ${j+1}"></button>`).join("")}</span>`}
       <span class="muted">${r.max}</span><span class="muted">${r.reset==="short"?"Short rest":r.reset==="short1"?"1 back on Short rest":"Long rest"}</span><span class="tag" title="Set by your class level">${esc(r.cls)}</span>
@@ -2516,13 +2495,14 @@ function renderLists(){
   const attChk=i=>`<label class="chk"><input id="it-a-${i}" type="checkbox" data-b="items.${i}.att">Attuned</label><label class="chk"><input id="it-r-${i}" type="checkbox" data-b="items.${i}.req">Requires attunement</label>`;
   const itemHelp=(it,i)=>{const c=catFind(it.name);if(!c)return "";return (((!num(it.wt)&&c.wt)&&(!num(it.val)&&c.val))||(c.arm&&!it.arm)?`<button class="btn-ghost acUse" data-act="itFill" data-v="${i}" title="Fill the empty boxes from the equipment list">Fill from the list</button>`:"")+(c.pack?`<button class="btn-ghost acUse" data-act="itUnpack" data-v="${i}" title="Replace this pack with the items inside it">Unpack</button>`:"")};
   const itemCard=(it,i)=>`
-    <div class="item invc${it.req&&it.att?" attd":""}" id="it-${i}">
+    <div class="item invc${it.req&&it.att?" attd":""}${openItm.has(it.id)?"":" shut"}" id="it-${i}">
       <div class="inv">
       <input id="it-q-${i}" type="number" min="0" data-b="items.${i}.qty" aria-label="Quantity">
       <input id="it-n-${i}" data-b="items.${i}.name" placeholder="Item" aria-label="Item">
       <input class="n" id="it-o-${i}" data-b="items.${i}.notes" placeholder="Notes" aria-label="Item notes">
-      ${del("items",i)}
+      ${openItm.has(it.id)?del("items",i):""}<button class="btn-ghost itEd" data-act="itEd" data-v="${esc(it.id)}" aria-expanded="${openItm.has(it.id)}"${openItm.has(it.id)?' style="grid-column:1/-1;order:3;justify-self:end"':""}>${openItm.has(it.id)?"Done":"Edit"}</button>
       </div>
+      <div class="invS"><span class="iw">${esc([it.arm&&num(it.arm.ac)?(it.arm.k==="S"?"AC +":"AC ")+num(it.arm.ac):"",num(it.wt)?r1(num(it.wt)*Math.max(1,num(it.qty)))+" lb":"",num(it.val)?r2(num(it.val)*Math.max(1,num(it.qty)))+" gp":"",it.att?"attuned":it.req?"requires attunement":"",itemSummary(it),String(it.notes||"").trim()].filter(Boolean).join(" · "))}</span><span class="tag" id="it-st-${i}"></span></div>
       <div class="row">
         <select id="it-l-${i}" data-b="items.${i}.loc" aria-label="Where it is kept" style="width:auto;flex:0 1 150px">${INVLOC.map(([k])=>`<option value="${k}">${{worn:"On me",pack:"Backpack",pouch:"Belt pouch",comp:"Component pouch"}[k]}</option>`).join("")}</select>
         <label class="chk">lb<input id="it-w-${i}" type="number" min="0" step="0.1" data-b="items.${i}.wt" style="width:64px" aria-label="Weight of one, in pounds" title="Weight of one, in pounds"></label>
@@ -2530,7 +2510,6 @@ function renderLists(){
         ${it.arm?`<label class="chk">${it.arm.k==="S"?"AC +":"AC"}<input id="it-ac-${i}" type="number" min="0" data-b="items.${i}.arm.ac" style="width:60px" aria-label="${it.arm.k==="S"?"Shield bonus to AC":"Base Armor Class of this armor"}"></label>`:""}
         ${attShow(it)?attChk(i):""}
         ${itemHelp(it,i)}
-        <span class="tag" id="it-st-${i}"></span>
       </div>
       <details data-it="${esc(it.id)}"${openIt.has(it.id)?" open":""}><summary>${it.arm?"Armor and magic effects":"Magic effects, armor"}</summary>
         <div class="mfx">
@@ -2558,8 +2537,8 @@ function renderLists(){
     </div>`;
   $("items").innerHTML=INVLOC.map(([k,n,d])=>{const L=S.items.map((it,i)=>[it,i]).filter(([it])=>it.loc===k);
     return `<div class="invsec" data-loc="${k}"><div class="invh"><span><b>${n}</b> <span class="muted" id="invt-${k}"></span></span><span class="row" style="gap:6px">${k==="worn"?`<button data-act="dollOpen">⚔ Equipment view</button>`:""}<button class="btn-ghost" data-act="addItem" data-v="${k}">+ Add here</button></span></div>
-      <div class="muted" style="font-size:.8rem">${d}</div>${k==="comp"?(()=>{const C=myComponents();return C.length?`<div style="font-size:.82rem"><b>Costly components your spells need</b><ul class="comps">${C.map(([n,c,used])=>`<li><b>${esc(n)}</b>: ${esc(c)}${used?' <span class="tag warn">consumed</span>':""}</li>`).join("")}</ul></div>`:""})():""}
-      <div class="col" style="gap:8px">${L.map(([it,i])=>itemCard(it,i)).join("")||`<div class="muted" style="font-size:.85rem;padding:4px 0">Nothing here yet.</div>`}</div></div>`}).join("")+`<div class="invtot" id="invTot"></div>`;
+      ${L.length?"":`<div class="muted" style="font-size:.8rem">${d}</div>`}${k==="comp"?(()=>{const C=myComponents();return C.length?`<div style="font-size:.82rem"><b>Costly components your spells need</b><ul class="comps">${C.map(([n,c,used])=>`<li><b>${esc(n)}</b>: ${esc(c)}${used?' <span class="tag warn">consumed</span>':""}</li>`).join("")}</ul></div>`:""})():""}
+      <div class="col" style="gap:8px">${L.map(([it,i])=>itemCard(it,i)).join("")}</div></div>`}).join("")+`<div class="invtot" id="invTot"></div>`;
   renderSpellsTab();
   renderFeats();
   renderEffects();
@@ -2950,7 +2929,7 @@ function refresh(){
    $("defLine").textContent=[r.length?"Resistance: "+r.join(", "):"",m.length?"Immunity: "+m.join(", "):"",v.length?"Vulnerability: "+v.join(", "):""].filter(Boolean).join(" · ");
    const sel=$("dmgType");if(!sel.options.length)sel.innerHTML=`<option value="">Damage type…</option>`+ALLDMG.map(t=>`<option value="${t}">${t}</option>`).join("")}
   {const att=S.items.filter(it=>it.req&&it.att);$("attCount").textContent=att.length+" / "+attMax();$("attCount").className=att.length>attMax()?"tag warn":"muted";
-   $("attList").innerHTML=att.map(it=>`<div class="row" style="justify-content:space-between"><span><b>${esc(it.name||"Unnamed item")}</b>${it.eq?"":` <span class="muted">(not on you)</span>`}</span><button class="btn-ghost acUse" data-act="attEnd" data-v="${esc(it.id)}" aria-label="End attunement to ${esc(it.name||"this item")}">End</button></div>`).join("")||`<div class="muted">None.</div>`;
+   $("attList").innerHTML=att.map(it=>`<div class="row" style="justify-content:space-between"><span><b>${esc(it.name||"Unnamed item")}</b>${it.eq?"":` <span class="muted">(not on you)</span>`}</span><button class="btn-ghost acUse" data-act="attEnd" data-v="${esc(it.id)}" aria-label="End attunement to ${esc(it.name||"this item")}">End</button></div>`).join("");
    if(att.length>attMax())$("attList").innerHTML+=`<div class="tag warn">You can be attuned to ${attMax()} items at most.</div>`;
    S.items.forEach((it,i)=>{const e=$("it-st-"+i),box=$("it-"+i);if(!e)return;const f=it.fx||{};
      const magic=num(f.dr)||num(f.drf)||num(f.ac)||num(f.save)||num(f.atk)||num(f.dmg)||f.xd||f.res||f.imm||f.vul||(f.sab&&num(f.sv));
@@ -3115,11 +3094,11 @@ const ACT={
   expPdf:()=>{let u;try{u=exportPdf()}catch(e){toast("PDF export failed",String(e&&e.message||e),"");return}offerFile(fileBase()+"_"+today()+".pdf",u,"application/pdf")},
   expMd:()=>offerFile(fileBase()+"_"+today()+".md",exportMd()+"\n\n<!-- "+BK_TAG+":"+backupB64()+" -->\n","text/markdown"),
   expJson:()=>{S.appVersion=APP_VERSION;offerFile(fileBase()+"_"+today()+".json",JSON.stringify(S,null,1),"application/json")},
-  expCopy:()=>{const t=exportMd();try{navigator.clipboard.writeText(t).then(()=>toast("Sheet copied","Paste it into a message, a note or another tool",""),()=>{$("io").value=t;toast("Copy blocked","The text is in the box below: select it and copy it","")})}catch(e){$("io").value=t;toast("Copy blocked","The text is in the box below: select it and copy it","")}},
+  expCopy:()=>{const t=exportMd();try{navigator.clipboard.writeText(t).then(()=>toast("Sheet copied","Paste it into a message, a note or another tool",""),()=>{$("io").value=t;$("io").closest("details").open=true;toast("Copy blocked","The text is in the box below: select it and copy it","")})}catch(e){$("io").value=t;$("io").closest("details").open=true;toast("Copy blocked","The text is in the box below: select it and copy it","")}},
   theme:v=>{S.theme=v==="auto"?"":v;renderAppearance()},
   portraitPick:()=>$("portraitFile").click(),
   portraitDel:()=>{snapshot();delete S.portrait;delete S.portraitW;delete S.portraitH;toast("Portrait removed","","",null,true)},
-  addItem:v=>{const it=NEW.items();it.loc=v;it.eq=v==="worn";S.items.push(it);if(v==="worn")openIt.add(it.id);renderLists();setTimeout(()=>{const e=document.getElementById("it-n-"+(S.items.length-1));if(e)e.focus()},0)},
+  addItem:v=>{const it=NEW.items();it.loc=v;it.eq=v==="worn";if(!it.id)it.id=uid();S.items.push(it);openItm.add(it.id);if(v==="worn")openIt.add(it.id);renderLists();setTimeout(()=>{const e=document.getElementById("it-n-"+(S.items.length-1));if(e)e.focus()},0)},
   restAsk:v=>{const L=[],long=v==="long";
     const ends=S.effects.filter(e=>!e.perm&&(e.du==="short"||(long&&(e.du==="long"||["round","min","hour"].includes(e.du))))).map(e=>e.name||"Effect");
     if(long){L.push("Hit Points back to maximum ("+hpMax()+"), Temporary HP cleared");L.push("All Hit Dice recovered");L.push("All spell slots"+(num(S.pact.max)?" and pact slots":"")+" recovered");L.push("All class, feat and other resources recovered");if(S.exhaustion)L.push("Exhaustion "+S.exhaustion+" → "+(S.exhaustion-1));}
@@ -3173,7 +3152,7 @@ const ACT={
     else if(S.deathS>=3)toast("Three successes","The character is stable",r.total,"crit")},
   exh:v=>{S.exhaustion=Math.min(6,Math.max(0,S.exhaustion+Number(v)))},
   cond:k=>{S.conditions[k]=!S.conditions[k]},
-  add:l=>{const it=NEW[l]();S[l].push(it);if(l==="items")openIt.add(it.id);renderLists()},
+  add:l=>{const it=NEW[l]();S[l].push(it);if(l==="items"){if(!it.id)it.id=uid();openIt.add(it.id);openItm.add(it.id)}if(l==="attacks")openAtk.add(it);renderLists()},
   del:v=>{const [l,i]=v.split(".");S[l].splice(Number(i),1);if(l==="spells")openSp=new Set();renderLists()},
   resPip:v=>{const [i,j]=v.split(".").map(Number),r=S.resources[i];r.used=j<r.used?j:j+1;renderLists()},
   slotPip:v=>{const [n,j]=v.split(".").map(Number),s=S.slots[n];s.used=j<s.used?j:j+1;renderSlots()},
@@ -3224,7 +3203,7 @@ const ACT={
     if(!S.example&&btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="Click again to erase everything";setTimeout(()=>{btn.dataset.sure="";btn.textContent="Erase and start over"},4000);return}
     snapshot();S=blank();renderLists();toast("Blank sheet","The previous sheet can still be recovered","",null,true);
     $("blankBtn").dataset.sure="";$("blankBtn").textContent="Erase and start over"},
-  export:()=>{S.appVersion=APP_VERSION;const t=JSON.stringify(S);$("io").value=t;
+  export:()=>{S.appVersion=APP_VERSION;const t=JSON.stringify(S);$("io").value=t;$("io").closest("details").open=true;
     try{navigator.clipboard.writeText(t).then(()=>toast("Backup copied","Paste it into a file or a message to keep it",""),()=>toast("Backup generated","Select the text and copy it",""))}
     catch(e){toast("Backup generated","Select the text and copy it","")}},
   download:()=>{try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download=(S.name||"character").replace(/[^\w-]+/g,"_")+".json";a.click()}catch(e){toast("Download unavailable","Use the backup text instead","")}},
@@ -5050,7 +5029,7 @@ function renderCoins(){
     p.innerHTML=`<header><h2>Coins</h2><span class="muted" id="coinTotal"></span></header>
       <div class="coinGrid">${COINS.map(([k,a,n])=>`<div class="coinCol"><span class="coinName" title="${n}">${a}</span><b class="coinAmt" id="coinAmt-${k}"></b>
         <input id="coinAdj-${k}" data-coin="${k}" inputmode="numeric" autocomplete="off" placeholder="+/−" aria-label="Add or spend ${n} pieces, for example +10 or -5"></div>`).join("")}</div>
-      <div class="muted" style="font-size:.8rem">Type +10 or −5 under a coin, then press Enter.</div>`;
+      <div class="muted" style="font-size:.8rem">Type +10, −5 or =50 under a coin, then press Enter.</div>`;
     host.insertAdjacentElement("beforebegin",p)}
   const c=S.coins||{};COINS.forEach(([k])=>{const b=$("coinAmt-"+k);if(b)b.textContent=fmtGp(num(c[k]))});
   const t=$("coinTotal");if(t)t.textContent="Total "+fmtGp(coinTotal())+" gp";
@@ -5058,9 +5037,9 @@ function renderCoins(){
 }
 function coinApply(el){
   const k=el.dataset.coin,raw=String(el.value||"").trim().replace(/[−–—]/g,"-").replace(/\s+/g,"").replace(new RegExp(k+"$","i"),"");if(!raw)return;
-  const m=raw.match(/^([+-]?)(\d+)$/);
+  const m=raw.match(/^([+=-]?)(\d+)$/);
   if(!m){el.classList.add("bad");toast("Coins","Type a number like +10 or -5","");return}
-  const n=Number(m[2])*(m[1]==="-"?-1:1),[,A]=COINS.find(q=>q[0]===k);
+  const n=m[1]==="="?Number(m[2])-num((S.coins||{})[k]):Number(m[2])*(m[1]==="-"?-1:1),[,A]=COINS.find(q=>q[0]===k);if(!n){el.value="";return}
   S.coins=S.coins||{};const before=num(S.coins[k]),after=before+n;
   if(after<0){el.classList.add("bad");toast("Not enough "+A,"You have "+before+" "+A+", you tried to spend "+(-n)+".","");return}
   S.coins[k]=after;S.example=false;el.value="";el.classList.remove("bad");
@@ -5215,14 +5194,14 @@ function renderRacePanel(){try{raceSpeedFix()}catch(e){}
   let p=$("racePanel");if(!p){p=document.createElement("div");p.className="panel";p.id="racePanel";host.insertAdjacentElement("afterend",p)}
   const d=raceData();p.hidden=!d;if(!d)return;
   const L=lvl(),rows=[];
-  const left=key=>{const r=classMech().res.find(x=>x.key===key);return r?resLeft(r)+" of "+num(r.max)+" left":""};
+  const left=key=>{const r=classMech().res.find(x=>x.key===key);if(!r)return "";const u=Math.min(r.max,num(S.featUse[r.key]));return `<span class="pips">${Array.from({length:Math.min(20,r.max)},(_,j)=>`<button class="sq ${j<u?"used":""}" data-act="featPip" data-v="${esc(r.key)}|${j}" aria-label="${esc(r.name)}: use ${j+1}"></button>`).join("")}</span>`};
   d.tr.forEach(([k,id,t,desc,u,rs,mn])=>{const lock=L<(mn||1),n=rUses(u);
-    rows.push(`<div class="rpRow${lock?" lock":""}"><div><b>${esc(t)}</b> <span class="tag">${{b:"Bonus Action",r:"Reaction",a:"Action",f:"no action"}[k]}</span><div class="muted">${esc(desc)}</div></div><span class="rpUse">${lock?"from level "+mn:n>0?left("sp:"+id)+" · "+(rs==="short"?"Short Rest":"Long Rest"):"no limit"}</span></div>`)});
+    rows.push(`<div class="rpRow${lock?" lock":""}"><div><b>${esc(t)}</b> <span class="tag">${{b:"Bonus Action",r:"Reaction",a:"Action",f:"no action"}[k]}</span><div class="muted">${esc(desc)}</div></div><span class="rpUse">${lock?"from level "+mn:n>0?left("sp:"+id)+"<span class=\"muted\">"+(rs==="short"?"Short Rest":"Long Rest")+"</span>":"no limit"}</span></div>`)});
   d.cast.forEach(([sp,mn,u,rs,tn])=>{const lock=L<(mn||1);
-    rows.push(`<div class="rpRow${lock?" lock":""}"><div><b>${esc(sp)}</b> <span class="tag">spell, no slot</span><div class="muted">${esc(tn)}</div></div><span class="rpUse">${lock?"from level "+mn:left("sp:c_"+spSlug(sp))+" · "+(rs==="short"?"Short Rest":"Long Rest")}</span></div>`)});
+    rows.push(`<div class="rpRow${lock?" lock":""}"><div><b>${esc(sp)}</b> <span class="tag">spell, no slot</span><div class="muted">${esc(tn)}</div></div><span class="rpUse">${lock?"from level "+mn:left("sp:c_"+spSlug(sp))+"<span class=\"muted\">"+(rs==="short"?"Short Rest":"Long Rest")+"</span>"}</span></div>`)});
   p.innerHTML=`<header><h2>Species abilities</h2><span class="muted" style="font-size:.8rem">${esc(d.name+(d.sub?" ("+d.sub+")":"")+" · "+RACE_ED[d.ed])}</span></header>
     ${raceSubs().length&&!d.sub?`<div class="tnote" style="font-size:.85rem">Choose your lineage next to Species on the Play tab to get its abilities.</div>`:""}
-    ${rows.join("")||`<div class="muted">No limited-use abilities: see Species traits for the rest.</div>`}
+    ${rows.join("")||`<div class="muted">No limited-use abilities.</div>`}
     ${d.p.length?`<div class="muted" style="font-size:.85rem">${d.p.map(esc).join(" · ")}</div>`:""}
     ${raceApplied().length?`<div class="rpAuto"><b>Applied to the sheet:</b> ${raceApplied().map(esc).join(" · ")}</div>`:""}
     ${raceMech()&&raceMech().nat&&S.acMode!=="auto"?`<label class="chk"><input type="checkbox" id="natArmor"${S.natArmor?" checked":""}> Use natural armor (when you wear no armor)</label>`:""}`;
@@ -5239,7 +5218,7 @@ function renderRaceUi(){
   const subs=raceSubs();$("spSubL").hidden=!subs.length;
   if(subs.length){sb.innerHTML=`<option value="">Choose…</option>`+subs.map(x=>`<option>${esc(x)}</option>`).join("");sb.value=raceSub()||""}
   const tp=$("traits"),h=tp&&tp.closest(".panel")&&tp.closest(".panel").querySelector("header");
-  if(h&&!$("traitsFill")){h.insertAdjacentHTML("beforeend",`<button id="traitsFill" data-act="traitsFill" title="Write this species' traits from the rules you picked">Fill from the rules</button>`)}
+  if(h&&!$("traitsFill")){h.insertAdjacentHTML("beforeend",`<button id="traitsFill" data-act="traitsFill" title="Write this species' traits from the rules you picked">Fill species traits</button>`)}
   const tf=$("traitsFill");if(tf)tf.disabled=!k;
 }
 function raceText(){const d=raceData();if(!d)return "";const lines=[d.name+(d.sub?" ("+d.sub+")":"")+" · "+RACE_ED[d.ed]+" · "+d.src];
@@ -6570,6 +6549,41 @@ html.phone.phFight .bar #inspBtn::after{content:"★"}html.phone.phFight .bar #c
  new MutationObserver(()=>{tabFit()}).observe(document.body,{attributes:true,attributeFilter:["class"]});
  const bar=document.querySelector(".bar");if(bar&&window.ResizeObserver)new ResizeObserver(()=>tabBar()).observe(bar);
  ["tPb","tLvl"].forEach(i=>{const x=$(i);if(x)x.closest(".stat").classList.add("st0")})}
+/* ===== Compact cards: attacks, items, conditions and resistances show what you use; Edit opens the fields ===== */
+{const st=document.createElement("style");st.textContent=`/* ===== Compact cards: what you use, with the fields behind Edit ===== */
+.gone{display:none!important}
+.atk .atkT{font-size:.84rem;color:var(--muted)}.atk:not(.shut) .atkT{display:none}
+#tab-play .item.atk .atkEd{grid-column:5;grid-row:1;padding:4px 8px;font-size:.86rem;min-width:0}
+#tab-play .item.atk:not(.shut) .atkEd{grid-column:1/-1;grid-row:auto;justify-self:end}
+#tab-play .item.atk{grid-template-columns:78px 58px 66px minmax(0,1fr) auto!important}
+#tab-play .item.atk.shut>select,#tab-play .item.atk.shut>input:nth-child(n+2),#tab-play .item.atk.shut>button:not(.atkEd),#tab-play .item.atk.shut .out label,#tab-play .item.atk.shut .out select,#tab-play .item.atk.shut>.mas{display:none}
+.item.shut>input:first-child,.invc.shut .inv>input:nth-child(2){border-color:transparent;background:transparent;font-weight:700;padding-left:2px;text-overflow:ellipsis}
+.invc.shut .inv .n,.invc.shut .inv>button:not(.itEd),.invc.shut>.row,.invc.shut>details,.invc:not(.shut) .invS .iw{display:none}
+.invc .inv{grid-template-columns:44px minmax(0,1fr) auto!important;gap:4px!important}.invc .inv .n{grid-column:1/-1;order:2}
+.invc.shut{gap:2px;padding:5px 8px}.invS{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.82rem;color:var(--muted);padding-left:60px}
+.invc:not(.shut) .invS{padding-left:0}.invS:not(:has(*:not(:empty))){display:none}
+.itEd{padding:4px 8px;font-size:.86rem}
+html:not(.phone) #conds.shut .chip[aria-pressed=false]{display:none}html.phone #condMore{display:none}
+#defChips.shut .dchip[aria-pressed=false]{display:none}#defChips.shut .chips:not(:has([aria-pressed=true]))::after{content:"none";color:var(--muted);font-size:.86rem}
+#defChips.shut .defk{min-width:110px}
+.hint{font-size:.8rem;color:var(--muted)}.hint summary{list-style:none;cursor:pointer;width:22px;height:22px;border:1px solid var(--line);border-radius:50%;text-align:center;line-height:20px;font:italic 700 .75rem/20px Georgia,serif}.hint summary::-webkit-details-marker{display:none}
+.hint[open]{flex-basis:100%}.hint p{margin:6px 0 0}
+#racePanel .rpRow{display:block}#racePanel .rpUse{display:flex;gap:10px;align-items:center;text-align:left;white-space:normal;margin-top:5px;flex-wrap:wrap}.rpUse .muted{font-weight:400}
+#features,#traits{field-sizing:content;min-height:64px;max-height:420px}
+.exG{display:flex;flex-direction:column;gap:6px}.exG>b{font-size:.9rem}
+html.phone #tab-bag .g-2>.col:nth-child(2){order:-1}
+`;document.head.appendChild(st);
+KEEP.push("atkEd","itEd","condMore","defEd");
+ACT.atkEd=v=>{const a=S.attacks[v];if(!a)return;if(openAtk.has(a))openAtk.delete(a);else openAtk.add(a);renderLists()};
+ACT.itEd=v=>{if(openItm.has(v))openItm.delete(v);else openItm.add(v);renderLists()};
+const cd=$("conds");cd.classList.add("shut");cd.insertAdjacentHTML("afterend",'<button class="btn-ghost" id="condMore" data-act="condMore" aria-expanded="false" style="align-self:flex-start">+ Add a condition</button>');
+ACT.condMore=()=>{const s=cd.classList.toggle("shut"),b=$("condMore");b.textContent=s?"+ Add a condition":"Done";b.setAttribute("aria-expanded",!s)};
+$("defChips").classList.add("shut");
+ACT.defEd=()=>{const s=$("defChips").classList.toggle("shut");$("defEd").textContent=s?"Edit":"Done"};
+/* uses of your species are ticked in Species abilities, next to their rules */
+resSkip=r=>/^sp:/.test(r.key)&&!!raceData()&&raceKeys().has(r.key)}
+function raceKeys(){const d=raceData(),o=new Set();if(d){d.tr.forEach(x=>o.add("sp:"+x[1]));d.cast.forEach(x=>o.add("sp:c_"+spSlug(x[0])))}return o}
+try{renderLists()}catch(e){console.error(e)}
 ensureUi();try{applyLayout()}catch(e){console.error(e)}try{checkLevels();renderSpellsTab()}catch(e){}try{arrangePlay()}catch(e){}try{renderEffects()}catch(e){}try{renderCoins();renderRaceUi();renderRacePanel();wzButton();tcButton();nbRefresh()}catch(e){console.error(e)}renderTurn();
 })();
 
