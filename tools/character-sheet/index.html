@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.42.1">
+<meta name="version" content="1.43.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,7 @@ label.f>*{font-size:1rem;color:var(--ink)}
 .stat b{font:800 1.15rem var(--display)}
 .stat span{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .stat.hp{min-width:120px;align-items:stretch}
+.stPP{cursor:pointer}.stPP i{font-style:normal;white-space:nowrap}.stPP .sm,html.phone .stPP .lg{display:none}html.phone .stPP .sm{display:inline}
 .hpbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .hpbar i{display:block;height:100%;background:var(--good);transition:width .2s}
 .hpbar i.low{background:var(--bad)}
@@ -432,6 +433,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
     <div class="stat hp"><span>Hit points</span><b id="tHp"></b><div class="hpbar"><i id="tHpBar"></i></div></div>
     <div class="stat"><b id="tAc"></b><span>AC</span></div>
     <div class="stat"><b id="tInit"></b><span>Init.</span></div>
+    <div class="stat stPP" data-act="info" data-v="passive|" title="Passive Perception: tap to see how it is calculated"><b id="tPass"></b><span aria-label="Passive Perception"><i class="lg">Passive Perc.</i><i class="sm">P.Perc.</i></span></div>
     <div class="stat"><b id="tPb"></b><span>Prof.</span></div>
     <div class="stat"><b id="tLvl"></b><span>Level</span></div>
     <div class="seg" role="group" aria-label="Roll mode">
@@ -768,7 +770,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.42.1";
+const APP_VERSION="1.43.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -2986,7 +2988,7 @@ function refresh(){
     const p=skProf(k);$("skp-"+k).className="pip"+(p===1?" on":p===2?" x2":"");{const cd=effFx().checkDie.filter(x=>!x.sk||x.sk===k),b=$("skb-"+k);if(b){b.textContent=cd.map(x=>(/^-/.test(x.d)?"":"+")+x.d).join(" ");b.title=cd.map(x=>x.n).join(", ")}}
     $("skp-"+k).title=(p>(S.skills[k]||0)?"From a feat · ":"")+(["Not proficient","Proficient","Expertise (double proficiency)"][p])+" — click to change";
   }
-  $("passive").textContent=10+skillBonus("perception")+condPass();
+  {const v=10+skillBonus("perception")+condPass();$("passive").textContent=v;$("tPass").textContent=v;$("tPass").style.color=condPass()<0?"var(--bad)":""}
   renderAcNote();
   const init=initTotal();
   $("initRoll").textContent=fmt(init);$("tInit").textContent=fmt(init);
@@ -7376,6 +7378,7 @@ html.phone .bar .wrap::before{content:"";order:2;flex-basis:100%;height:0;margin
 html.phone .bar .stat,html.phone .bar .seg{order:3}
 html.phone .bar #charBar{flex:1 1 130px;min-width:0}html.phone .bar #charSel{width:100%;max-width:none}
 html.phone .bar .stat{padding:4px 5px;min-width:44px}html.phone .bar .stat.hp{flex:1 1 76px;min-width:76px;cursor:pointer}html.phone .bar #tcBtn{order:4}
+html.phone .bar .stat{min-width:40px;padding:4px 3px}html.phone .bar .stat span{letter-spacing:.02em;font-size:.64rem}html.phone .bar .stat.hp{flex:1 1 72px;min-width:72px;padding:4px 5px}html.phone .bar .stat.hp b{white-space:nowrap}html.phone .bar .seg button{padding-left:5px;padding-right:5px}html.phone .bar .wrap{column-gap:5px}@media (max-width:379px){html.phone .bar .wrap{column-gap:3px;padding-left:9px;padding-right:9px}html.phone .bar .seg button::after{font-size:.76rem}html.phone .bar .seg button{padding-left:4px;padding-right:4px}}
 html.phone #combatP>header button{padding:6px 8px;font-size:.92rem}
 html.phone .bar .seg button{padding:8px 6px;font-size:0}html.phone .bar .seg button::after{font-size:.82rem;content:"Norm."}
 html.phone .bar .seg button[data-v=dis]::after{content:"Dis."}html.phone .bar .seg button[data-v=adv]::after{content:"Adv."}
