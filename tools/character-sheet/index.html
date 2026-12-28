@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.37.2">
+<meta name="version" content="1.38.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -347,7 +347,7 @@ html.shaped #attacks,html.shaped .atkHd{display:none!important}.skDup{display:bl
 .petCard{display:flex;flex-direction:column;gap:8px}.petTop{display:flex;gap:10px;align-items:center}.petCard .bPic{width:72px;height:72px}.petHp{position:relative;height:20px;border-radius:6px;background:var(--sunk);overflow:hidden;margin-top:4px;font-size:.8rem}.petHp i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--good) 45%,transparent)}.petHp b{position:relative;z-index:1;padding:0 8px;line-height:20px}
 .petRow{flex-wrap:nowrap}.petRow input{width:84px;flex:none}.petAt{flex-wrap:nowrap}.petAt .roll{flex:1 1 auto}.petAt button{padding-left:9px;padding-right:9px}.petTc{border:1px solid var(--line);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:8px}.petTc .bPic{width:52px;height:52px}
 html.phone .bHd{flex-wrap:wrap}html.phone .bHd .row{width:100%}
-.bHd .bNm{flex:1;min-width:0}.wsHp{display:flex;flex-direction:column;gap:1px;margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);border-left:5px solid var(--good);font-size:.85rem}.wsHp b{font-size:1.4rem;line-height:1.25;font-variant-numeric:tabular-nums}.wsHp em,.sbHp .t{font-style:normal;color:var(--good)}.sbHp{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:1.2rem;font-variant-numeric:tabular-nums}.bxP{display:flex;gap:9px;align-items:center}.bPic{position:relative;flex:none;width:58px;height:58px;border-radius:9px;overflow:hidden;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.bPic svg{width:72%;height:72%}.bPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bHd .bNm{flex:1;min-width:0}.mvs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}.mvs>span{padding:2px 9px;border-radius:99px;border:1px solid var(--accent);background:var(--surface);color:var(--ink);font-size:.82rem;white-space:nowrap}.mvs .chip[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}.mvu{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:.88rem}.wsHp{display:flex;flex-direction:column;gap:1px;margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);border-left:5px solid var(--good);font-size:.85rem}.wsHp b{font-size:1.4rem;line-height:1.25;font-variant-numeric:tabular-nums}.wsHp em,.sbHp .t{font-style:normal;color:var(--good)}.sbHp{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:1.2rem;font-variant-numeric:tabular-nums}.bxP{display:flex;gap:9px;align-items:center}.bPic{position:relative;flex:none;width:58px;height:58px;border-radius:9px;overflow:hidden;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.bPic svg{width:72%;height:72%}.bPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .bPic img{object-fit:contain!important;padding:3px;object-position:50% 50%!important}.bxP .bi{display:block}html.phone .sbPic{width:150px;height:112px}html.phone .sbPic .be{width:108px;height:104px}html.phone .sbPic .av{width:78px;height:78px}
 #bgBeast{position:fixed;right:min(24vw,330px);bottom:0;width:min(46vw,560px);height:min(66vh,560px);z-index:0;pointer-events:none;color:var(--accent);display:grid;place-items:end center}#bgBeast[hidden]{display:none}#bgBeast.alone{right:0;width:min(62vw,760px);height:min(82vh,760px)}
 #bgBeast img,#bgBeast svg{width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}html.phone #bgBeast{right:0;width:78vw;height:46vh}
@@ -751,7 +751,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.37.2";
+const APP_VERSION="1.38.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -4437,8 +4437,8 @@ function begin(){
   const sp=SPEED0.some(cond)||num(S.hp)<=0?0:speedNow();
   // Durations count down at the start of each of your turns (a 1-minute spell cast on turn 1 ends when turn 11 starts).
   const ended=round>1?effTick(1):[];renderEffects();
-  T={ended,actions:1,surge:false,magicUsed:false,bonus:false,spd:sp,moveMax:sp,moveUsed:0,dashes:0,atkLeft:0,atkTaken:false,baAtk:0,baAtkSrc:"",ua:0,slot:false,log:[],prone:cond("prone")};
-  note("Round "+round+" started");
+  T={ended,actions:1,surge:false,magicUsed:false,bonus:false,spd:sp,mSp:sp,moveMax:sp,moveUsed:0,dashes:0,atkLeft:0,atkTaken:false,baAtk:0,baAtkSrc:"",ua:0,slot:false,log:[],prone:cond("prone")};
+  note("Round "+round+" started");moveSync();
   panelOpen=true;renderTurn();
   document.body.classList.add("turnOpen");
   const p=$("turnPanel");if(p){p.hidden=false;const f=p.querySelector(".tb");if(f)f.scrollTop=0}
@@ -4451,6 +4451,14 @@ function end(){
 }
 function newFight(f){round=0;reaction=true;T=null;panelOpen=false;fight=f;const p=$("turnPanel");if(p)p.hidden=true;document.body.classList.remove("turnOpen")}
 function endFight(){newFight(null)}
+/* A Beast form can have several speeds (Fly, Swim, Climb, Burrow). You use one at a time; switching keeps what you already moved. A Dash adds the speed in use. */
+const MVN={w:"Walk",c:"Climb",s:"Swim",f:"Fly",b:"Burrow"},mvList=b=>b&&b.sp?["w","c","s","f","b"].filter(k=>b.sp[k]):[];
+const mvNow=()=>{const b=shapeNow(),L=mvList(b);if(!L.length)return "";const v=S.shape.mv;return L.includes(v)?v:L.reduce((a,k)=>b.sp[k]>b.sp[a]?k:a)};
+function moveSpd(){if(SPEED0.some(cond)||num(S.hp)<=0)return 0;const w=speedNow(),b=shapeNow(),k=b&&mvNow();return k&&k!=="w"?Math.max(0,b.sp[k]+w-num(b.sp.w)):w}
+function moveDash(){if(!T)return;T.moveMax+=moveSpd();T.dashes++}
+function moveSync(){if(!T)return;const n=moveSpd();T.moveMax=Math.max(0,T.moveMax+(n-T.mSp)*(1+T.dashes));T.mSp=n;T.spd=SPEED0.some(cond)||num(S.hp)<=0?0:speedNow()}
+ACT.mvUse=v=>{if(!S.shape)return;S.shape.mv=v;moveSync()};
+const mvChips=(b,pick)=>`<div class="mvs">${mvList(b).map(k=>{const x=`<b>${MVN[k]}</b> ${b.sp[k]} ft${k==="f"&&b.sp.h?" (hover)":""}`;return pick?`<button class="chip" data-act="mvUse" data-v="${k}" aria-pressed="${mvNow()===k}">${x}</button>`:`<span>${x}</span>`}).join("")}</div>`;
 const standCost=()=>Math.floor(num(T.spd)/2); // half your Speed, whatever Dash added
 function useAction(label,magic){
   if(T.actions<=0)return false;
@@ -4597,7 +4605,7 @@ function renderTurn(){
   const left=Math.max(0,T.moveMax-T.moveUsed),pct=T.moveMax?Math.round(100*left/T.moveMax):0;
   const mv=`<div class="mv"><span>Movement</span><div class="bar2"><i style="width:${pct}%"></i></div><b>${left} / ${T.moveMax} ft</b>
     <button data-act="turnMove" data-v="5"${left<5?" disabled":""}>−5</button><button data-act="turnMove" data-v="10"${left<10?" disabled":""}>−10</button><button data-act="turnMove" data-v="30"${left<30?" disabled":""}>−30</button>
-    ${T.prone?`<button data-act="turnMove" data-v="stand"${left<standCost()||!T.moveMax?" disabled":""} title="Costs half your Speed">Stand up</button>`:""}</div>`;
+    ${T.prone?`<button data-act="turnMove" data-v="stand"${left<standCost()||!T.moveMax?" disabled":""} title="Costs half your Speed">Stand up</button>`:""}</div>${mvList(shapeNow()).length>1?`<div class="mvu"><span class="muted">Moving by</span>${mvChips(shapeNow(),true)}</div>`:""}`;
   // attacks
   const w=weapons(),u=unarmed();
   const atkState=T.atkLeft>0?`${T.atkLeft} of ${nA} attack${nA>1?"s":""} left`:T.baAtk>0?`Bonus attack: ${T.baAtkSrc}`:T.ua>0?`${T.ua} Unarmed Strike${T.ua>1?"s":""} left`:nA>1?`${nA} attacks per Attack action`:"1 attack per Attack action";
@@ -4650,7 +4658,7 @@ Object.assign(ACT,{
   },
   turnUaDmg:()=>{const u=unarmed(),r=rollExpr(u.dmg.split(" ")[0],1);record("Damage: "+u.name,r.det+" "+(u.dmg.split(" ").slice(1).join(" ")||"bludgeoning"),Math.max(1,r.total))},
   turnAction:v=>{if(!T)return;const a=ACTIONS.find(x=>x[0]===v);if(!a||(v==="item"&&!canMagic())||!useAction(a[1],v==="item"))return;
-    if(v==="dash"){T.moveMax+=speedNow();T.dashes++}
+    if(v==="dash"){moveDash()}
     if(v==="dodge"){addEffect("Dodge",false,{dur:"1 round",note:"Attacks against you have Disadvantage; Advantage on DEX saves"});renderEffects()}
     if(a[3])ACT.skill(a[3]);else toast(a[1],a[2],"")},
   turnClassAct:v=>{if(!T)return;const x=v==="cd"?res("cls:cleric:cd"):res("cls:paladin:cd")||res("cls:cleric:cd");if(!x||!resLeft(x)||!useAction("Channel Divinity"))return;spend(x);toast("Channel Divinity","1 use spent ("+resLeft(x)+" left)","")},
@@ -4664,9 +4672,9 @@ Object.assign(ACT,{
     if(id==="ma"){if(!useBonus("Bonus Unarmed Strike"))return;rollUa();return}
     if(id==="flurry"){const x=res("cls:monk:focus");if(!x||!resLeft(x)||!useBonus("Flurry of Blows"))return;spend(x);T.ua+=cl("monk")>=10?3:2;toast("Flurry of Blows","1 Focus Point spent. Roll your Unarmed Strikes in the Attack list.","");return}
     if(id==="patient"){if(!useBonus("Patient Defense"))return;toast("Patient Defense","Disengage: no Opportunity Attacks against you this turn.","");return}
-    if(id==="wind"){if(!useBonus("Step of the Wind"))return;T.moveMax+=speedNow();toast("Step of the Wind","Dash: movement added.","");return}
+    if(id==="wind"){if(!useBonus("Step of the Wind"))return;moveDash();toast("Step of the Wind","Dash: movement added.","");return}
     if(id==="loh"){kxLoh();return}
-    if(id==="cunning"){if(!useBonus("Cunning Action: "+arg))return;if(arg==="dash")T.moveMax+=speedNow();if(arg==="hide")ACT.skill("stealth");else toast("Cunning Action",arg==="dash"?"Movement added":"No Opportunity Attacks against you this turn","");return}
+    if(id==="cunning"){if(!useBonus("Cunning Action: "+arg))return;if(arg==="dash")moveDash();if(arg==="hide")ACT.skill("stealth");else toast("Cunning Action",arg==="dash"?"Movement added":"No Opportunity Attacks against you this turn","");return}
     if(id==="aim"){if(T.moveUsed>0||!useBonus("Steady Aim"))return;if(!aimKeep())T.moveUsed=T.moveMax;toast("Steady Aim","Advantage on your next attack this turn. Switch the roll mode to Advantage.","");return}
     if(id==="warpriest"){const x=res("cls:cleric:warpriest");if(!x||!resLeft(x)||!useBonus("War Priest"))return;spend(x);T.baAtk=1;T.baAtkSrc="War Priest";return}
     if(["twf","dualw","polearm","gwm"].includes(id)){if(!T.atkTaken||!useBonus(id))return;T.baAtk=1;T.baAtkSrc={twf:"Two-Weapon Fighting",dualw:"Dual Wielder",polearm:"Pole Strike (1d4 bludgeoning)",gwm:"Hew"}[id];toast("Bonus attack ready",T.baAtkSrc+": pick the weapon in the Attack list","");return}
@@ -6323,7 +6331,7 @@ KX.mech.push((o,H)=>{const L=cl("monk");if(!L)return;
   if(iz("monk",/Open Hand/,11))H.N("monk","Fleet Step: after a Bonus Action other than Step of the Wind, you can use Step of the Wind too.")});
 KX.init.push(()=>{const x=cl("monk")>=15&&res("cls:monk:focus");if(!x||resLeft(x)>=4)return "";S.featUse[x.key]=x.max-4;return "Perfect Focus: back up to 4 Focus Points"});
 X("b","patientF",()=>cl("monk")>=2,"Patient Defense (1 Focus Point)",()=>"Disengage and Dodge."+(cl("monk")>=10?" You also gain 2d"+maDie()+" Temporary HP.":""),{r:"cls:monk:focus",eff:()=>({n:"Dodge",dur:"1 round",note:"Attacks against you have Disadvantage; Advantage on DEX saves"}),roll:()=>cl("monk")>=10?{e:"2d"+maDie(),l:"Temporary HP",as:"temp"}:null});
-X("b","windF",()=>cl("monk")>=2,"Step of the Wind (1 Focus Point)",()=>"Disengage and Dash, jump distance doubled."+(cl("monk")>=10?" You can bring a willing Large or smaller creature within 5 ft.":""),{r:"cls:monk:focus",after:()=>{if(T)T.moveMax+=speedNow();return "Disengage and Dash: movement added"}});
+X("b","windF",()=>cl("monk")>=2,"Step of the Wind (1 Focus Point)",()=>"Disengage and Dash, jump distance doubled."+(cl("monk")>=10?" You can bring a willing Large or smaller creature within 5 ft.":""),{r:"cls:monk:focus",after:()=>{if(T)moveDash();return "Disengage and Dash: movement added"}});
 X("f","redirect",()=>cl("monk")>=3,"Deflect Attacks: redirect",()=>"You reduced the damage to 0: spend 1 Focus Point. A creature within 5 ft (melee) or 60 ft (ranged) makes a DEX save (DC "+kxDC("wis")+") or takes 2d"+maDie()+" + "+mod("dex")+".",{r:"cls:monk:focus",roll:()=>({e:"2d"+maDie()+fmt(mod("dex")),l:"damage on a failed DEX save (DC "+kxDC("wis")+")"})});
 kxFix("stun",{d:()=>"After you hit with a Monk weapon or Unarmed Strike: spend 1 Focus Point. CON save (DC "+kxDC("wis")+") or Stunned until your next turn starts. On a success: Speed halved, and the next attack against it has Advantage."});
 kxFix("meta",{after:()=>{S.featUse["cls:monk:focus"]=0},roll:()=>({e:"1d"+maDie()+"+"+cl("monk"),l:"all Focus Points back, HP regained",as:"hp"})});
@@ -6614,14 +6622,16 @@ const wsCast=n=>{if(!shapeNow()||wsL()>=18)return true;const c=S.classes.find(x=
 /* ---------- into a form and back ---------- */
 const wsEff=()=>S.effects.find(e=>!e.perm&&/^Wild Shape: /.test(e.name||""));
 function wsDrop(){S.effects=S.effects.filter(e=>e.perm||!/^Wild Shape: /.test(e.name||""))}
-function unshape(why){const n=S.shape&&S.shape.n;S.shape=null;wsDrop();fxReset();renderLists();renderEffects();if(why!==""&&n)toast("Back to your own form",why||"You are no longer a "+n,"")}
+/* S.shape.tmp: the Temporary HP that came from the form (0 if you kept a bigger amount from something else) */
+function wsTmpEnd(){const q=S.shape,h=num(S.hpTemp);if(!S.wsTmpLose||!q||!num(q.tmp)||h<=0||h>num(q.tmp))return "";S.hpTemp=0;return h+" Temporary HP lost with the form"}
+function unshape(why){const n=S.shape&&S.shape.n,lost=wsTmpEnd();S.shape=null;wsDrop();fxReset();renderLists();renderEffects();if(T)setTimeout(()=>{moveSync();if(T)renderTurn()},0);if(why!==""&&n)toast("Back to your own form",(why||"You are no longer a "+n)+(lost?" · "+lost:""),"")}
 function shapeInto(n){const b=bst(n),x=res("cls:druid:ws");if(!b||!x)return;
   if(incap()){toast("Wild Shape","You can't do that at 0 HP or while Incapacitated","");return}
   if(!resLeft(x)){toast("Wild Shape","No uses left","");return}
   if(T&&!canBonus()){toast("Wild Shape","Your Bonus Action is already used this turn","");return}
-  const v0=speedNow();snapshot();const u=undo;if(T)useBonus("Wild Shape: "+n);spend(x);wsDrop();S.shape={n,worn:false,rad:false};wsKeep(n);
+  snapshot();const u=undo;if(T)useBonus("Wild Shape: "+n);spend(x);wsDrop();const h0=num(S.hpTemp),t0=num(S.shape&&S.shape.tmp),w=wsTmp();S.shape={n,worn:false,rad:false,tmp:h0>w?(h0<=t0?t0:0):w};wsKeep(n);
   const msg=KX.shape.map(f=>{try{return f()}catch(e){console.error(e);return ""}}).filter(Boolean);
-  addEffect("Wild Shape: "+n,false,{dur:wsHours()+" hr",note:"No spells. You keep your HP, INT, WIS, CHA, class features and feats"});fxReset();renderLists();renderEffects();refresh();if(T)T.moveMax=Math.max(0,T.moveMax+speedNow()-v0);
+  addEffect("Wild Shape: "+n,false,{dur:wsHours()+" hr",note:"No spells. You keep your HP, INT, WIS, CHA, class features and feats"});fxReset();renderLists();renderEffects();refresh();moveSync();
   const t=document.querySelector('[data-tab="play"]');if(t&&t.getAttribute("aria-selected")!=="true")t.click();if(!T)window.scrollTo({top:0});
   undo=u;toast("You are a "+n,msg.join(" · ")+" · "+resLeft(x)+" use"+(resLeft(x)===1?"":"s")+" left","","",true);refresh();save()}
 ACT.wsGo=n=>shapeInto(n);
@@ -6652,7 +6662,8 @@ function renderShapePlay(){const b=shapeNow(),tab=$("tab-play");let bar=$("shape
   const e=wsEff();bar.hidden=false;
   bar.innerHTML=`<div class="sbPic" aria-hidden="true"><span class="av">${S.portrait?`<img src="${esc(S.portrait)}" alt="">`:""}</span><span class="be">${artImg(b.n)}</span></div><div class="sbTx"><div class="sbT"><b>🐾 ${esc(b.n)}</b><span class="muted">${esc(b.z)} Beast · CR ${esc(b.cr)}${e?" · "+esc(wsTime(e)):""}</span></div>
     <div class="sbHp"><b>${num(S.hp)} / ${hpMax()} HP</b>${num(S.hpTemp)?`<b class="t">+${num(S.hpTemp)} temporary</b>`:""}</div>
-    <div class="sbI">${esc([spdT(b),b.se||"",b.sk?Object.entries(b.sk).map(([k])=>(SKILLS.find(s=>s[0]===k)||[,k])[1]).join(", ")+": proficient":""].filter(Boolean).join(" · "))}</div>
+    ${mvChips(b)}
+    <div class="sbI">${esc([b.se||"",b.sk?Object.entries(b.sk).map(([k])=>(SKILLS.find(s=>s[0]===k)||[,k])[1]).join(", ")+": proficient":""].filter(Boolean).join(" · "))}</div>
     <div class="row"><button data-act="wsLeave" class="btn-accent">Leave the form</button>${wsMoon(6)?`<label class="chk"><input type="checkbox" data-ws="rad"${S.shape.rad?" checked":""}>Attacks deal Radiant</label>`:""}<label class="chk" title="Usually your equipment merges with the form and has no effect"><input type="checkbox" data-ws="worn"${S.shape.worn?" checked":""}>The form wears my magic items</label></div>
     <div class="muted" style="font-size:.85rem">You keep your HP, INT, WIS, CHA, class features and feats. ${wsL()>=18?"You can cast spells without a costly Material component.":wsMoon()?"Only your Circle of the Moon spells can be cast.":"You can't cast spells."} Your species traits and your weapons wait for your own form.</div></div>`;
   const an=$("acNote");if(an)an.innerHTML=`<span><b>From your form.</b> ${esc(shapeAC().t)}.</span>`;
@@ -6670,7 +6681,7 @@ const WSF={q:"",cr:"",mv:"",open:new Set()};
 const bFull=b=>`<div class="bFull"><div class="bAb">${["STR","DEX","CON"].map((k,i)=>`<span><b>${k}</b> ${b.ab[i]} (${fmt(Math.floor((b.ab[i]-10)/2))})</span>`).join("")}</div>
   ${b.se?`<div class="bTr"><b>Senses</b> ${esc(b.se)}</div>`:""}${b.sk?`<div class="bTr"><b>Skills</b> ${esc(Object.entries(b.sk).map(([k,v])=>(SKILLS.find(s=>s[0]===k)||[,k])[1]+" "+fmt(v)).join(", "))}</div>`:""}${b.res?`<div class="bTr"><b>Resistances</b> ${esc(b.res)}</div>`:""}
   ${(b.tr||[]).map(bLine).join("")}${[...(b.ac_||[]),...(b.ba||[]),...(b.re||[])].map(x=>Array.isArray(x)?bLine(x):bLine([x.n,"Attack "+fmt(x.h)+", "+x.r+": "+x.d.map(([e,t])=>e+" "+t).join(" + ")+"."+(x.x?" "+x.x:"")])).join("")}</div>`;
-const bSum=b=>"AC "+Math.max(b.ac,wsMoon()?13+mod2("wis"):0)+" · "+spdT(b),mod2=a=>mod(a);
+const bAc=b=>Math.max(b.ac,wsMoon()?13+mod2("wis"):0),bSum=b=>"AC "+bAc(b)+" · "+spdT(b),mod2=a=>mod(a);
 const bBest=b=>{const a=[...(b.ac_||[])].filter(x=>!Array.isArray(x)).map(x=>x.n+" "+fmt(x.h)+", "+x.d.map(d=>d[0]).join("+"));return (b.m>1?"×"+b.m+" · ":"")+a.join(" / ")};
 function formSet(i,n){S.forms=S.forms||[];const old=S.forms[i]||"";if(n===old)return;
   const go=used=>{while(S.forms.length<=i)S.forms.push("");S.forms[i]=n;wsKeep(n);if(used)S.formSwap=0;while(S.forms.length&&!S.forms[S.forms.length-1])S.forms.pop();S.example=false;renderShapeTab();refresh();save()};
@@ -6682,7 +6693,7 @@ ACT.wsLearn=n=>{const N=wsCount(),f=S.forms||[];for(let i=0;i<N;i++)if(!f[i]){fo
   kxAsk("Learn "+n,"Your "+N+" known forms are full. Which one do you replace?",f.slice(0,N).map((o,i)=>[String(i),o,bst(o)?"CR "+bst(o).cr+" · "+bSum(bst(o)):""]),i=>setTimeout(()=>formSet(Number(i),n),0))};
 ACT.wsOpen=n=>{WSF.open.has(n)?WSF.open.delete(n):WSF.open.add(n);renderShapeTab()};
 ACT.wsMv=v=>{WSF.mv=WSF.mv===v?"":v;renderShapeTab()};
-document.addEventListener("change",e=>{const d=e.target&&e.target.dataset;if(!d)return;if(d.fm!==undefined)formSet(Number(d.fm),e.target.value);if(e.target.id==="wsMoreB"){S.wsMore=e.target.checked;moreT=0;S.example=false;renderShapeTab();save()}if(e.target.id==="wsDm"){S.wsDm=e.target.checked;S.example=false;renderShapeTab();save()}if(e.target.id==="wsCrF"){WSF.cr=e.target.value;renderShapeTab()}});
+document.addEventListener("change",e=>{const d=e.target&&e.target.dataset;if(!d)return;if(d.fm!==undefined)formSet(Number(d.fm),e.target.value);if(e.target.id==="wsMoreB"){S.wsMore=e.target.checked;moreT=0;S.example=false;renderShapeTab();save()}if(e.target.id==="wsTmpK"){S.wsTmpLose=!e.target.checked;S.example=false;renderShapeTab();save()}if(e.target.id==="wsDm"){S.wsDm=e.target.checked;S.example=false;renderShapeTab();save()}if(e.target.id==="wsCrF"){WSF.cr=e.target.value;renderShapeTab()}});
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="wsQ"){WSF.q=e.target.value;wsList()}});
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest('[data-tab="shape"]'))setTimeout(renderShapeTab,0)});
 ["wsOpen","wsMv"].forEach(k=>KEEP.push(k));
@@ -6696,7 +6707,8 @@ function renderShapeTab(){const btn=document.querySelector('[data-tab="shape"]')
   const x=res("cls:druid:ws"),N=wsCount(),f=S.forms||[],n=f.filter(Boolean).length,cur=shapeNow();
   $("wsHead").innerHTML=`<header><h2>Wild Shape</h2>${x?useBtn("Wild Shape",resLeft(x),x.max,"key|cls:druid:ws"):""}</header>
     <div>Bonus Action, up to <b>${wsHours()} h</b>. Forms up to <b>CR ${crT(wsCr())}</b>${wsFly()?", Fly Speed allowed":", without a Fly Speed until level 8"}.</div>
-    <div class="wsHp"><span class="muted">Your HP after you transform</span><b>${num(S.hp)} / ${hpMax()} <em>+${Math.max(num(S.hpTemp),wsTmp())}</em></b><span class="muted">You keep your own HP and gain ${wsTmp()} Temporary HP (${wsMoon()?"Circle of the Moon: 3 × your Druid level":"your Druid level"}). ${num(S.hpTemp)>wsTmp()?"You already have "+num(S.hpTemp)+", so you keep those. ":""}Added by itself.</span></div>
+    <div class="wsHp"><span class="muted">Your HP after you transform</span><b>${num(S.hp)} / ${hpMax()} <em>+${Math.max(num(S.hpTemp),wsTmp())}</em></b><span class="muted">You keep your own HP and gain ${wsTmp()} Temporary HP (${wsMoon()?"Circle of the Moon: 3 × your Druid level":"your Druid level"}). ${num(S.hpTemp)>wsTmp()?"You already have "+num(S.hpTemp)+", so you keep those. ":""}Added by itself.</span>
+      <label class="chk"><input type="checkbox" id="wsTmpK"${S.wsTmpLose?"":" checked"}><span>Keep my Temporary HP when I leave the form<br><span class="muted">${S.wsTmpLose?"Off, a house rule: what is left of them is lost.":"On, as in the book: they last until used up or a Long Rest."}</span></span></label></div>
     ${wsMoon()?`<div class="muted">Circle of the Moon: AC at least ${13+mod("wis")}, higher CR, three times the Temporary HP${wsL()>=6?", Radiant attacks and WIS added to CON saves":""}.</div>`:""}
     ${cur?`<div class="notice"><b>You are a ${esc(cur.n)} now.</b> <button data-act="wsLeave">Leave the form</button></div>`:""}`;
   const taken=new Set(f.filter(Boolean)),next=[[4,6],[8,8]].find(([l])=>wsL()<l),A=wsAll(),G=[...new Set(A.filter(wsSee).map(b=>b.cr))].sort((p,q)=>CRV(p)-CRV(q));
@@ -6704,7 +6716,7 @@ function renderShapeTab(){const btn=document.querySelector('[data-tab="shape"]')
   for(let i=0;i<Math.max(N,f.length);i++){const v=f[i]||"",b=bst(v),bad=b&&!wsOK(b),over=i>=N;
     h+=`<div class="box${v?" filled":""}${over||bad?" over":""}${v&&WSF.open.has(v)?" open":""}"><select data-fm="${i}" id="fm-${i}" aria-label="Known form ${i+1}"><option value="">${over?"Remove this form":"Choose a creature…"}</option>${G.map(c=>{const L=A.filter(q=>q.cr===c&&wsSee(q)&&(q.n===v||!taken.has(q.n)));return L.length?`<optgroup label="CR ${c}">${L.map(q=>`<option value="${esc(q.n)}"${q.n===v?" selected":""}>${esc(q.n)}</option>`).join("")}</optgroup>`:""}).join("")}${v&&(!b||bad||!wsSee(b))?`<option value="${esc(v)}" selected>${esc(v)}</option>`:""}</select>
       ${over?`<div class="bi bad">Over your limit: empty this box or another one</div>`:bad?`<div class="bi bad">Above what your level allows (CR ${esc(b.cr)}${b.sp.f&&!wsFly()?", Fly Speed":""})</div>`:""}
-      ${b?`<div class="bxP">${bPic(b.n)}<div><div class="bi"><b>CR ${esc(b.cr)}</b> · ${esc(b.z)} · ${esc(bSum(b))}</div><div class="bi muted">${esc(bBest(b))}</div></div></div><div class="row"><button class="cast" data-act="wsGo" data-v="${esc(b.n)}"${cur&&cur.n===b.n?" disabled":""}>${cur&&cur.n===b.n?"Current form":"Transform"}</button><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide details":"Details"}</button></div>${WSF.open.has(b.n)?bFull(b):""}`:over?"":`<div class="bi muted">Empty box</div>`}</div>`}
+      ${b?`<div class="bxP">${bPic(b.n)}<div><div class="bi"><b>CR ${esc(b.cr)}</b> · ${esc(b.z)} · AC ${bAc(b)}</div>${mvChips(b)}<div class="bi muted">${esc(bBest(b))}</div></div></div><div class="row"><button class="cast" data-act="wsGo" data-v="${esc(b.n)}"${cur&&cur.n===b.n?" disabled":""}>${cur&&cur.n===b.n?"Current form":"Transform"}</button><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide details":"Details"}</button></div>${WSF.open.has(b.n)?bFull(b):""}`:over?"":`<div class="bi muted">Empty box</div>`}</div>`}
   if(next)for(let j=0;j<2;j++)h+=`<div class="box locked"><b>Locked</b><span class="muted">Unlocks at Druid level ${next[0]}</span></div>`;
   $("wsBoxes").innerHTML=h+`</div>`;
   if(WSF.cr&&!G.includes(WSF.cr))WSF.cr="";
@@ -6716,7 +6728,7 @@ function renderShapeTab(){const btn=document.querySelector('[data-tab="shape"]')
 function wsList(){const L=$("wsList");if(!L)return;const q=WSF.q.trim().toLowerCase(),all=wsPool(),M=all.filter(b=>(!WSF.cr||b.cr===WSF.cr)&&(!WSF.mv||b.sp[WSF.mv])&&(!q||(b.n+" "+b.z+" "+(b.se||"")+" "+[...(b.tr||[]),...(b.ac_||[]),...(b.ba||[])].map(x=>Array.isArray(x)?x.join(" "):x.n+" "+(x.x||"")+" "+x.d.map(d=>d[1]).join(" ")).join(" ")).toLowerCase().includes(q))).sort((a,b)=>CRV(b.cr)-CRV(a.cr)||a.n.localeCompare(b.n));
   const full=(S.forms||[]).slice(0,wsCount()).filter(Boolean).length>=wsCount();
   $("wsN").textContent=M.length===all.length?all.length+" creatures":M.length+" of "+all.length;
-  L.innerHTML=M.map(b=>`<div class="item bRow"><div class="bHd">${bPic(b.n)}<div class="bNm"><b>${esc(b.n)}</b> <span class="tag">CR ${esc(b.cr)}</span>${b.src?` <span class="tag ok" title="From ${esc(b.src)} in the DM Combat Tracker">Tracker</span>`:b.bk?` <span class="tag">${esc(b.bk)}</span>`:b.dm?` <span class="tag">${esc(b.dm)}</span>`:""} <span class="muted">${esc(b.z)} · ${esc(bSum(b))}</span><div class="muted">${esc(bBest(b))}</div></div><div class="row"><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide":"Details"}</button><button data-act="wsLearn" data-v="${esc(b.n)}">${full?"Replace…":"Learn"}</button></div></div>${WSF.open.has(b.n)?bFull(b):""}</div>`).join("")||`<div class="muted">No creature matches.</div>`}
+  L.innerHTML=M.map(b=>`<div class="item bRow"><div class="bHd">${bPic(b.n)}<div class="bNm"><b>${esc(b.n)}</b> <span class="tag">CR ${esc(b.cr)}</span>${b.src?` <span class="tag ok" title="From ${esc(b.src)} in the DM Combat Tracker">Tracker</span>`:b.bk?` <span class="tag">${esc(b.bk)}</span>`:b.dm?` <span class="tag">${esc(b.dm)}</span>`:""} <span class="muted">${esc(b.z)} · AC ${bAc(b)}</span>${mvChips(b)}<div class="muted">${esc(bBest(b))}</div></div><div class="row"><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide":"Details"}</button><button data-act="wsLearn" data-v="${esc(b.n)}">${full?"Replace…":"Learn"}</button></div></div>${WSF.open.has(b.n)?bFull(b):""}</div>`).join("")||`<div class="muted">No creature matches.</div>`}
 {const _r=refresh;refresh=function(){try{shapeCheck()}catch(e){console.error(e)}_r();try{shapeFields();renderShapePlay();renderShapeTab()}catch(e){console.error(e)}}}
 
 
