@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.37.0">
+<meta name="version" content="1.37.2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -347,7 +347,7 @@ html.shaped #attacks,html.shaped .atkHd{display:none!important}.skDup{display:bl
 .petCard{display:flex;flex-direction:column;gap:8px}.petTop{display:flex;gap:10px;align-items:center}.petCard .bPic{width:72px;height:72px}.petHp{position:relative;height:20px;border-radius:6px;background:var(--sunk);overflow:hidden;margin-top:4px;font-size:.8rem}.petHp i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--good) 45%,transparent)}.petHp b{position:relative;z-index:1;padding:0 8px;line-height:20px}
 .petRow{flex-wrap:nowrap}.petRow input{width:84px;flex:none}.petAt{flex-wrap:nowrap}.petAt .roll{flex:1 1 auto}.petAt button{padding-left:9px;padding-right:9px}.petTc{border:1px solid var(--line);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:8px}.petTc .bPic{width:52px;height:52px}
 html.phone .bHd{flex-wrap:wrap}html.phone .bHd .row{width:100%}
-.bHd .bNm{flex:1;min-width:0}.bxP{display:flex;gap:9px;align-items:center}.bPic{position:relative;flex:none;width:58px;height:58px;border-radius:9px;overflow:hidden;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.bPic svg{width:72%;height:72%}.bPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bHd .bNm{flex:1;min-width:0}.wsHp{display:flex;flex-direction:column;gap:1px;margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);border-left:5px solid var(--good);font-size:.85rem}.wsHp b{font-size:1.4rem;line-height:1.25;font-variant-numeric:tabular-nums}.wsHp em,.sbHp .t{font-style:normal;color:var(--good)}.sbHp{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:1.2rem;font-variant-numeric:tabular-nums}.bxP{display:flex;gap:9px;align-items:center}.bPic{position:relative;flex:none;width:58px;height:58px;border-radius:9px;overflow:hidden;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.bPic svg{width:72%;height:72%}.bPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .bPic img{object-fit:contain!important;padding:3px;object-position:50% 50%!important}.bxP .bi{display:block}html.phone .sbPic{width:150px;height:112px}html.phone .sbPic .be{width:108px;height:104px}html.phone .sbPic .av{width:78px;height:78px}
 #bgBeast{position:fixed;right:min(24vw,330px);bottom:0;width:min(46vw,560px);height:min(66vh,560px);z-index:0;pointer-events:none;color:var(--accent);display:grid;place-items:end center}#bgBeast[hidden]{display:none}#bgBeast.alone{right:0;width:min(62vw,760px);height:min(82vh,760px)}
 #bgBeast img,#bgBeast svg{width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}html.phone #bgBeast{right:0;width:78vw;height:46vh}
@@ -751,7 +751,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.37.0";
+const APP_VERSION="1.37.2";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -6295,7 +6295,7 @@ KX.mech.push((o,H)=>{const L=cl("druid");if(!L)return;
     if(L>=6){H.R("druid","natrec","Natural Recovery (slot levels: "+Math.ceil(L/2)+")",1,"long");H.R("druid","natfree","Natural Recovery (free circle spell)",1,"long")}
     if(L>=10&&l){o.res_dmg[l[1]]="Nature's Ward";H.T("druid","Nature's Ward: immune to Poisoned, Resistance to "+l[1]+" (applied)")}}});
 KX.free.push(n=>iz("druid",/Land/,6)&&landSp().includes(n)&&spInfo(n).lvl>0?[{r:"cls:druid:natfree",label:"Natural Recovery (free)",desc:"One circle spell without a slot per Long Rest."}]:[]);
-KX.shape.push(()=>kxTemp(cl("druid")*(iz("druid",/Moon/,3)?3:1),"Wild Shape"));
+KX.shape.push(()=>kxTemp(wsTmp(),"Wild Shape"));
 KX.init.push(()=>{const x=cl("druid")>=20&&res("cls:druid:ws");if(!x||resLeft(x)>0)return "";S.featUse[x.key]=x.max-1;return "Archdruid: 1 Wild Shape use back"});
 X("f","wresA",()=>cl("druid")>=5,"Wild Resurgence: slot into Wild Shape","No Wild Shape uses left: spend a spell slot to regain one (once per turn).",{once:true,why:()=>resLeft(res("cls:druid:ws"))?"You still have Wild Shape uses":!slotLow(1)?"No spell slot left":"",after:()=>{const t=slotPay(slotLow(1));S.featUse["cls:druid:ws"]--;return t+" spent, 1 Wild Shape use back"}});
 X("f","wresB",()=>cl("druid")>=5,"Wild Resurgence: Wild Shape into slot","Spend a Wild Shape use to regain a level 1 spell slot (once per Long Rest).",{r:"cls:druid:wres",why:()=>!resLeft(res("cls:druid:ws"))?"No Wild Shape uses left":!num(S.slots[1].used)?"You have all your level 1 slots":"",after:()=>{spend(res("cls:druid:ws"));S.slots[1].used--;renderSpellsTab();return "1 Wild Shape use spent, 1 level 1 slot back"}});
@@ -6570,7 +6570,7 @@ function wsMore(){if(!S.wsMore)return [];if(!moreL&&Date.now()-moreT>15000){more
 const wsAll=()=>{const o=new Set(wsOwn().map(b=>b.n));return BEASTS.concat(wsOwn(),trkBeasts().filter(b=>!o.has(b.n)),wsMore().filter(b=>!o.has(b.n)&&!trkBeasts().some(q=>q.n===b.n)))};
 const bst=n=>bstBy[n]||wsOwn().find(b=>b.n===n)||trkBeasts().find(b=>b.n===n)||wsMore().find(b=>b.n===n)||null;
 function wsKeep(n){if(n&&!bstBy[n]&&!wsOwn().some(b=>b.n===n)){const b=trkBeasts().find(x=>x.n===n)||wsMore().find(x=>x.n===n);if(b)(S.beasts=S.beasts||[]).push(JSON.parse(JSON.stringify(b)))}const f=new Set((S.forms||[]).concat(S.shape?S.shape.n:""));if(S.beasts)S.beasts=S.beasts.filter(b=>f.has(b.n))}
-const wsL=()=>cl("druid"),wsMoon=n=>iz("druid",/Moon/,n||3),wsCount=()=>BYL(wsL(),[[2,4],[4,6],[8,8]])||0,wsCr=()=>{const b=wsL()>=8?1:wsL()>=4?.5:.25;return wsMoon()?Math.max(1,Math.floor(wsL()/3)):b},wsFly=()=>wsL()>=8,wsHours=()=>Math.floor(wsL()/2);
+const wsTmp=()=>wsL()*(wsMoon()?3:1),wsL=()=>cl("druid"),wsMoon=n=>iz("druid",/Moon/,n||3),wsCount=()=>BYL(wsL(),[[2,4],[4,6],[8,8]])||0,wsCr=()=>{const b=wsL()>=8?1:wsL()>=4?.5:.25;return wsMoon()?Math.max(1,Math.floor(wsL()/3)):b},wsFly=()=>wsL()>=8,wsHours=()=>Math.floor(wsL()/2);
 const crT=v=>v===.25?"1/4":v===.5?"1/2":v===.125?"1/8":String(v);
 const wsOK=b=>CRV(b.cr)<=wsCr()&&(wsFly()||!b.sp.f),wsSee=b=>wsOK(b)&&(!b.dm||!!S.wsDm);
 let shapeOff=false;
@@ -6651,6 +6651,7 @@ function renderShapePlay(){const b=shapeNow(),tab=$("tab-play");let bar=$("shape
   if(!bar){bar=document.createElement("div");bar.id="shapeBar";tab.insertBefore(bar,tab.firstChild)}
   const e=wsEff();bar.hidden=false;
   bar.innerHTML=`<div class="sbPic" aria-hidden="true"><span class="av">${S.portrait?`<img src="${esc(S.portrait)}" alt="">`:""}</span><span class="be">${artImg(b.n)}</span></div><div class="sbTx"><div class="sbT"><b>🐾 ${esc(b.n)}</b><span class="muted">${esc(b.z)} Beast · CR ${esc(b.cr)}${e?" · "+esc(wsTime(e)):""}</span></div>
+    <div class="sbHp"><b>${num(S.hp)} / ${hpMax()} HP</b>${num(S.hpTemp)?`<b class="t">+${num(S.hpTemp)} temporary</b>`:""}</div>
     <div class="sbI">${esc([spdT(b),b.se||"",b.sk?Object.entries(b.sk).map(([k])=>(SKILLS.find(s=>s[0]===k)||[,k])[1]).join(", ")+": proficient":""].filter(Boolean).join(" · "))}</div>
     <div class="row"><button data-act="wsLeave" class="btn-accent">Leave the form</button>${wsMoon(6)?`<label class="chk"><input type="checkbox" data-ws="rad"${S.shape.rad?" checked":""}>Attacks deal Radiant</label>`:""}<label class="chk" title="Usually your equipment merges with the form and has no effect"><input type="checkbox" data-ws="worn"${S.shape.worn?" checked":""}>The form wears my magic items</label></div>
     <div class="muted" style="font-size:.85rem">You keep your HP, INT, WIS, CHA, class features and feats. ${wsL()>=18?"You can cast spells without a costly Material component.":wsMoon()?"Only your Circle of the Moon spells can be cast.":"You can't cast spells."} Your species traits and your weapons wait for your own form.</div></div>`;
@@ -6694,7 +6695,8 @@ function renderShapeTab(){const btn=document.querySelector('[data-tab="shape"]')
     <p class="muted" style="margin:0;font-size:.85rem">Beasts of the SRD 5.2.1. Want more? Create or import a creature of type Beast in the DM Combat Tracker on this device: it appears here with the “Tracker” tag. Ask your DM first. Pictures: The Battle for Wesnoth, Archaic Era and game-icons.net (<a href="beasts/CREDITS.txt" target="_blank" rel="noopener">credits and licences</a>).</p></div>`;
   const x=res("cls:druid:ws"),N=wsCount(),f=S.forms||[],n=f.filter(Boolean).length,cur=shapeNow();
   $("wsHead").innerHTML=`<header><h2>Wild Shape</h2>${x?useBtn("Wild Shape",resLeft(x),x.max,"key|cls:druid:ws"):""}</header>
-    <div>Bonus Action, up to <b>${wsHours()} h</b>. Forms up to <b>CR ${crT(wsCr())}</b>${wsFly()?", Fly Speed allowed":", without a Fly Speed until level 8"}. <b>+${wsL()*(wsMoon()?3:1)}</b> Temporary HP each time.</div>
+    <div>Bonus Action, up to <b>${wsHours()} h</b>. Forms up to <b>CR ${crT(wsCr())}</b>${wsFly()?", Fly Speed allowed":", without a Fly Speed until level 8"}.</div>
+    <div class="wsHp"><span class="muted">Your HP after you transform</span><b>${num(S.hp)} / ${hpMax()} <em>+${Math.max(num(S.hpTemp),wsTmp())}</em></b><span class="muted">You keep your own HP and gain ${wsTmp()} Temporary HP (${wsMoon()?"Circle of the Moon: 3 × your Druid level":"your Druid level"}). ${num(S.hpTemp)>wsTmp()?"You already have "+num(S.hpTemp)+", so you keep those. ":""}Added by itself.</span></div>
     ${wsMoon()?`<div class="muted">Circle of the Moon: AC at least ${13+mod("wis")}, higher CR, three times the Temporary HP${wsL()>=6?", Radiant attacks and WIS added to CON saves":""}.</div>`:""}
     ${cur?`<div class="notice"><b>You are a ${esc(cur.n)} now.</b> <button data-act="wsLeave">Leave the form</button></div>`:""}`;
   const taken=new Set(f.filter(Boolean)),next=[[4,6],[8,8]].find(([l])=>wsL()<l),A=wsAll(),G=[...new Set(A.filter(wsSee).map(b=>b.cr))].sort((p,q)=>CRV(p)-CRV(q));

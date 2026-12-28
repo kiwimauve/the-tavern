@@ -30,12 +30,12 @@ body{margin:0;color:var(--chalk);font:1.125rem/1.6 var(--body);min-height:100vh;
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
     linear-gradient(180deg,rgba(20,13,8,.35) 0%,rgba(20,13,8,.55) 40%,rgba(20,13,8,.88) 100%),
-    url("assets/tavern-dragon.jpg") 0 20%/cover no-repeat,
+    url("assets/tavern-sunset.jpg") 0 20%/cover no-repeat,
     var(--soot)}
-@media (max-aspect-ratio:1/1){body::before{background-position:0 0,92% 20%,0 0}} /* the sign must not hide the dragon's head */
+@media (max-aspect-ratio:1/1){body::before{background-position:0 0,100% 20%,0 0}} /* upright screens: the tavern; wide ones: the dragon left of the sign */
 @media (max-width:700px){body::before{background:
     linear-gradient(180deg,rgba(20,13,8,.4) 0%,rgba(20,13,8,.65) 40%,rgba(20,13,8,.9) 100%),
-    url("assets/tavern-dragon-small.jpg") 14% 0/cover no-repeat,
+    url("assets/tavern-sunset-small.jpg") 75% 0/cover no-repeat,
     var(--soot)}}
 /* Text that sits right on the painting gets a soft shadow to stay readable. */
 .intro,.notes,footer{text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.6)}
@@ -133,7 +133,7 @@ dialog::backdrop{background:rgba(10,6,3,.72)}
 </style>
 <script src="firebase-config.js"></script>
 <script src="account.js"></script>
-<meta name="version" content="1.29.1">
+<meta name="version" content="1.29.3">
 <script src="feedback.js"></script>
 </head>
 <body>
@@ -177,9 +177,9 @@ dialog::backdrop{background:rgba(10,6,3,.72)}
 
 <script>
 /* To add a tool: put its folder in tools/ and add one entry here. */
-const SITE_VERSION="1.29.1";
+const SITE_VERSION="1.29.3";
 const TOOLS=[
-  {name:"Character Sheet",who:"For players",href:"tools/character-sheet/",cta:"Open the character sheet",version:"1.37.0",
+  {name:"Character Sheet",who:"For players",href:"tools/character-sheet/",cta:"Open the character sheet",version:"1.37.2",
    desc:"An interactive 2024 character sheet: a step-by-step character creator with point buy, click any bonus to roll, a turn helper for fights, species from every 5e book, multiclassing, subclasses, prepared spells with the 2024 rules, feats, magic items, level up, session notes in folders, PDF import and a printable PDF with checkboxes."},
   {name:"DM Combat Tracker",who:"For the Dungeon Master",href:"tools/combat-tracker/",cta:"Open the combat tracker",version:"1.11.0",
    desc:"Run a fight from start to finish: initiative order, the SRD bestiary with clickable stat blocks, monster attacks in one click, your saved party and the encounter difficulty."},
