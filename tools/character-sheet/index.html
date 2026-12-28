@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.37.0">
+<meta name="version" content="1.37.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -347,7 +347,7 @@ html.shaped #attacks,html.shaped .atkHd{display:none!important}.skDup{display:bl
 .petCard{display:flex;flex-direction:column;gap:8px}.petTop{display:flex;gap:10px;align-items:center}.petCard .bPic{width:72px;height:72px}.petHp{position:relative;height:20px;border-radius:6px;background:var(--sunk);overflow:hidden;margin-top:4px;font-size:.8rem}.petHp i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--good) 45%,transparent)}.petHp b{position:relative;z-index:1;padding:0 8px;line-height:20px}
 .petRow{flex-wrap:nowrap}.petRow input{width:84px;flex:none}.petAt{flex-wrap:nowrap}.petAt .roll{flex:1 1 auto}.petAt button{padding-left:9px;padding-right:9px}.petTc{border:1px solid var(--line);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:8px}.petTc .bPic{width:52px;height:52px}
 html.phone .bHd{flex-wrap:wrap}html.phone .bHd .row{width:100%}
-.bHd .bNm{flex:1;min-width:0}.bxP{display:flex;gap:9px;align-items:center}.bPic{position:relative;flex:none;width:58px;height:58px;border-radius:9px;overflow:hidden;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.bPic svg{width:72%;height:72%}.bPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bHd .bNm{flex:1;min-width:0}.bSt{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0 4px}.bSt span{padding:2px 9px;border-radius:7px;border:1px solid var(--line);background:var(--surface);font-size:.8rem;white-space:nowrap}.bSt b{font-size:1.02rem;font-variant-numeric:tabular-nums}.bSt .h{border-color:var(--good);box-shadow:inset 3px 0 0 var(--good)}.bxP{display:flex;gap:9px;align-items:center}.bPic{position:relative;flex:none;width:58px;height:58px;border-radius:9px;overflow:hidden;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.bPic svg{width:72%;height:72%}.bPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .bPic img{object-fit:contain!important;padding:3px;object-position:50% 50%!important}.bxP .bi{display:block}html.phone .sbPic{width:150px;height:112px}html.phone .sbPic .be{width:108px;height:104px}html.phone .sbPic .av{width:78px;height:78px}
 #bgBeast{position:fixed;right:min(24vw,330px);bottom:0;width:min(46vw,560px);height:min(66vh,560px);z-index:0;pointer-events:none;color:var(--accent);display:grid;place-items:end center}#bgBeast[hidden]{display:none}#bgBeast.alone{right:0;width:min(62vw,760px);height:min(82vh,760px)}
 #bgBeast img,#bgBeast svg{width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}html.phone #bgBeast{right:0;width:78vw;height:46vh}
@@ -751,7 +751,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.37.0";
+const APP_VERSION="1.37.1";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -6669,7 +6669,7 @@ const WSF={q:"",cr:"",mv:"",open:new Set()};
 const bFull=b=>`<div class="bFull"><div class="bAb">${["STR","DEX","CON"].map((k,i)=>`<span><b>${k}</b> ${b.ab[i]} (${fmt(Math.floor((b.ab[i]-10)/2))})</span>`).join("")}</div>
   ${b.se?`<div class="bTr"><b>Senses</b> ${esc(b.se)}</div>`:""}${b.sk?`<div class="bTr"><b>Skills</b> ${esc(Object.entries(b.sk).map(([k,v])=>(SKILLS.find(s=>s[0]===k)||[,k])[1]+" "+fmt(v)).join(", "))}</div>`:""}${b.res?`<div class="bTr"><b>Resistances</b> ${esc(b.res)}</div>`:""}
   ${(b.tr||[]).map(bLine).join("")}${[...(b.ac_||[]),...(b.ba||[]),...(b.re||[])].map(x=>Array.isArray(x)?bLine(x):bLine([x.n,"Attack "+fmt(x.h)+", "+x.r+": "+x.d.map(([e,t])=>e+" "+t).join(" + ")+"."+(x.x?" "+x.x:"")])).join("")}</div>`;
-const bSum=b=>"AC "+Math.max(b.ac,wsMoon()?13+mod2("wis"):0)+" · "+spdT(b),mod2=a=>mod(a);
+const bAc=b=>Math.max(b.ac,wsMoon()?13+mod2("wis"):0),bSum=b=>b.hp+" HP · AC "+bAc(b)+" · "+spdT(b),bStat=b=>`<div class="bSt"><span class="h"><b>${b.hp}</b> HP</span><span><b>${bAc(b)}</b> AC</span><span><b>${esc(b.cr)}</b> CR</span></div>`,mod2=a=>mod(a);
 const bBest=b=>{const a=[...(b.ac_||[])].filter(x=>!Array.isArray(x)).map(x=>x.n+" "+fmt(x.h)+", "+x.d.map(d=>d[0]).join("+"));return (b.m>1?"×"+b.m+" · ":"")+a.join(" / ")};
 function formSet(i,n){S.forms=S.forms||[];const old=S.forms[i]||"";if(n===old)return;
   const go=used=>{while(S.forms.length<=i)S.forms.push("");S.forms[i]=n;wsKeep(n);if(used)S.formSwap=0;while(S.forms.length&&!S.forms[S.forms.length-1])S.forms.pop();S.example=false;renderShapeTab();refresh();save()};
@@ -6695,6 +6695,7 @@ function renderShapeTab(){const btn=document.querySelector('[data-tab="shape"]')
   const x=res("cls:druid:ws"),N=wsCount(),f=S.forms||[],n=f.filter(Boolean).length,cur=shapeNow();
   $("wsHead").innerHTML=`<header><h2>Wild Shape</h2>${x?useBtn("Wild Shape",resLeft(x),x.max,"key|cls:druid:ws"):""}</header>
     <div>Bonus Action, up to <b>${wsHours()} h</b>. Forms up to <b>CR ${crT(wsCr())}</b>${wsFly()?", Fly Speed allowed":", without a Fly Speed until level 8"}. <b>+${wsL()*(wsMoon()?3:1)}</b> Temporary HP each time.</div>
+    <div class="muted" style="font-size:.85rem">In a form you keep your own Hit Points (2024 rule). The HP on each creature is what a wild one has.</div>
     ${wsMoon()?`<div class="muted">Circle of the Moon: AC at least ${13+mod("wis")}, higher CR, three times the Temporary HP${wsL()>=6?", Radiant attacks and WIS added to CON saves":""}.</div>`:""}
     ${cur?`<div class="notice"><b>You are a ${esc(cur.n)} now.</b> <button data-act="wsLeave">Leave the form</button></div>`:""}`;
   const taken=new Set(f.filter(Boolean)),next=[[4,6],[8,8]].find(([l])=>wsL()<l),A=wsAll(),G=[...new Set(A.filter(wsSee).map(b=>b.cr))].sort((p,q)=>CRV(p)-CRV(q));
@@ -6702,7 +6703,7 @@ function renderShapeTab(){const btn=document.querySelector('[data-tab="shape"]')
   for(let i=0;i<Math.max(N,f.length);i++){const v=f[i]||"",b=bst(v),bad=b&&!wsOK(b),over=i>=N;
     h+=`<div class="box${v?" filled":""}${over||bad?" over":""}${v&&WSF.open.has(v)?" open":""}"><select data-fm="${i}" id="fm-${i}" aria-label="Known form ${i+1}"><option value="">${over?"Remove this form":"Choose a creature…"}</option>${G.map(c=>{const L=A.filter(q=>q.cr===c&&wsSee(q)&&(q.n===v||!taken.has(q.n)));return L.length?`<optgroup label="CR ${c}">${L.map(q=>`<option value="${esc(q.n)}"${q.n===v?" selected":""}>${esc(q.n)}</option>`).join("")}</optgroup>`:""}).join("")}${v&&(!b||bad||!wsSee(b))?`<option value="${esc(v)}" selected>${esc(v)}</option>`:""}</select>
       ${over?`<div class="bi bad">Over your limit: empty this box or another one</div>`:bad?`<div class="bi bad">Above what your level allows (CR ${esc(b.cr)}${b.sp.f&&!wsFly()?", Fly Speed":""})</div>`:""}
-      ${b?`<div class="bxP">${bPic(b.n)}<div><div class="bi"><b>CR ${esc(b.cr)}</b> · ${esc(b.z)} · ${esc(bSum(b))}</div><div class="bi muted">${esc(bBest(b))}</div></div></div><div class="row"><button class="cast" data-act="wsGo" data-v="${esc(b.n)}"${cur&&cur.n===b.n?" disabled":""}>${cur&&cur.n===b.n?"Current form":"Transform"}</button><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide details":"Details"}</button></div>${WSF.open.has(b.n)?bFull(b):""}`:over?"":`<div class="bi muted">Empty box</div>`}</div>`}
+      ${b?`<div class="bxP">${bPic(b.n)}<div>${bStat(b)}<div class="bi">${esc(b.z)} · ${esc(spdT(b))}</div><div class="bi muted">${esc(bBest(b))}</div></div></div><div class="row"><button class="cast" data-act="wsGo" data-v="${esc(b.n)}"${cur&&cur.n===b.n?" disabled":""}>${cur&&cur.n===b.n?"Current form":"Transform"}</button><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide details":"Details"}</button></div>${WSF.open.has(b.n)?bFull(b):""}`:over?"":`<div class="bi muted">Empty box</div>`}</div>`}
   if(next)for(let j=0;j<2;j++)h+=`<div class="box locked"><b>Locked</b><span class="muted">Unlocks at Druid level ${next[0]}</span></div>`;
   $("wsBoxes").innerHTML=h+`</div>`;
   if(WSF.cr&&!G.includes(WSF.cr))WSF.cr="";
@@ -6714,7 +6715,7 @@ function renderShapeTab(){const btn=document.querySelector('[data-tab="shape"]')
 function wsList(){const L=$("wsList");if(!L)return;const q=WSF.q.trim().toLowerCase(),all=wsPool(),M=all.filter(b=>(!WSF.cr||b.cr===WSF.cr)&&(!WSF.mv||b.sp[WSF.mv])&&(!q||(b.n+" "+b.z+" "+(b.se||"")+" "+[...(b.tr||[]),...(b.ac_||[]),...(b.ba||[])].map(x=>Array.isArray(x)?x.join(" "):x.n+" "+(x.x||"")+" "+x.d.map(d=>d[1]).join(" ")).join(" ")).toLowerCase().includes(q))).sort((a,b)=>CRV(b.cr)-CRV(a.cr)||a.n.localeCompare(b.n));
   const full=(S.forms||[]).slice(0,wsCount()).filter(Boolean).length>=wsCount();
   $("wsN").textContent=M.length===all.length?all.length+" creatures":M.length+" of "+all.length;
-  L.innerHTML=M.map(b=>`<div class="item bRow"><div class="bHd">${bPic(b.n)}<div class="bNm"><b>${esc(b.n)}</b> <span class="tag">CR ${esc(b.cr)}</span>${b.src?` <span class="tag ok" title="From ${esc(b.src)} in the DM Combat Tracker">Tracker</span>`:b.bk?` <span class="tag">${esc(b.bk)}</span>`:b.dm?` <span class="tag">${esc(b.dm)}</span>`:""} <span class="muted">${esc(b.z)} · ${esc(bSum(b))}</span><div class="muted">${esc(bBest(b))}</div></div><div class="row"><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide":"Details"}</button><button data-act="wsLearn" data-v="${esc(b.n)}">${full?"Replace…":"Learn"}</button></div></div>${WSF.open.has(b.n)?bFull(b):""}</div>`).join("")||`<div class="muted">No creature matches.</div>`}
+  L.innerHTML=M.map(b=>`<div class="item bRow"><div class="bHd">${bPic(b.n)}<div class="bNm"><b>${esc(b.n)}</b>${b.src?` <span class="tag ok" title="From ${esc(b.src)} in the DM Combat Tracker">Tracker</span>`:b.bk?` <span class="tag">${esc(b.bk)}</span>`:b.dm?` <span class="tag">${esc(b.dm)}</span>`:""}${bStat(b)}<div class="muted">${esc(b.z)} · ${esc(spdT(b))}</div><div class="muted">${esc(bBest(b))}</div></div><div class="row"><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide":"Details"}</button><button data-act="wsLearn" data-v="${esc(b.n)}">${full?"Replace…":"Learn"}</button></div></div>${WSF.open.has(b.n)?bFull(b):""}</div>`).join("")||`<div class="muted">No creature matches.</div>`}
 {const _r=refresh;refresh=function(){try{shapeCheck()}catch(e){console.error(e)}_r();try{shapeFields();renderShapePlay();renderShapeTab()}catch(e){console.error(e)}}}
 
 
