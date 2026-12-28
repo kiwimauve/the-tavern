@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.42.0">
+<meta name="version" content="1.42.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -768,7 +768,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.42.0";
+const APP_VERSION="1.42.1";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -7100,9 +7100,9 @@ function todoAll(){if(!S||S.example)return [];const o=[],add=(id,txt,go,n)=>o.pu
   if(!String(S.species||"").trim())add("species","Species","play|#species");else if(raceSubs().length&&!raceSub())add("lineage","Lineage of your species","play|#spSub");
   if(!String(S.background||"").trim())add("bg","Background","play|#background");
   if(ABILS.every(([k])=>num(S.abil[k])===10))add("abil","Ability scores","play|[data-b=\"abil.str\"]");
-  {const c=S.classes[0],need=((CLSK[c.cls]||[0])[0]||0)+(String(S.background||"").trim()?2:0)+S.classes.slice(1).filter(x=>["bard","ranger","rogue"].includes(x.cls)).length+(iz("bard",/Lore/,3)?3:0)+(cl("barbarian")>=3?1:0),have=SKILLS.filter(([k])=>num(S.skills[k])>=1).length;if(have<need)add("skills",nPl(need-have,"skill"),"play|#skills",need-have);
+  {const c=S.classes[0],need=((CLSK[c.cls]||[0])[0]||0)+(String(S.background||"").trim()?2:0)+S.classes.slice(1).filter(x=>["bard","ranger","rogue"].includes(x.cls)).length+(iz("bard",/Lore/,3)?3:0)+(cl("barbarian")>=3?1:0),have=SKILLS.filter(([k])=>num(S.skills[k])>=1).length;if(have<need)add("skills","Proficiency: choose "+nPl(need-have,"skill"),"play|sk",need-have);
     const ex=S.classes.reduce((n,x)=>{const L=cLvl(x);return n+({bard:L>=9?4:L>=2?2:0,rogue:L>=6?4:2,ranger:L>=9?3:L>=2?1:0,wizard:L>=2?1:0}[x.cls]||0)},0),hx=SKILLS.filter(([k])=>num(S.skills[k])>=2).length+(S.tools||[]).filter(x=>num(x.lvl)===2).length;
-    if(hx<ex)add("expert","Expertise in "+nPl(ex-hx,"skill")+": tap its dot twice","play|#skills",ex-hx)}
+    if(hx<ex)add("expert","Expertise: choose "+nPl(ex-hx,"skill"),"play|exp",ex-hx)}
   featSlots().forEach(sl=>{const pk=S.featPick[sl.key],F=pk&&FEATS[pk.id];
     if(!pk){add("feat:"+sl.key,sl.cat==="style"?"Fighting Style ("+sl.label+")":sl.cat==="origin"?sl.label:"Feat: "+sl.label,'feats|[data-fs="'+sl.key+'"]');return}
     if(!F)return;const d=document.createElement("template");d.innerHTML=featChoices(sl.key,F,pk.ch||{});const L=[...d.content.querySelectorAll("select[data-fc]")].filter(e=>e.options.length>1&&e.options[0].value===""&&!e.querySelector("option[selected]:not([value=''])"));
@@ -7114,6 +7114,16 @@ function todoAll(){if(!S||S.example)return [];const o=[],add=(id,txt,go,n)=>o.pu
   if(wsL()>=2){const f=S.forms||[],n=wsCount()-f.slice(0,wsCount()).filter(Boolean).length;if(n>0){let i=0;while(f[i])i++;add("ws",nPl(n,"Wild Shape form"),"shape|#fm-"+i,n)}}
   S.attacks.forEach((a,i)=>{if(a.name&&!atkProps(a).known)add("atk:"+a.name,"Weapon type: "+a.name,"atk|"+i)});
   return o}
+/* choose a skill from a list: "exp" = Expertise in a skill you are proficient in, "sk" = a new proficiency */
+const EXPSRC={bard:[[2,2,"Expertise"],[9,2,"Expertise"]],rogue:[[1,2,"Expertise"],[6,2,"Expertise"]],ranger:[[2,1,"Deft Explorer"],[9,2,"Expertise"]],wizard:[[2,1,"Scholar"]]},SCHOLAR=["arcana","history","investigation","medicine","nature","religion"];
+function skAsk(kind){const id=kind==="exp"?"expert":"skills",it=todoAll().find(x=>x.id===id);if(!it)return;const ab=a=>abName(a);let L,txt;
+  if(kind==="exp"){const src=S.classes.flatMap(c=>(EXPSRC[c.cls]||[]).filter(x=>cLvl(c)>=x[0]).map(x=>CLASSES[c.cls].n+" level "+x[0]+", "+x[2]+" ("+x[1]+")")),wz=S.classes.filter(c=>EXPSRC[c.cls]).every(c=>c.cls==="wizard");
+    L=SKILLS.filter(([k])=>skProf(k)===1&&num(S.skills[k])<2&&(!wz||SCHOLAR.includes(k))).map(([k,n,a])=>[k,n,ab(a)+" · "+fmt(skillBonus(k))+" becomes "+fmt(skillBonus(k)+pb())]);
+    txt="From "+src.join("; ")+". It doubles your Proficiency Bonus in a skill you're already proficient in. You choose which one."+(L.length?"":" You have no skill proficiency to put it in yet: choose your skills first.")}
+  else{const cs=CLSK[S.classes[0].cls]||[0],on=k=>Array.isArray(cs[1])?cs[1].includes(k):String(cs[1]||"").split(/[ ,]+/).includes(k);
+    L=SKILLS.filter(([k])=>!skProf(k)).map(([k,n,a])=>[k,n,ab(a)+(on(k)?" · on the "+CLASSES[S.classes[0].cls].n+" list":"")]).sort((x,y)=>/ list$/.test(y[2])-/ list$/.test(x[2]));
+    txt="Your class gives "+(cs[0]||0)+" skills from its own list, and your background gives 2."}
+  kxAsk(it.txt,txt,L,k=>{S.skills[k]=kind==="exp"?2:1;S.example=false;if(it.n>1)setTimeout(()=>skAsk(kind),60)})}
 const todoList=()=>{const g=S.todoIgn||{};return todoAll().filter(x=>x.n>num(g[x.id]))};
 let todoOpen=false,todoSig="";
 function todoDraw(){const tab=$("tab-play");if(!tab)return;let b=$("todoBar");if(!b){b=document.createElement("div");b.id="todoBar";b.className="todo";b.setAttribute("role","region");b.setAttribute("aria-label","Still to choose")}
@@ -7128,8 +7138,10 @@ Object.assign(ACT,{todoIgn:()=>{const L=todoList();S.todoIgn=Object.assign({},S.
   goto:v=>{let i=v.indexOf("|"),tab=v.slice(0,i),q=v.slice(i+1);
     if(tab==="atk"){const a=S.attacks[Number(q)];tab="play";if(a){openAtk.add(a);renderLists();q="#at-g-"+q}}
     if(q==="todo"){const x=todoAll().find(y=>y.go.startsWith(tab+"|"));q=x?x.go.slice(tab.length+1):""}
+    const pk=q==="exp"||q==="sk"?q:"";if(pk)q="#skills";
     if(ACT.askClose)ACT.askClose();document.querySelectorAll(".modal:not([hidden])").forEach(m=>m.hidden=true);$("toast").hidden=true;const tp=$("turnPanel");if(tp&&!tp.hidden)ACT.turnHide();
     const b=document.querySelector(`[data-tab="${tab}"]`);if(b&&!b.hidden)b.click();
+    if(pk)setTimeout(()=>skAsk(pk),140);
     setTimeout(()=>{const e=q&&document.querySelector(q);if(!e){window.scrollTo({top:0});return}const fb=e.closest(".foldB[data-shut]");if(fb)ACT.fold(fb.dataset.fold);for(let d=e.closest("details");d;d=d.parentElement&&d.parentElement.closest("details"))d.open=true;
       const w=e.matches("select,input")?e.closest(".box,.fslot label,label")||e:e;w.scrollIntoView({block:w.offsetHeight>window.innerHeight*.6?"start":"center"});if(w.offsetHeight>window.innerHeight*.6)window.scrollBy(0,-140);
       w.classList.remove("goHi");void w.offsetWidth;w.classList.add("goHi");setTimeout(()=>w.classList.remove("goHi"),2700);if(e.matches("select,button"))e.focus({preventScroll:true})},80)}});
