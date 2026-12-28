@@ -1,0 +1,114 @@
+PICTURES OF THE CREATURES: CREDITS AND LICENCES
+
+1. Paintings (the .webp files in this folder)
+
+The Battle for Wesnoth, https://www.wesnoth.org, by its artists, among them doofus-01, Kathrin Polikeit,
+Emilien Rotival, ZygoUgo, zookeeper and Jason Frailey. Licensed under the GNU GPL version 2 or later, or the
+Creative Commons Attribution-ShareAlike 4.0 licence, as stated on https://wiki.wesnoth.org/Wesnoth:Copyrights
+
+Archaic Era, add-on for The Battle for Wesnoth, https://github.com/doofus-01/wesnoth-Archaic_Era, by doofus-01.
+Licensed under Creative Commons Attribution-ShareAlike 4.0. Some of its pictures come from the version used by
+the card game Arcmage, https://arcmage.org (CC BY-SA 4.0).
+
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+GNU GPL 2:    https://www.gnu.org/licenses/old-licenses/gpl-2.0.html (copy: GPL-2.0.txt in this folder)
+
+Changes made here: trimmed, resized to 620 pixels at most, straight cut edges faded, one picture recoloured.
+These modified pictures are shared under the same licences. The rest of the site isn't covered by them.
+
+2. Silhouettes (in beast-art.json)
+
+https://game-icons.net, by Lorc, Delapouite and contributors, CC BY 3.0:
+https://creativecommons.org/licenses/by/3.0/
+
+3. File by file
+
+ae-attack-dog.webp: Archaic Era, images/portraits/attack-dog
+ae-blue-unicorn.webp: Archaic Era, images/portraits/blue-unicorn
+ae-chimera.webp: Archaic Era (picture as used by the card game Arcmage): Chimera
+ae-dove-spirit.webp: Archaic Era, images/portraits/dove_spirit
+ae-giant-toad.webp: Archaic Era (picture as used by the card game Arcmage): Giant_Toad
+ae-herrera-saurus.webp: Archaic Era (picture as used by the card game Arcmage): Herrera_Saurus
+ae-horse.webp: Archaic Era, images/portraits/horse
+ae-ice-owl.webp: Archaic Era (picture as used by the card game Arcmage): Ice_Owl
+ae-lunar-bug.webp: Archaic Era, images/portraits/lunar_bug
+ae-lynx.webp: Archaic Era (picture as used by the card game Arcmage): Lynx
+ae-mantis.webp: Archaic Era, images/portraits/mantis
+ae-mummy.webp: Archaic Era, images/portraits/mummy
+ae-ram.webp: Archaic Era, images/portraits/ram
+ae-sabrecat.webp: Archaic Era (picture as used by the card game Arcmage): Sabrecat
+ae-seal.webp: Archaic Era, images/portraits/seal
+ae-snapper.webp: Archaic Era, images/portraits/snapper
+ae-snow-beast.webp: Archaic Era (picture as used by the card game Arcmage): Snow_Beast
+ae-snow-owl.webp: Archaic Era (picture as used by the card game Arcmage): Snow_Owl
+ae-stymphallian.webp: Archaic Era, images/portraits/stymphallian
+ae-tamed-lizard.webp: Archaic Era (picture as used by the card game Arcmage): Tamed_Lizard
+ae-timber-wolf2.webp: Archaic Era, images/portraits/timber-wolf2
+ae-toad.webp: Archaic Era, images/portraits/toad
+ae-tortoise.webp: Archaic Era, images/portraits/tortoise
+ae-triceratops-horridus.webp: Archaic Era (picture as used by the card game Arcmage): Triceratops_Horridus
+ae-white-gorilla.webp: Archaic Era (picture as used by the card game Arcmage): White_Gorilla
+ant-giant.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/ant-giant
+ant-queen.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/ant-queen
+bat.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/bat
+bat-dread.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/bat-dread
+bat-red.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/bat-red
+bear.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/bear
+bear-alt.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/bear-alt
+big-icemonax.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/big-icemonax
+black-stallion.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/black-stallion
+caribe.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/caribe
+caribe-hunter.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/caribe-hunter
+cave-imp.webp: The Battle for Wesnoth, Sceptre of Fire, images/portraits/monsters/cave-imp
+crab.webp: The Battle for Wesnoth, The Deceivers Gambit, images/portraits/crab
+crocodile.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/crocodile
+cuttlefish.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/cuttlefish
+dragonfly.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/dragonfly
+falcon.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/falcon
+falcon-elder.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/falcon-elder
+fire-dragon.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/fire-dragon
+fire-guardian.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/fire_guardian
+flesh-golem.webp: The Battle for Wesnoth, Under the Burning Suns, images/portraits/monsters/flesh_golem
+ghost.webp: The Battle for Wesnoth, data/core/images/portraits/undead/ghost
+ghoul.webp: The Battle for Wesnoth, data/core/images/portraits/undead/ghoul
+giant-mudcrawler.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/giant-mudcrawler
+giant-rat.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/giant-rat
+giant-spider.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/giant-spider
+great-horse.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/great-horse
+gryphon.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/gryphon
+horse.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/horse
+jinn.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/jinn
+jumpcat.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/jumpcat
+jumping-spider.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/jumping-spider
+kraken.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/kraken
+naiad.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/naiad
+nibbler.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/nibbler
+nightmare.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/nightmare
+piglet.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/piglet
+polar-bear.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/bear-alt, recoloured
+raven.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/raven
+redtail-cat.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/redtail-cat
+revenant.webp: The Battle for Wesnoth, data/core/images/portraits/undead/revenant
+roc.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/roc
+scarab.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/scarab
+scorpion.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/scorpion
+scorpion-elder.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/scorpion-elder
+scorpion-rock.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/scorpion-rock
+scuttler.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/scuttler
+seahorse.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/seahorse
+shyde.webp: The Battle for Wesnoth, data/core/images/portraits/elves/shyde
+skeleton.webp: The Battle for Wesnoth, data/core/images/portraits/undead/skeleton
+small-icemonax.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/small-icemonax
+soulless.webp: The Battle for Wesnoth, data/core/images/portraits/undead/soulless
+stoat.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/stoat
+sylph.webp: The Battle for Wesnoth, data/core/images/portraits/elves/sylph
+tritail-cat.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/tritail-cat
+war-harbinger.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/war-harbinger
+water-serpent.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/water-serpent
+white-horse.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/white-horse
+wolf-chewing.webp: The Battle for Wesnoth, data/core/images/portraits/wolves/wolf-chewing
+wolf-dark.webp: The Battle for Wesnoth, data/core/images/portraits/wolves/wolf-dark
+wolf-red.webp: The Battle for Wesnoth, data/core/images/portraits/wolves/wolf-red
+woodland-boar.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/woodland_boar
+wyvern.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/wyvern
+yeti.webp: The Battle for Wesnoth, data/core/images/portraits/monsters/yeti
