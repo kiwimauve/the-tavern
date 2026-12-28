@@ -35,12 +35,22 @@
   // stats/<YYYY-MM-DD>: browsers (once per browser per day), members (once per signed-in browser per day),
   // signins, signups, feedback, v_<page> (once per browser per day and page). Keys must match firestore.rules.
   function today() { var d = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
+  // A visit is marked as counted ("1") only once the server has it. While it is on its way the mark is "p<time>", so another
+  // open tab doesn't count it too; if the page closes before the answer, the mark goes away and the next page counts it.
+  var sending = {};
+  function noStats() { try { return localStorage.getItem("tavern-nostats") === "1"; } catch (e) { return false; } }
   function bump(field, oncePerDay) {
-    if (!B || !B.bump || TOOL === "admin") return;
+    if (!B || !B.bump || TOOL === "admin" || (oncePerDay && noStats())) return;
     var day = today(), flag = "tavern-seen:" + day + ":" + field;
-    try { if (oncePerDay) { if (localStorage.getItem(flag)) return; localStorage.setItem(flag, "1"); } } catch (e) {}
-    B.bump("stats/" + day, field).catch(function () { try { if (oncePerDay) localStorage.removeItem(flag); } catch (e) {} });
+    if (oncePerDay) {
+      if (sending[flag]) return;
+      try { var f = localStorage.getItem(flag); if (f && (f.charAt(0) !== "p" || Date.now() - Number(f.slice(1)) < 60000)) return; localStorage.setItem(flag, "p" + Date.now()); } catch (e) {}
+      sending[flag] = true;
+    }
+    B.bump("stats/" + day, field).then(function () { if (oncePerDay) { delete sending[flag]; try { localStorage.setItem(flag, "1"); } catch (e) {} } },
+      function () { if (oncePerDay) { delete sending[flag]; try { localStorage.removeItem(flag); } catch (e) {} } });
   }
+  window.addEventListener("pagehide", function () { Object.keys(sending).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); });
   function pageVisit() { bump("browsers", true); if (DATA_TOOL === TOOL) bump("v_" + TOOL.replace(/-/g, "_"), true); }
   (function tidy() { try { var d = today(), del = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("tavern-seen:") === 0 && k.indexOf("tavern-seen:" + d) !== 0) del.push(k); } del.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} })();
 
