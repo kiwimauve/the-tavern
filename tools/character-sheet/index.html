@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.34.0">
+<meta name="version" content="1.35.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -726,7 +726,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 
 <script>
 "use strict";
-const APP_VERSION="1.34.0";
+const APP_VERSION="1.35.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -3059,8 +3059,13 @@ const riderFits=(x,a)=>{if(x.when)return !!a&&x.when(a);const f=FITS[x.key];retu
 let gwmSkip=()=>false,baSrc=()=>"";
 const isChampion=()=>S.classes.some(c=>c.cls==="fighter"&&c.sub==="Champion");
 const critFor=a=>isChampion()&&isSpellAtk(a)?20:classMech().critMin; // Improved Critical: weapons and Unarmed Strikes only
+/* Dueling: a Melee weapon in one hand and no other weapon (a Shield is fine). A one-handed weapon in the off-hand slot of the equipment view turns it off. */
+const swordsStyle=k=>S.classes.some(c=>c.cls==="bard"&&/Swords/.test(c.sub||"")&&cLvl(c)>=3)&&chv("c:bard:swst","")===k;
+const duelStyle=()=>hasF("st_dueling")||swordsStyle("duel");
+const offWeapon=()=>S.items.find(it=>{if(it.loc!=="worn"||it.slot!=="off"||it.arm&&it.arm.k)return false;const c=atkWeapon({name:it.name});return !!c&&!/Two-Handed/.test(c.props||"")})||null;
+const duelFits=a=>{const p=atkProps(a);return p.known&&p.weapon&&p.melee&&!p.two&&!/^(Two-Weapon Fighting|Dual Wielder)$/.test(baSrc())};
 /* the extra attack of the Light property doesn't add your modifier to its damage, unless a style or feat says so */
-const lightExtra=a=>/^(Two-Weapon Fighting|Dual Wielder)$/.test(baSrc())&&mod(a.abil)>0&&!hasF("st_twf")&&!(hasF("xbowexp")&&(atkProps(a).w||{}).n==="Hand Crossbow");
+const lightExtra=a=>/^(Two-Weapon Fighting|Dual Wielder)$/.test(baSrc())&&mod(a.abil)>0&&!hasF("st_twf")&&!swordsStyle("twf")&&!(hasF("xbowexp")&&(atkProps(a).w||{}).n==="Hand Crossbow");
 function gwNotes(a){const p=atkProps(a),o=[],F=k=>hasF(k)&&FEATS[k].n;
   if(!p.known)return [a.name?"Weapon not recognized: choose its type here so that your feats and features apply.":""].filter(Boolean);
   if(!p.weapon){if(mod(a.abil)>0&&a.grip!=="x"&&!num(a.dmgAdj))o.push("A spell doesn't add your modifier to its damage unless a feature says so. If yours doesn't, choose “Spell” as the type.");
@@ -3068,6 +3073,7 @@ function gwNotes(a){const p=atkProps(a),o=[],F=k=>hasF(k)&&FEATS[k].n;
   if(p.range)o.push("Range "+p.range+" ft"+(p.melee?" when thrown":"")+": Disadvantage beyond "+p.range.split("/")[0]+" ft"+(p.ranged&&F("sharpshooter")?" (not for you: "+F("sharpshooter")+")":"")+".");
   if(archOn(a))o.push("Archery: +2 to hit (included).");
   if(hasF("st_thrown")&&p.thrown)o.push(F("st_thrown")+": +2 damage when thrown"+(thrownNow(a)?" (included)":" (tick it above the list)")+".");
+  if(duelStyle()&&p.melee&&!p.two)o.push("Dueling: +2 damage while you hold no other weapon"+(offWeapon()?" (off: "+(offWeapon().name||"a weapon")+" is in your off hand)":" (added to the roll)")+".");
   if(p.heavy&&F("gwm"))o.push(F("gwm")+": +"+pb()+" damage with the Attack action.");
   if(gwfOn(a))o.push("Great Weapon Fighting: a 1 or 2 on a damage die counts as a 3.");
   if(p.ranged&&F("sharpshooter"))o.push(F("sharpshooter")+": ignores Half and Three-Quarters Cover, no Disadvantage in melee.");
@@ -6407,6 +6413,7 @@ refresh=function(){_kxRefresh();try{renderComp()}catch(e){console.error(e)}};
 /* styles and feats that change a damage roll */
 KX.mech.push(o=>{const P=S.attacks.map(a=>[a,atkProps(a)]),any=f=>P.some(([a,p])=>f(a,p)),R=x=>o.riders.push(Object.assign({type:"",mode:"once",def:false},x));
   if(hasFeat("st_thrown")&&any((a,p)=>p.thrown&&!thrownNow(a)))R({key:"f:thrown",n:"Thrown, "+FEATS.st_thrown.n,dice:"2",mode:"toggle",only:"Thrown weapons",when:a=>atkProps(a).thrown&&!thrownNow(a)});
+  if(duelStyle()){o.riders=o.riders.filter(x=>x.key!=="c:bard:duel");const off=offWeapon();if(any((a,p)=>p.known&&p.melee&&!p.two))R({key:"f:duel",n:"Dueling",dice:"2",mode:"toggle",def:!off,only:off?(off.name||"a weapon")+" is in your off hand":"one-handed melee weapon, no other weapon",when:duelFits})}
   if(hasFeat("savage")&&any((a,p)=>p.weapon))R({key:"f:savage",fx:1,n:FEATS.savage.n+": roll the dice twice, keep the best",dice:"",when:a=>atkProps(a).weapon});
   if(hasFeat("piercer")&&any((a,p)=>p.weapon&&a.type==="piercing"))R({key:"f:piercer",fx:1,n:FEATS.piercer.n+": reroll the lowest die",dice:"",only:"piercing",when:a=>a.type==="piercing"});
   /* species: extra damage on a hit */
