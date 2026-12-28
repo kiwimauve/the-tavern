@@ -32,7 +32,14 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     linear-gradient(180deg,rgba(20,13,8,.35) 0%,rgba(20,13,8,.55) 40%,rgba(20,13,8,.88) 100%),
     url("assets/tavern-sunset.jpg") 0 20%/cover no-repeat,
     var(--soot)}
-@media (max-aspect-ratio:1/1){body::before{background-position:0 0,100% 20%,0 0}} /* upright screens: the tavern; wide ones: the dragon left of the sign */
+/* Screens a little wider than tall: slide the painting so the sign doesn't hide the dragon. */
+@media (max-aspect-ratio:17/10){body::before{background-position:0 0,45% 20%,0 0}}
+/* Upright tablets: a wider view, from the dragon on its peak to the tavern, that fades into the room behind the menu. */
+@media (max-aspect-ratio:1/1){body::before{background:
+    linear-gradient(180deg,rgba(20,13,8,.3) 0%,rgba(20,13,8,.5) 40%,rgba(20,13,8,.88) 100%),
+    linear-gradient(180deg,rgba(20,13,8,0) 55%,var(--soot) 100%) 0 0/100% 85vw no-repeat,
+    url("assets/tavern-sunset.jpg") 74% 0/150% auto no-repeat,
+    var(--soot)}}
 @media (max-width:700px){body::before{background:
     linear-gradient(180deg,rgba(20,13,8,.4) 0%,rgba(20,13,8,.65) 40%,rgba(20,13,8,.9) 100%),
     url("assets/tavern-sunset-small.jpg") 75% 0/cover no-repeat,
@@ -133,7 +140,7 @@ dialog::backdrop{background:rgba(10,6,3,.72)}
 </style>
 <script src="firebase-config.js"></script>
 <script src="account.js"></script>
-<meta name="version" content="1.29.3">
+<meta name="version" content="1.29.4">
 <script src="feedback.js"></script>
 </head>
 <body>
@@ -177,7 +184,7 @@ dialog::backdrop{background:rgba(10,6,3,.72)}
 
 <script>
 /* To add a tool: put its folder in tools/ and add one entry here. */
-const SITE_VERSION="1.29.3";
+const SITE_VERSION="1.29.4";
 const TOOLS=[
   {name:"Character Sheet",who:"For players",href:"tools/character-sheet/",cta:"Open the character sheet",version:"1.37.2",
    desc:"An interactive 2024 character sheet: a step-by-step character creator with point buy, click any bonus to roll, a turn helper for fights, species from every 5e book, multiclassing, subclasses, prepared spells with the 2024 rules, feats, magic items, level up, session notes in folders, PDF import and a printable PDF with checkboxes."},
