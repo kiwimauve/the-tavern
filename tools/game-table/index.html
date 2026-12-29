@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.1.0">
+<meta name="version" content="1.2.0">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -99,7 +99,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 @media (max-width:760px){
   html.remote #pOrder{max-width:calc(100% - 76px);left:10px;transform:none;padding:5px 8px;gap:4px}html.remote #pOrder span{font-size:.85rem;padding:3px 7px}.lg{display:none}.bar{padding:6px 8px;gap:6px}.bar h1,.bar #ver,.bar #cloud{display:none}.bar button{padding:7px 9px}.bar #mapBtn{flex:1 1 60px;max-width:none;text-align:left}.bar .sp{display:none}
   #strip{padding:5px 8px;gap:6px}#encPick{max-width:104px;padding:6px 4px}
-  #tools{left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));flex-direction:row;justify-content:space-between;gap:0}#tools button{min-width:0;flex:1;padding:5px 2px}
+  #tools{left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));flex-direction:row;justify-content:space-between;gap:0}#tools button{min-width:0;flex:1;padding:5px 1px;font-size:.64rem}
   #dock{left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom))}.sheet{max-height:46vh}
 }
 </style>
@@ -139,7 +139,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 <a href="../../" id="tavernHome" aria-label="Back to The Tavern home page" title="Back to The Tavern" style="position:fixed;right:10px;bottom:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2a1d14;color:#f0c46a;border:1px solid #a07c45;font:700 13px/1.2 Georgia,serif;text-decoration:none;opacity:.88">&#8962; The Tavern</a>
 <script>
 "use strict";
-const APP_VERSION="1.1.0";
+const APP_VERSION="1.2.0";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -171,7 +171,7 @@ const M=()=>st.maps.find(m=>m.id===st.cur)||st.maps[0]||null;
 let tool="move",sel=null,selArea=null,meas=null,here=false,RM=null; // here: this window shows the players' view; RM: this person plays in someone else's game
 let ao={k:"sphere",ft:20,c:0},fo={mode:"reveal",ft:10,box:false},go={n:0};
 let saveT;
-function save(){st.updated=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{kSet("state",JSON.parse(JSON.stringify(st)));cloudQ("state")},300);tellP()}
+function save(){st.updated=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{kSet("state",JSON.parse(JSON.stringify(st)));cloudQ("state")},300);tellP();if(!PV&&!RM)envTick()}
 async function boot(){const s=await kGet("state");if(s&&s.maps)st=Object.assign(st,s);pics=(await kGet("pics"))||{};if(!M())st.cur="";else st.cur=M().id}
 
 /* ---------- pictures ---------- */
@@ -193,7 +193,7 @@ async function addMapFile(f,into){if(!f)return;if(!/^image\//.test(f.type||"imag
   if(!g.sure){setTool("grid");toast("Line the grid up with your map: set the squares across, or draw a box over a few squares")}}
 function newMap(o){const s=o.w/o.cols,m={id:uid(),name:o.name,img:o.img||"",w:o.w,h:o.h,bg:o.bg||"",g:{s,ox:0,oy:0,show:true,tone:"dark"},fogOn:false,fogV:0,tok:{},own:[],areas:[],turn:{r:0,id:null},made:Date.now()};
   st.maps.push(m);openMap(m.id);if(o.img)cloudQ("img:"+m.id);return m}
-function openMap(id){st.cur=id;sel=selArea=meas=null;fogLoad();fit();save();close_();drawUi()}
+function openMap(id){st.cur=id;sel=selArea=selE=meas=null;fogLoad();fit();save();close_();drawUi()}
 
 /* ---------- creatures: the Combat Tracker's fight, then the table's own tokens ---------- */
 let TRK=null,trk=null; // TRK: the tracker's functions, trk: its last state
@@ -207,7 +207,7 @@ const hpSt=c=>c.max>0?c.hp<=0?"down":c.hp/c.max<=.25?"low":c.hp/c.max<=.5?"mid":
 const baseName=c=>(c.ref||c.name).toLowerCase();
 /* the portrait of a character sheet kept in this browser, by name */
 let sheets=[];
-function readSheets(){sheets=[];try{const r=JSON.parse(localStorage.getItem("dnd-2024-roster-v1")||"null");Object.keys(r&&r.list||{}).forEach(k=>{try{const s=JSON.parse(localStorage.getItem("dnd-2024-sheet-v2:"+k)||"null");if(s&&s.name&&!s.example)sheets.push({cid:k,name:String(s.name),por:/^data:image\//.test(s.portrait||"")?s.portrait:"",hp:num(s.hp),max:num(s.hpMax),sum:r.list[k].sum||""})}catch(e){}})}catch(e){}}
+function readSheets(){sheets=[];try{const r=JSON.parse(localStorage.getItem("dnd-2024-roster-v1")||"null");Object.keys(r&&r.list||{}).forEach(k=>{try{const s=JSON.parse(localStorage.getItem("dnd-2024-sheet-v2:"+k)||"null");if(s&&s.name&&!s.example)sheets.push({cid:k,name:String(s.name),por:/^data:image\//.test(s.portrait||"")?s.portrait:"",dv:Math.max(0,...(String(s.traits||"").match(/Darkvision (\d+)/gi)||[]).map(x=>num(x.replace(/\D+/,"")))),hp:num(s.hp),max:num(s.hpMax),sum:r.list[k].sum||""})}catch(e){}})}catch(e){}}
 function picOf(c){const b=baseName(c);if(pics[b])return "p:"+b;if(c.kind==="pc"){const s=small["s:"+b]||sheets.find(x=>x.por&&x.name.toLowerCase()===b);if(s)return "s:"+b}return ART[c.ref||c.name]?"a:"+ART[c.ref||c.name]:""}
 const small={}; // small square copies, shown on the tokens and sent to the players' window
 function picImg(k){if(!k)return null;if(k[0]==="a")return loadImg(k,"../character-sheet/beasts/"+k.slice(2)+".webp");const n=k.slice(2);if(k[0]==="p")return pics[n]||small[k]?loadImg(k+(pics[n]||"").length,pics[n]||small[k]):null;
@@ -220,20 +220,20 @@ function fogSize(m){const k=Math.min(1,1200/Math.max(m.w,m.h));fogC.width=Math.m
 function fogScan(){fogBits=fogX.getImageData(0,0,fogC.width,fogC.height).data;paint()}
 function fogPut(url,cb){if(!url){fogScan();cb&&cb();return}const i=new Image();i.onload=()=>{fogX.globalCompositeOperation="copy";fogX.drawImage(i,0,0,fogC.width,fogC.height);fogX.globalCompositeOperation="source-over";fogScan();cb&&cb()};i.src=url}
 async function fogLoad(){const m=M();fogBits=null;if(!m)return;fogFor=m.id;fogSize(m);let f=await kGet("fog:"+m.id);if((!f||f.v<m.fogV)&&!PV){const r=await cloudFog(m);if(r)f=r}if(fogFor!==m.id)return;
-  if(m.fogOn&&!f){fogX.fillStyle="#000";fogX.fillRect(0,0,fogC.width,fogC.height);fogScan()}else fogPut(f&&f.d);tellFog()}
+  if(m.fogOn&&!f){fogX.fillStyle="#000";fogX.fillRect(0,0,fogC.width,fogC.height);fogScan()}else fogPut(f&&f.d,()=>{envK="";envTick()});tellFog()}
 function fogSave(){const m=M();m.fogV=Date.now();kSet("fog:"+m.id,{v:m.fogV,d:fogC.toDataURL("image/png")});cloudQ("fog:"+m.id);save();fogScan();tellFog()}
 const w2f=(m,x,y)=>[(m.g.ox+x*m.g.s)/m.w*fogC.width,(m.g.oy+y*m.g.s)/m.h*fogC.height]; // squares -> mask pixels
 function fogAt(x,y){const m=M();if(!m.fogOn||!fogBits)return m.fogOn;const [a,b]=w2f(m,x,y),i=Math.floor(a),j=Math.floor(b);if(i<0||j<0||i>=fogC.width||j>=fogC.height)return true;return fogBits[(j*fogC.width+i)*4+3]>120}
 function fogDab(x0,y0,x1,y1){const m=M(),[a,b]=w2f(m,x0,y0),[c,d]=w2f(m,x1,y1),r=fo.ft/10*m.g.s/m.w*fogC.width;fogX.globalCompositeOperation=fo.mode==="reveal"?"destination-out":"source-over";fogX.strokeStyle=fogX.fillStyle="#000";fogX.lineCap="round";fogX.lineWidth=r*2;fogX.beginPath();fogX.moveTo(a,b);fogX.lineTo(c,d+.01);fogX.stroke();fogX.globalCompositeOperation="source-over"}
 function fogBox(x0,y0,x1,y1){const m=M(),[a,b]=w2f(m,Math.min(x0,x1),Math.min(y0,y1)),[c,d]=w2f(m,Math.max(x0,x1),Math.max(y0,y1));if(fo.mode==="reveal")fogX.clearRect(a,b,c-a,d-b);else{fogX.fillStyle="#000";fogX.fillRect(a,b,c-a,d-b)}}
-function fogAll(hide){const m=M();undoPush(true);m.fogOn=hide||m.fogOn;fogX.clearRect(0,0,fogC.width,fogC.height);if(hide){fogX.fillStyle="#000";fogX.fillRect(0,0,fogC.width,fogC.height)}fogSave();drawUi()}
-const hiddenFor=c=>{const t=M().tok[c.id];if(!t||c.kind==="pc")return false;const z=szOf(c);return !!t.h||M().fogOn&&fogAt(t.x+z/2,t.y+z/2)};
+function fogAll(hide){const m=M();undoPush(true);m.fogOn=hide||m.fogOn;fogX.clearRect(0,0,fogC.width,fogC.height);if(hide){fogX.fillStyle="#000";fogX.fillRect(0,0,fogC.width,fogC.height)}envK="";fogSave();drawUi()}
+const hiddenFor=c=>{const t=M().tok[c.id];if(!t||c.kind==="pc")return false;const z=szOf(c);return !!t.h||M().fogOn&&fogAt(t.x+z/2,t.y+z/2)||envHidden(c,t,z)};
 
 /* ---------- undo ---------- */
 let UND=[];
-function undoPush(fog){const m=M();UND.push({id:m.id,j:JSON.stringify({tok:m.tok,own:m.own,areas:m.areas,fogOn:m.fogOn}),fog:fog?fogC.toDataURL("image/png"):null});if(UND.length>25)UND.shift()}
+function undoPush(fog){const m=M();UND.push({id:m.id,j:JSON.stringify({tok:m.tok,own:m.own,areas:m.areas,fogOn:m.fogOn,env:m.env}),fog:fog?fogC.toDataURL("image/png"):null});if(UND.length>25)UND.shift()}
 function undoDrop(){UND.pop()}
-function undo(){const u=UND.pop(),m=u&&st.maps.find(x=>x.id===u.id);if(!m){toast("Nothing left to undo");return}Object.assign(m,JSON.parse(u.j));if(st.cur!==m.id){st.cur=m.id;fogLoad();fit()}if(selArea&&!m.areas.some(a=>a.id===selArea))selArea=null;
+function undo(){const u=UND.pop(),m=u&&st.maps.find(x=>x.id===u.id);if(!m){toast("Nothing left to undo");return}const o=JSON.parse(u.j);if(!o.env)delete m.env;Object.assign(m,o);if(st.cur!==m.id){st.cur=m.id;fogLoad();fit()}if(selArea&&!m.areas.some(a=>a.id===selArea))selArea=null;
   if(u.fog)fogPut(u.fog,fogSave);save();drawUi()}
 
 /* ---------- distances: 2024 rules, 5 ft per square, diagonals too unless the 5-10-5 option is on ---------- */
@@ -260,10 +260,12 @@ function draw(){cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle="#15110e";cx.fillR
   const x0=-cam.x*cam.z,y0=-cam.y*cam.z,w=m.w*cam.z,h=m.h*cam.z,im=mapImg(m);
   if(im){cx.imageSmoothingQuality="high";cx.drawImage(im,x0,y0,w,h)}else{cx.fillStyle=m.bg||"#3a3128";cx.fillRect(x0,y0,w,h);if(m.img){cx.fillStyle="#f4ead6";cx.font="16px "+FONT;cx.textAlign="center";cx.fillText(m.gone?"This map's picture isn't on this device":"Loading the map…",x0+w/2,y0+h/2)}}
   if(m.g.show||(!P&&tool==="grid"))gridDraw(m,x0,y0,w,h,!P&&tool==="grid");
+  const ev=envView();if(!P)darkDraw(ev,x0,y0,w,h);doorsDraw(ev);if(!P)envMarks(m);
   const A=P?pS.areas:m.areas;A.forEach(a=>areaDraw(a,!P&&a.id===selArea));
   const L=P?(RM?pS.tokens.map(rmTok):pS.tokens):creatures().filter(c=>m.tok[c.id]).map(c=>tokOf(c,false));
   L.sort((a,b)=>(b.sz-a.sz)||((a.sel?1:0)-(b.sel?1:0)));
   if(!P)L.forEach(t=>tokDraw(t));else L.forEach(t=>{if(t.kind!=="pc")tokDraw(t)});
+  if(P)darkDraw(ev,x0,y0,w,h);
   if(m.fogOn){cx.save();cx.beginPath();cx.rect(x0,y0,w,h);cx.clip();cx.globalAlpha=P?1:.55;cx.drawImage(fogC,x0,y0,w,h);cx.restore()}
   if(P)L.forEach(t=>{if(t.kind==="pc")tokDraw(t)});
   const ms=RM?meas:P?pS.meas:meas;if(ms)measDraw(ms);
@@ -301,7 +303,7 @@ try{chan=new BroadcastChannel("tavern-table")}catch(e){}
 function scene(){const m=M();if(!m)return null;const L=creatures().filter(c=>m.tok[c.id]&&!hiddenFor(c)),tn=turnNow(),nm=c=>c.kind==="mon"&&!st.names?"Monster":c.name;
   const q=meas&&!meas.secret?{ax:meas.ax,ay:meas.ay,bx:meas.bx,by:meas.by,txt:meas.pub||meas.txt}:null;
   const O=creatures().filter(c=>(c.kind==="pc"||m.tok[c.id]&&!hiddenFor(c))&&c.kind!=="obj"&&(linked()||c.init!=null));
-  return {map:{id:m.id,img:m.img,w:m.w,h:m.h,bg:m.bg,g:m.g,fogOn:m.fogOn},areas:m.areas,tokens:L.map(c=>tokOf(c,true)),meas:q,round:tn.r,order:tn.r?O.map(c=>({n:nm(c),cur:c.id===tn.id,d:c.kind!=="pc"&&c.hp<=0&&c.max>0})):[]}}
+  return {env:envScene(m,true),map:{id:m.id,img:m.img,w:m.w,h:m.h,bg:m.bg,g:m.g,fogOn:m.fogOn},areas:m.areas,tokens:L.map(c=>tokOf(c,true)),meas:q,round:tn.r,order:tn.r?O.map(c=>({n:nm(c),cur:c.id===tn.id,d:c.kind!=="pc"&&c.hp<=0&&c.max>0})):[]}}
 let tq=0;function tellP(){if(PV||RM)return;gTick();if(!chan||tq)return;tq=setTimeout(()=>{tq=0;chan.postMessage({t:"scene",s:scene()})},45);if(here)pBarDraw()}
 function tellFog(){if(PV||RM)return;gFog();if(!chan)return;const m=M();if(m)chan.postMessage({t:"fog",id:m.id,d:m.fogOn?fogC.toDataURL("image/png"):""})}
 function tellPics(){if(PV||RM||!chan)return;const o={...small};Object.keys(pics).forEach(k=>o["p:"+k]=pics[k]);chan.postMessage({t:"pics",p:o})}
@@ -329,10 +331,11 @@ cv.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button>1)ret
   if(PT.size===2){dragCancel();const [a,b]=[...PT.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:cam.z,wx:(a[0]+b[0])/2/cam.z+cam.x,wy:(a[1]+b[1])/2/cam.z+cam.y};return}
   if(PT.size>2)return;const m=PM();
   if(RM&&m&&e.button!==1&&rmDown(p))return;
-  if(isP()||!m||e.button===1){drag={k:"pan",p,c:{...cam}};return}
+  if(isP()||!m||e.button===1){drag={k:"pan",p,c:{...cam},tap:!!RM};return}
   const [x,y]=cell(p[0],p[1]);
   if(tool==="measure"){const a=[Math.floor(x)+.5,Math.floor(y)+.5];drag={k:"meas",a};meas={ax:a[0],ay:a[1],bx:a[0],by:a[1],txt:"0 ft"};paint();return}
   if(tool==="fog"){if(!m.fogOn){toast("Hide the map first, then reveal it as the party explores");drag={k:"pan",p,c:{...cam}};return}undoPush(true);drag={k:"fog",l:[x,y],s:[x,y]};if(!fo.box){fogDab(x,y,x,y);paint()}return}
+  if(tool==="scene"){scDown(p,x,y,m);return}
   if(tool==="grid"){if(go.n)drag={k:"gbox",s:[x,y],p0:p};else drag={k:"grid",p,ox:m.g.ox,oy:m.g.oy};return}
   if(tool==="area"){const h=topArea(p[0],p[1]);if(!h){undoPush();const free=ao.k==="cube"&&(ao.ft/5)%2===1,s=v=>free?Math.floor(v)+.5:ao.k==="cone"||ao.k==="line"?Math.round(v*2)/2:Math.round(v),a={id:uid(),k:ao.k,ft:ao.ft,x:s(x),y:s(y),a:-Math.PI/2,c:COLORS[ao.c][0]};m.areas.push(a);selArea=a.id;sel=null;drag={k:ao.k==="cone"||ao.k==="line"?"aim":"areaMove",id:a.id,o:[a.x-x,a.y-y],isNew:true,free,s};paint();tellP();return}}
   const t=tool==="move"?topTok(p[0],p[1]):null;
@@ -346,6 +349,7 @@ cv.addEventListener("pointermove",e=>{if(!PT.has(e.pointerId))return;const p=pos
   const [x,y]=cell(p[0],p[1]);
   if(g.k==="meas"){meas.bx=Math.floor(x)+.5;meas.by=Math.floor(y)+.5;meas.txt=feet(meas.bx-meas.ax,meas.by-meas.ay)+" ft";paint();tellP();return}
   if(g.k==="mine"){rmMove(g,x,y,p);return}
+  if((g.k==="seg"||g.k==="light"||g.k==="erase")&&scMove(g,x,y,p,m))return;
   if(g.k==="fog"){if(fo.box){g.box=[g.s[0],g.s[1],x,y]}else{fogDab(g.l[0],g.l[1],x,y);g.l=[x,y]}paint();return}
   if(g.k==="gbox"){g.box=[g.s[0],g.s[1],x,y];paint();return}
   if(g.k==="grid"){m.g.ox=g.ox+(p[0]-g.p[0])/cam.z;m.g.oy=g.oy+(p[1]-g.p[1])/cam.z;g.did=true;paint();return}
@@ -356,7 +360,9 @@ function moveMeas(c,f,t){const z=szOf(c),d=feet(t.x-f.x,t.y-f.y),tn=turnNow(),k=
   meas=d?{ax:f.x+z/2,ay:f.y+z/2,bx:t.x+z/2,by:t.y+z/2,txt:d+" ft"+(tn.id===c.id&&(was||sp)?" · "+all+(sp?" of "+sp:"")+" this turn":sp?" of "+sp:""),pub:d+" ft",over:sp>0&&(tn.id===c.id?all:d)>sp,secret:hiddenFor(c)}:null}
 function up(e){if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(pinch){if(PT.size<2)pinch=null;return}const g=drag,m=PM();drag=null;if(!g)return;
   if(g.k==="mine"){rmUp(g);return}
-  if(g.k==="pan"){if(g.tap&&!isP()&&m){const p=g.p,[x,y]=cell(p[0],p[1]),a=[...m.areas].reverse().find(q=>inArea(q,x,y));if(a&&selArea!==a.id){selArea=a.id;sel=null}else sel=selArea=null;drawUi()}return}
+  if((g.k==="seg"||g.k==="light"||g.k==="erase")&&scUp(g,m))return;
+  if(g.k==="pan"&&g.tap!==false&&RM&&m){const d=hitDoor(...g.p);if(d)rmDoor(d);return}
+  if(g.k==="pan"){if(g.tap&&!isP()&&m){if(tool==="move"&&scTap(g.p,m))return;const p=g.p,[x,y]=cell(p[0],p[1]),a=[...m.areas].reverse().find(q=>inArea(q,x,y));if(a&&selArea!==a.id){selArea=a.id;sel=null}else sel=selArea=null;drawUi()}return}
   if(g.k==="tok"){if(!g.moved){sel=sel===g.id?null:g.id;selArea=null;drawUi();return}meas=null;const t=m.tok[g.id],d=feet(t.x-g.from.x,t.y-g.from.y),tn=turnNow();if(!d){undoDrop();paint();return}if(tn.id===g.id){const k=tn.r+":"+g.id;m.mv={k,ft:(m.mv&&m.mv.k===k?m.mv.ft:0)+d}}save();drawUi();return}
   if(g.k==="meas"){tellP();clearTimeout(up.t);up.t=setTimeout(()=>{if(!drag){meas=null;paint();tellP()}},6000);return}
   if(g.k==="fog"){if(fo.box&&g.box)fogBox(...g.box);fogSave();return}
@@ -364,10 +370,10 @@ function up(e){if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(pinch){i
   if(g.k==="gbox"){if(g.box){const b=g.box,w=Math.abs(b[2]-b[0]),h=Math.abs(b[3]-b[1]),s=(w+h)/2/go.n;if(s>.05){const G=m.g;regrid(m,clamp(G.s*s,8,m.w),G.ox+Math.min(b[0],b[2])*G.s,G.oy+Math.min(b[1],b[3])*G.s);go.n=0;save()}}drawUi();return}
   if(g.k==="areaMove"||g.k==="aim"){if(!g.moved&&!g.isNew){selArea=g.id;sel=null}save();drawUi()}}
 cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",e=>{dragCancel();PT.delete(e.pointerId);pinch=null});
-function dragCancel(){const g=drag,m=PM();drag=null;if(!g||!m)return;meas=null;if(g.k==="mine"){RM.pend=null;paint();return}if(g.k==="tok"&&g.moved){Object.assign(m.tok[g.id],g.from);undoDrop()}if(g.k==="areaMove"&&g.moved){Object.assign(m.areas.find(a=>a.id===g.id),g.from);undoDrop()}if((g.k==="areaMove"||g.k==="aim")&&g.isNew){m.areas=m.areas.filter(a=>a.id!==g.id);selArea=null;undoDrop()}if(g.k==="grid"){m.g.ox=g.ox;m.g.oy=g.oy}if(g.k==="fog"){const u=UND.pop();fogPut(u.fog)}paint();tellP()}
+function dragCancel(){const g=drag,m=PM();drag=null;if(!g||!m)return;meas=null;if(g.k==="mine"){RM.pend=null;paint();return}if(g.k==="erase"||g.k==="light"&&g.moved){const u=UND.pop();if(u){Object.assign(m,JSON.parse(u.j));selE=null}paint();return}if(g.k==="seg"){paint();return}if(g.k==="tok"&&g.moved){Object.assign(m.tok[g.id],g.from);undoDrop()}if(g.k==="areaMove"&&g.moved){Object.assign(m.areas.find(a=>a.id===g.id),g.from);undoDrop()}if((g.k==="areaMove"||g.k==="aim")&&g.isNew){m.areas=m.areas.filter(a=>a.id!==g.id);selArea=null;undoDrop()}if(g.k==="grid"){m.g.ox=g.ox;m.g.oy=g.oy}if(g.k==="fog"){const u=UND.pop();fogPut(u.fog)}paint();tellP()}
 /* keep the grid's corner inside the first square, so that tokens don't jump when the grid is redrawn */
-function regrid(m,s,ox,oy){const g=m.g,f=v=>{const r=((v%s)+s)%s;return r>s-.01?0:r},nx=f(ox),ny=f(oy),X=x=>(g.ox+x*g.s-nx)/s,Y=y=>(g.oy+y*g.s-ny)/s;m.own.concat(trk?trk.list:[]).forEach(c=>{const t=m.tok[c.id];if(!t)return;const z=(t.sz||SIZES[c.size]||1)/2;t.x=snapTo(X(t.x+z)-z,z*2);t.y=snapTo(Y(t.y+z)-z,z*2)});m.areas.forEach(a=>{a.x=Math.round(X(a.x)*2)/2;a.y=Math.round(Y(a.y)*2)/2});g.s=s;g.ox=nx;g.oy=ny}
-function gridNorm(m){const s=m.g.s,f=v=>{let r=((v%s)+s)%s;return r>s-.01?0:r},ox=f(m.g.ox),oy=f(m.g.oy),dx=Math.round((m.g.ox-ox)/s),dy=Math.round((m.g.oy-oy)/s);m.g.ox=ox;m.g.oy=oy;if(dx||dy){Object.values(m.tok).forEach(t=>{t.x+=dx;t.y+=dy});m.areas.forEach(a=>{a.x+=dx;a.y+=dy})}}
+function regrid(m,s,ox,oy){const g=m.g,f=v=>{const r=((v%s)+s)%s;return r>s-.01?0:r},nx=f(ox),ny=f(oy),X=x=>(g.ox+x*g.s-nx)/s,Y=y=>(g.oy+y*g.s-ny)/s;m.own.concat(trk?trk.list:[]).forEach(c=>{const t=m.tok[c.id];if(!t)return;const z=(t.sz||SIZES[c.size]||1)/2;t.x=snapTo(X(t.x+z)-z,z*2);t.y=snapTo(Y(t.y+z)-z,z*2)});m.areas.forEach(a=>{a.x=Math.round(X(a.x)*2)/2;a.y=Math.round(Y(a.y)*2)/2});if(m.env){m.env.w.concat(m.env.d).forEach(q=>{q.a=[X(q.a[0]),Y(q.a[1])];q.b=[X(q.b[0]),Y(q.b[1])]});m.env.l.forEach(l=>{l.x=X(l.x);l.y=Y(l.y)})}g.s=s;g.ox=nx;g.oy=ny}
+function gridNorm(m){const s=m.g.s,f=v=>{let r=((v%s)+s)%s;return r>s-.01?0:r},ox=f(m.g.ox),oy=f(m.g.oy),dx=Math.round((m.g.ox-ox)/s),dy=Math.round((m.g.oy-oy)/s);m.g.ox=ox;m.g.oy=oy;if(dx||dy){Object.values(m.tok).forEach(t=>{t.x+=dx;t.y+=dy});m.areas.forEach(a=>{a.x+=dx;a.y+=dy});if(m.env){m.env.w.concat(m.env.d).forEach(q=>{q.a=[q.a[0]+dx,q.a[1]+dy];q.b=[q.b[0]+dx,q.b[1]+dy]});m.env.l.forEach(l=>{l.x+=dx;l.y+=dy})}}}
 const zLim=z=>{const m=isP()?pS&&pS.map:M();if(!m)return z;const a=Math.min(W/m.w,H/m.h);return clamp(z,a*.4,Math.max(a*12,140/m.g.s))};
 function zoomAt(k,px,py){const z=zLim(cam.z*k),wx=px/cam.z+cam.x,wy=py/cam.z+cam.y;cam={z,x:wx-px/z,y:wy-py/z};camMine=true;paint()}
 cv.addEventListener("wheel",e=>{e.preventDefault();const p=pos(e);zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),p[0],p[1])},{passive:false});
@@ -405,13 +411,13 @@ function tidyTok(){if(sel&&!getC(sel))sel=null}
 function trkOpen(on){const a=$("app");if(on===a.classList.contains("trkOn"))return;a.classList.toggle("trkOn",on);$("trkBtn").setAttribute("aria-pressed",on);setTimeout(sizeCv,0)}
 
 /* ---------- the interface ---------- */
-const IC={move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',measure:'<path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/>',area:'<path d="M12 3 21 19c-5 2.7-13 2.7-18 0z"/>',fog:'<path d="M6 17h11a4 4 0 0 0 .6-7.9A6 6 0 0 0 6 10a3.6 3.6 0 0 0 0 7zM5 21h10"/>',grid:'<path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',undo:'<path d="M8 5 4 9l4 4M4 9h9a6 6 0 0 1 0 12h-3"/>'};
-const TN=[["move","Move"],["measure","Measure"],["area","Area"],["fog","Fog"],["grid","Grid"]];
-function setTool(t){tool=t;if(t!=="move")sel=null;if(t!=="area"&&t!=="move")selArea=null;meas=null;go.n=0;drawUi()}
+const IC={move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',measure:'<path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/>',area:'<path d="M12 3 21 19c-5 2.7-13 2.7-18 0z"/>',fog:'<path d="M6 17h11a4 4 0 0 0 .6-7.9A6 6 0 0 0 6 10a3.6 3.6 0 0 0 0 7zM5 21h10"/>',grid:'<path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',scene:'<path d="M6 21V4h9v17M3 21h18M15 6l4 1.5V21M12 12.5v.5"/>',undo:'<path d="M8 5 4 9l4 4M4 9h9a6 6 0 0 1 0 12h-3"/>'};
+const TN=[["move","Move"],["measure","Measure"],["area","Area"],["fog","Fog"],["scene","Scene"],["grid","Grid"]];
+function setTool(t){tool=t;if(t!=="move")sel=null;if(t!=="area"&&t!=="move")selArea=null;if(t!=="scene"&&t!=="move")selE=null;meas=null;go.n=0;drawUi()}
 let tOpt="",condOpen=false;
 const bt=(a,v,l,on,x)=>`<button data-act="${a}" data-v="${esc(v)}"${on===undefined?"":` aria-pressed="${!!on}"${on?' class="on"':""}`} ${x||""}>${l}</button>`;
 function setHTML(e,h){if(e._h===h)return;const f=document.activeElement,id=f&&e.contains(f)&&f.id,v=id&&f.value;e._h=h;e.innerHTML=h;if(id&&$(id)){$(id).focus();if($(id).value!==v&&f.tagName==="INPUT")$(id).value=v}}
-function drawUi(){if(PV)return;if(RM){rmUi();return}const m=M(),L=creatures(),tn=turnNow();
+function drawUi(){if(PV)return;if(RM){rmUi();return}if(sel||selArea)selE=null;const m=M(),L=creatures(),tn=turnNow();
   $("mapBtn").textContent=m?m.name+" ▾":"Maps";$("trkBtn").hidden=!st.link;
   $("empty").hidden=!!m;$("tools").hidden=$("zoom").hidden=!m;if(!m)setHTML($("empty"),`<div class="panel" style="text-align:center;align-items:center;max-width:460px"><h2>Put your first map on the table</h2><p class="muted" style="margin:0">Use any map picture you have. The grid goes on top, then your tokens. You can also start with an empty grid.</p><div class="row" style="justify-content:center"><label class="btn btn-accent">Choose a picture<input type="file" accept="image/*" data-file="new"></label>${bt("blank","","Empty grid")}</div><div class="muted small" style="border-top:1px solid var(--line);padding-top:10px;width:100%">Playing in someone else's game? ${bt("join","","Join a game")}</div></div>`);
   setHTML($("tools"),TN.map(([k,n])=>`<button data-act="tool" data-v="${k}" aria-pressed="${tool===k}"${tool===k?' class="on"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join("")+`<button data-act="undo"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.undo}</svg>Undo</button>`);
@@ -427,9 +433,10 @@ function optDraw(m){const o=$("opt");let h="";if(m&&tool==="measure")h=`<div cla
   if(m&&tool==="area"&&!selArea)h=`<div class="col" style="gap:8px"><div class="row"><div class="seg" role="group" aria-label="Shape">${Object.keys(AN).map(k=>`<button data-act="aK" data-v="${k}" aria-pressed="${ao.k===k}">${AN[k]}</button>`).join("")}</div><label class="row" style="gap:6px;flex-wrap:nowrap"><input id="aFt" type="number" inputmode="numeric" min="5" step="5" value="${ao.ft}" style="width:76px" aria-label="Size in feet"><span class="muted small">ft${ao.k==="sphere"?" radius":""}</span></label></div><div class="row"><div class="chips">${[10,15,20,30,60].map(n=>bt("aFt",n,n+" ft",ao.ft===n)).join("")}</div>${COLORS.map((c,i)=>`<button class="sw" data-act="aC" data-v="${i}" aria-pressed="${ao.c===i}" aria-label="${c[1]} color" title="${c[1]}" style="background:${c[0]}"></button>`).join("")}</div><div class="muted small">${ao.k==="cone"||ao.k==="line"?"Press where it starts, then drag to aim.":"Tap where it goes, then drag to move it."}</div></div>`;
   if(m&&tool==="fog")h=m.fogOn?`<div class="col" style="gap:8px"><div class="row"><div class="seg" role="group" aria-label="Brush">${bt("fM","reveal","Reveal",fo.mode==="reveal")}${bt("fM","hide","Hide",fo.mode==="hide")}</div><div class="seg" role="group" aria-label="Shape of the brush">${bt("fB","","Brush",!fo.box)}${bt("fB","1","Room",fo.box)}</div>${fo.box?"":`<div class="chips">${[5,10,20,40].map(n=>bt("fS",n,n+" ft",fo.ft===n)).join("")}</div>`}</div><div class="row">${bt("fParty","","Reveal 30 ft around players")}${bt("fAll","1","Hide all")}${bt("fAll","","Reveal all")}${bt("fOff","","Turn fog off")}</div><div class="muted small">${fo.box?"Drag a box over a room.":"Paint with your finger or the mouse."} Your players see only what is revealed.</div></div>`
     :`<div class="col" style="gap:8px"><div>With the fog, your players see only the parts of the map you reveal.</div><div>${bt("fAll","1","Hide the whole map",undefined,"style=\"font-weight:700\"")}</div></div>`;
+  if(m&&tool==="scene"&&!selE)h=envOpt(m);
   if(m&&tool==="grid"){const n=m.w/m.g.s;h=`<div class="col" style="gap:8px"><div class="row"><span>Squares across</span>${bt("gN","-1","−")}<input id="gN" type="number" inputmode="decimal" step="0.1" min="2" value="${Math.round(n*100)/100}" style="width:84px" aria-label="Squares across">${bt("gN","1","+")}<label class="chk"><input type="checkbox" id="gShow"${m.g.show?" checked":""}><span>Show the grid</span></label>${bt("gTone","",m.g.tone==="light"?"Light lines":"Dark lines")}</div><div class="row"><span class="muted small">Or draw a box over</span>${[1,3,5].map(k=>bt("gBox",k,k+" × "+k+" squares",go.n===k)).join("")}</div><div class="muted small">${go.n?`Drag a box over ${go.n} × ${go.n} squares of your map.`:"Drag the map to slide the grid over it. Pinch or use the wheel to zoom."}</div></div>`}
   o.hidden=!h;setHTML(o,h);}
-function cardDraw(m){const k=$("card");const a=m&&selArea&&m.areas.find(q=>q.id===selArea),c=m&&sel&&getC(sel);if(!a&&!c){k.hidden=true;k._h="";return}k.hidden=false;
+function cardDraw(m){const k=$("card");if(m&&!sel&&!selArea&&envCard(k,m))return;const a=m&&selArea&&m.areas.find(q=>q.id===selArea),c=m&&sel&&getC(sel);if(!a&&!c){k.hidden=true;k._h="";return}k.hidden=false;
   if(a){const T=inIt(a),mon=T.filter(q=>!q.own&&q.kind!=="pc");setHTML(k,`<div class="col" style="gap:8px"><header><h2>${a.ft} ft ${AN[a.k]}</h2><button class="btn-ghost" data-act="desel" aria-label="Close">✕</button></header>
     ${T.length?`<div class="tl" style="grid-template-columns:minmax(0,1fr) auto"><input id="aDmg" type="number" inputmode="numeric" min="0" placeholder="Damage to deal" aria-label="Damage to deal">${bt("aAll","full","Full to all",undefined,'class="btn-bad"')}</div>${T.map(q=>`<div class="tl"><span><b>${esc(q.name)}</b> <span class="muted small">${q.max>0?q.hp+" / "+q.max:""}</span></span>${q.max>0?bt("aHit",q.id+"|full","Full")+bt("aHit",q.id+"|half","Half"):"<span></span><span></span>"}</div>`).join("")}`:`<div class="muted">No creature in this area.</div>`}
     <div class="row">${mon.length?bt("aSave","",`Saving throws (${mon.length})`,undefined,'title="Open the monster saves of the Combat Tracker"'):""}${a.k==="cone"||a.k==="line"?bt("aTurn","-1","⟲","","aria-label=\"Turn left\"").replace(' aria-pressed="false"',"")+bt("aTurn","1","⟳","","aria-label=\"Turn right\"").replace(' aria-pressed="false"',""):""}<span style="flex:1"></span>${bt("aDel","","Remove the area")}</div></div>`);return}
@@ -449,15 +456,15 @@ function mapsDlg(){open_("Maps",`<div class="row"><label class="btn btn-accent">
   st.maps.forEach(async m=>{if(thumbs[m.id]||!m.img)return;const u=await kGet("img:"+m.img);if(!u)return;const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=144;c.height=100;const s=Math.max(144/i.naturalWidth,100/i.naturalHeight);c.getContext("2d").drawImage(i,(144-i.naturalWidth*s)/2,(100-i.naturalHeight*s)/2,i.naturalWidth*s,i.naturalHeight*s);thumbs[m.id]=c.toDataURL("image/jpeg",.7);const r=$("dlgP").querySelector(`[data-mn="${m.id}"]`);if(r){const h=r.closest(".mapRow").firstElementChild,n=new Image();n.alt="";n.src=thumbs[m.id];h.replaceWith(n)}};i.src=u})}
 function blankDlg(){open_("Empty grid",`<div class="row" style="flex-wrap:nowrap"><label class="f">Squares across<input id="bW" type="number" inputmode="numeric" value="30" min="4" max="100"></label><label class="f">Squares down<input id="bH" type="number" inputmode="numeric" value="20" min="4" max="100"></label></div><div class="row" role="radiogroup" aria-label="Ground">${[["#55624a","Grass"],["#5d554a","Stone"],["#a08a62","Sand"],["#6a4b32","Wood"],["#8fa3ad","Snow"]].map(([c,n],i)=>`<label class="chk" style="align-items:center"><input type="radio" name="bG" value="${c}"${i?"":" checked"}><span class="row" style="gap:6px"><i style="width:22px;height:22px;border-radius:5px;background:${c};display:inline-block"></i>${n}</span></label>`).join("")}</div><button class="btn-accent" data-act="blankGo">Create the map</button>`)}
 let addK="mon";
-function addDlg(){readSheets();const have=new Set(creatures().map(c=>c.name.toLowerCase())),S=sheets.filter(s=>!have.has(s.name.toLowerCase()));
-  open_("Add a token",`${S.length?`<div class="col" style="gap:6px"><span class="muted small">Characters from the character sheet on this device</span><div class="chips">${S.map(s=>`<button data-act="addSheet" data-v="${esc(s.name)}">+ ${esc(s.name)}</button>`).join("")}</div></div>`:""}<div class="seg" role="group" aria-label="Kind" style="align-self:flex-start">${[["pc","Player"],["mon","Monster"],["npc","NPC"],["obj","Object"]].map(([k,n])=>`<button data-act="addK" data-v="${k}" aria-pressed="${addK===k}">${n}</button>`).join("")}</div>
+function addDlg(){readSheets();const have=new Set(creatures().map(c=>c.name.toLowerCase())),S=sheets.filter(s=>!have.has(s.name.toLowerCase())),npcL=st.link&&TRK&&TRK.npcs?TRK.npcs().filter(n=>!have.has(n.name.toLowerCase())).slice(0,16):[];
+  open_("Add a token",`${S.length?`<div class="col" style="gap:6px"><span class="muted small">Characters from the character sheet on this device</span><div class="chips">${S.map(s=>`<button data-act="addSheet" data-v="${esc(s.name)}">+ ${esc(s.name)}</button>`).join("")}</div></div>`:""}${npcL.length?`<div class="col" style="gap:6px"><span class="muted small">NPCs from the Tracker</span><div class="chips">${npcL.map(n=>`<button data-act="addNpc" data-v="${esc(n.name)}" title="${esc([n.role,n.place].filter(Boolean).join(", "))}">+ ${esc(n.name)}</button>`).join("")}</div></div>`:""}<div class="seg" role="group" aria-label="Kind" style="align-self:flex-start">${[["pc","Player"],["mon","Monster"],["npc","NPC"],["obj","Object"]].map(([k,n])=>`<button data-act="addK" data-v="${k}" aria-pressed="${addK===k}">${n}</button>`).join("")}</div>
   <div class="row" style="flex-wrap:nowrap"><label class="f" style="flex:2">Name<input id="nName" maxlength="40" placeholder="${addK==="obj"?"Chest":addK==="npc"?"Innkeeper":addK==="pc"?"Mektor":"Goblin"}"></label><label class="f" style="flex:1.2">Size<select id="nSize">${Object.keys(SIZES).map(z=>`<option${z==="Medium"?" selected":""}>${z}</option>`).join("")}</select></label></div>
   ${addK==="obj"?"":`<div class="row" style="flex-wrap:nowrap"><label class="f">Hit Points<input id="nHp" type="number" inputmode="numeric" min="0" placeholder="–"></label><label class="f">Initiative<input id="nIn" type="number" placeholder="–"></label><label class="f">How many<input id="nN" type="number" inputmode="numeric" min="1" max="12" value="1"></label></div>`}
   <button class="btn-accent" data-act="addGo">Add to the map</button><div class="muted small">${st.link?"These tokens live on this map only. For a monster with its attacks, or a player of your saved party, use the Tracker.":"These tokens live on this map only."}</div>`)}
 function addOwn(o,n){const m=M();if(!m){toast("Add a map first");return false}undoPush();let last;const [x,y]=mid();for(let i=0;i<n;i++){const c=Object.assign({id:uid(),name:n>1?o.name+" "+(i+1):o.name,kind:o.kind,size:o.size||"Medium",hp:o.hp||0,max:o.max||o.hp||0,temp:0,init:o.init??null,cond:{}},{});m.own.push(c);place(ownC(c),x,y);last=c}sel=n===1?last.id:null;selArea=null;if(tool!=="move")tool="move";save();drawUi();return true}
 function moreDlg(){const m=M(),c=getC(sel);if(!c)return;const t=m.tok[c.id],own=c.own&&m.own.find(q=>q.id===c.id),nz=Object.keys(SIZES).find(z=>SIZES[z]===(t&&t.sz)&&t&&t.sz)||c.size;
   open_(esc(c.name),`${own?`<div class="row" style="flex-wrap:nowrap"><label class="f" style="flex:2">Name<input id="oName" value="${esc(own.name)}" maxlength="40"></label><label class="f">Max HP<input id="oMax" type="number" min="0" value="${own.max||""}"></label><label class="f">Initiative<input id="oIn" type="number" value="${own.init??""}"></label></div>`:""}
-  <label class="f">Size on the map<select id="oSize">${Object.keys(SIZES).map(z=>`<option${z===nz?" selected":""}>${z}</option>`).join("")}</select></label>
+  <label class="f">Size on the map<select id="oSize">${Object.keys(SIZES).map(z=>`<option${z===nz?" selected":""}>${z}</option>`).join("")}</select></label>${envMore(c,t)}
   <div class="row"><label class="btn">Choose a picture<input type="file" accept="image/*" data-file="tok"></label>${pics[baseName(c)]?bt("picDel","","Remove the picture"):""}</div>
   <div class="row">${t?bt("off","","Take off the map"):""}${own?bt("ownDel","","Delete this token",undefined,'class="btn-bad"'):""}</div>`)}
 function playersDlg(){const two=!!chan&&!!window.open;open_("Players",`<div id="gBox" class="col" style="gap:8px"></div><h3 style="border-top:1px solid var(--line);padding-top:10px">On this device</h3><div class="muted">They see the revealed map, the tokens you haven't hidden and their own Hit Points. They never see a monster's Hit Points, only a red dot when it is Bloodied.</div>
@@ -475,7 +482,7 @@ let delMap=null;
 const ACT={
   toastX(){$("toast").hidden=true},close(){close_()},maps(){mapsDlg()},add(){if(!M()){toast("Add a map first");return}addDlg()},opts(){optsDlg()},players(){playersDlg()},
   trk(){trkLoad();trkOpen(!$("app").classList.contains("trkOn"))},tool(v){setTool(v)},undo(){undo()},zoom(v){zoomAt(num(v),W/2,H/2)},fit(){camMine=false;fit()},
-  desel(){sel=selArea=null;drawUi()},next(){nextTurn()},placeAll(){placeAll()},showAll(){undoPush();Object.values(M().tok).forEach(t=>delete t.h);save();drawUi()},
+  desel(){sel=selArea=selE=null;drawUi()},next(){nextTurn()},placeAll(){placeAll()},showAll(){undoPush();Object.values(M().tok).forEach(t=>delete t.h);save();drawUi()},
   chip(v){const m=M(),c=getC(v);if(!m||!c){toast("Add a map first");return}selArea=null;if(tool!=="move")tool="move";if(!m.tok[v]){undoPush();const [x,y]=mid();const t=place(c,x,y);sel=v;save();if(t.h)toast(c.name+" is hidden from your players for now")}else sel=sel===v?null:v;drawUi();if(sel)focusOn(v)},
   hp(how){const i=$("hpN"),n=i.value;if(!num(n)){i.focus();return}i.value="";i.blur();hp(sel,n,how)},hpUndo(){if(!lastHp)return;if(lastHp.own)undo();else{TRK.hpUndo(lastHp.x);pull();drawUi();tellP()}lastHp=null;$("toast").hidden=true},
   cond(k){cond(sel,k)},conds(){condOpen=!condOpen;drawUi()},eye(){undoPush();const t=M().tok[sel];if(t.h)delete t.h;else t.h=true;save();drawUi()},more(){moreDlg()},
@@ -492,6 +499,7 @@ const ACT={
   mapDel(v){const m=st.maps.find(x=>x.id===v);if(delMap!==v){delMap=v;toast("Delete “"+m.name+"” with its tokens and fog? Press ✕ again");setTimeout(()=>delMap=null,5000);return}delMap=null;st.maps=st.maps.filter(x=>x.id!==v);if(m.img)kDel("img:"+m.img);kDel("fog:"+v);cloudDel(m);UND=UND.filter(u=>u.id!==v);if(st.cur===v){st.cur=st.maps[0]?st.maps[0].id:"";sel=selArea=null;fogLoad();fit()}save();mapsDlg();drawUi()},
   addK(v){addK=v;const n=$("nName").value;addDlg();$("nName").value=n},addGo(){const h=$("nHp")?Math.floor(num($("nHp").value)):0,i=$("nIn")&&$("nIn").value!==""?num($("nIn").value):null;if(addOwn({name:$("nName").value.trim()||KIND[addK],kind:addK,size:$("nSize").value,hp:h,max:h,init:i},$("nN")?clamp(Math.floor(num($("nN").value))||1,1,12):1))close_()},
   addSheet(v){const s=sheets.find(x=>x.name===v);if(s&&addOwn({name:s.name,kind:"pc",hp:s.hp||s.max,max:s.max||s.hp},1))close_()},
+  addNpc(v){if(addOwn({name:v,kind:"npc"},1))close_()},
   pOpen(){const w=window.open("?view=players","tavernPlayers","width=1100,height=750");if(!w)toast("Your browser blocked the window. Allow pop-ups for this site, or show the players' view here");else{pWin=w;close_()}},here(){close_();setHere(!here)},pCam(){tellCam();close_()},
   full(){const e=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen().catch(()=>{});else toast("This browser has no full screen. Add the page to your Home Screen to get it")},
   fb(){close_();const b=[...document.querySelectorAll("#tavernDock button")][0];if(b)b.click()}
@@ -565,7 +573,7 @@ function gSync(){if(!ON.up||gSync.in)return;gSync.in=true;try{const G=st.game;G.
     else if(mine!==m.last){m.last=mine;const v=Math.max(Date.now(),num(G.sy[u])+1);G.sy[u]=v;(G.last=G.last||{})[u]=mine;save();jset(gp("sync/"+u),{v,hp:c.hp,temp:c.temp||0,conds:c.conds.filter(k=>k!=="Exhaustion"),exh:c.exh||0}).catch(gErr)}
     else if(sheetSig!==m.last&&seen)take();
     m.did=m.raw;m.first=false;if(Object.keys(x).length)setC(c,x)})}finally{gSync.in=false}}
-function gMove(u,d){const G=st.game;if(!G)return;G.mv=G.mv||{};if(!(d.at>num(G.mv[u])))return;G.mv[u]=d.at;const m=M(),c=gC(ON.mem[u]);if(!c||!m||d.m!==m.id){save();return}const t=m.tok[c.id];if(!t)return;const z=szOf(c),x=clamp(snapTo(num(d.x),z),-1,Math.ceil(m.w/m.g.s)),y=clamp(snapTo(num(d.y),z),-1,Math.ceil(m.h/m.g.s));
+function gMove(u,d){const G=st.game;if(!G)return;G.mv=G.mv||{};if(!(d.at>num(G.mv[u])))return;G.mv[u]=d.at;if(String(d.m).startsWith("door:")){gDoor(u,d.m.slice(5));save();return}const m=M(),c=gC(ON.mem[u]);if(!c||!m||d.m!==m.id){save();return}const t=m.tok[c.id];if(!t)return;const z=szOf(c),x=clamp(snapTo(num(d.x),z),-1,Math.ceil(m.w/m.g.s)),y=clamp(snapTo(num(d.y),z),-1,Math.ceil(m.h/m.g.s));
   if(x!==t.x||y!==t.y){undoPush();const ft=feet(x-t.x,y-t.y),tn=turnNow();t.x=x;t.y=y;if(tn.id===c.id){const k=tn.r+":"+c.id;m.mv={k,ft:(m.mv&&m.mv.k===k?m.mv.ft:0)+ft}}}ON.scene="";save();drawUi()}
 const invite=()=>location.origin+location.pathname+"?join="+st.game.code;
 function gDraw(){const b=$("gBox");if(!b)return;const G=st.game,me=GL&&GL.me();let h=`<h3>Online: each player on their own device</h3>`;
@@ -629,6 +637,115 @@ async function rmBoot(){const q=new URLSearchParams(location.search),code=GL?GL.
   if(code)setTimeout(()=>{if(!GL.me()){joinDlg(code);return}GL.find(code).then(d=>{const r=GL.mine().find(x=>x.g===d.g);if(r)rmEnter(r);else joinDlg(code)},()=>joinDlg(code))},0);return false}
 {const _m=ACT.maps;ACT.maps=()=>RM?rmDlg():_m();const _t=ACT.trk;ACT.trk=()=>{if(!RM){_t();return}trkOpen(!$("app").classList.contains("trkOn"))}}
 if(GL&&window.Tavern&&Tavern.onChange)Tavern.onChange(()=>{gDraw()});
+/* ---------- the scene: walls, doors, lights, and what the party can see ----------
+   m.env = {w:[{id,a,b}], d:[{id,a,b,open,lock,secret,tried}], l:[{id,x,y,k,b,d,c,off}], amb:"bright"|"dim"|"dark", auto}. Points are in squares, like the tokens; light radiuses in feet (b bright, d bright + dim).
+   Walls and closed doors stop sight and light. With "auto", the fog goes away where a player's token can see. */
+const ENV=m=>m.env||(m.env={w:[],d:[],l:[],amb:"bright",auto:false});
+const LK={candle:["Candle",5,10,"#ffb45e"],torch:["Torch",20,40,"#ff9d45"],lamp:["Lamp",15,45,"#ffb45e"],lantern:["Hooded Lantern",30,60,"#ffbe6b"],light:["Light spell",20,40,"#fff1cf"],dancing:["Dancing Lights",0,10,"#9fd0ff"],daylight:["Daylight spell",60,120,"#fff7e0"],fire:["Campfire",20,40,"#ff8433"]};
+const LCOL=[["#ffb45e","Warm"],["#fff1cf","White"],["#8fc4ff","Blue"],["#8ee09a","Green"],["#d0a2ff","Purple"]];
+let so={mode:"door",room:false,snap:true,lk:"torch"},selE=null;
+const segC={k:"",s:[],v:0};
+function envSegs(m){const e=ENV(m),k=m.id+JSON.stringify([e.w.map(w=>[w.a,w.b]),e.d.map(d=>[d.a,d.b,!!d.open])]);if(segC.k===k)return segC.s;const S=[];
+  e.w.forEach(w=>{const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],L=Math.hypot(dx,dy);if(L<.01)return;let Q=[[0,1]];
+    e.d.forEach(d=>{const pr=p=>[((p[0]-w.a[0])*dx+(p[1]-w.a[1])*dy)/(L*L),Math.abs((p[0]-w.a[0])*dy-(p[1]-w.a[1])*dx)/L],[t0,o0]=pr(d.a),[t1,o1]=pr(d.b);if(o0>.2||o1>.2)return;const lo=Math.min(t0,t1),hi=Math.max(t0,t1);Q=Q.flatMap(([a,b])=>hi<=a||lo>=b?[[a,b]]:[[a,Math.max(a,lo)],[Math.min(b,hi),b]].filter(q=>q[1]-q[0]>1e-4))});
+    Q.forEach(([a,b])=>S.push([w.a[0]+dx*a,w.a[1]+dy*a,w.a[0]+dx*b,w.a[1]+dy*b]))});
+  e.d.forEach(d=>{if(!d.open)S.push([d.a[0],d.a[1],d.b[0],d.b[1]])});segC.k=k;segC.s=S;segC.v++;polyC.clear();return S}
+/* what can be seen from a point, up to R squares: a flat list of points [x,y,x,y...] around it */
+const polyC=new Map();
+function visPoly(m,x,y,R){const S0=envSegs(m),k=[x,y,R].join();if(polyC.has(k))return polyC.get(k);const near=(a)=>{const dx=a[2]-a[0],dy=a[3]-a[1],l=dx*dx+dy*dy,t=l?clamp(((x-a[0])*dx+(y-a[1])*dy)/l,0,1):0;return Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y)<=R};
+  const S=S0.filter(near);const B=[[x-R,y-R],[x+R,y-R],[x+R,y+R],[x-R,y+R]];B.forEach((p,i)=>{const q=B[(i+1)%4];S.push([p[0],p[1],q[0],q[1]])});
+  const A=[];S.forEach(s=>{[[s[0],s[1]],[s[2],s[3]]].forEach(p=>{const a=Math.atan2(p[1]-y,p[0]-x);A.push(a-1e-4,a,a+1e-4)})});A.sort((a,b)=>a-b);const O=[];let last=9;
+  for(const a of A){if(Math.abs(a-last)<1e-6)continue;last=a;const c=Math.cos(a),s=Math.sin(a);let t=1e9;for(const g of S){const ex=g[2]-g[0],ey=g[3]-g[1],D=c*ey-s*ex;if(Math.abs(D)<1e-9)continue;const px=g[0]-x,py=g[1]-y,T=(px*ey-py*ex)/D,u=(px*s-py*c)/D;if(T>1e-6&&u>=-1e-6&&u<=1+1e-6&&T<t)t=T}if(t<1e9)O.push(Math.round((x+c*t)*100)/100,Math.round((y+s*t)*100)/100)}
+  const Z=[];for(let i=0;i<O.length;i+=2){const n=Z.length;if(n>=2&&Z[n-2]===O[i]&&Z[n-1]===O[i+1])continue;if(n>=4){const ax=Z[n-2]-Z[n-4],ay=Z[n-1]-Z[n-3],bx=O[i]-Z[n-2],by=O[i+1]-Z[n-1];if(Math.abs(ax*by-ay*bx)<1e-3&&ax*bx+ay*by>0){Z[n-2]=O[i];Z[n-1]=O[i+1];continue}}Z.push(O[i],O[i+1])}
+  if(polyC.size>300)polyC.clear();polyC.set(k,Z);return Z}
+/* Darkvision of a player, in feet: chosen by the DM, or read on the sheet */
+const dvAuto=c=>{const b=c.name.toLowerCase(),u=ON.up&&Object.values(ON.mem).find(x=>x.ok&&x.who===b&&x.c.dv!=null),s=sheets.find(x=>x.name.toLowerCase()===b);return u?num(u.c.dv):s?num(s.dv):0};
+const dvOf=c=>c.kind!=="pc"?0:(st.dv&&st.dv[c.name.toLowerCase()])??dvAuto(c);
+const cen=c=>{const t=M().tok[c.id],z=szOf(c)/2;return [t.x+z,t.y+z]};
+function envLights(m){const L=ENV(m).l.filter(l=>!l.off).map(l=>({x:l.x,y:l.y,b:l.b,d:l.d,c:l.c}));creatures().forEach(c=>{const t=m.tok[c.id];if(t&&t.l){const [x,y]=cen(c);L.push({x,y,b:t.l.b,d:t.l.d,c:t.l.c})}});return L}
+const visC=document.createElement("canvas"),visX=visC.getContext("2d",{willReadFrequently:true}),tmpC=document.createElement("canvas"),tmpX=tmpC.getContext("2d");let visK="",visB=null;
+const envNeed=m=>!!m.env&&(m.env.auto||m.env.amb==="dark");
+function visKey(m){envSegs(m);return JSON.stringify([m.id,segC.v,ENV(m).amb,m.g.s,m.g.ox,m.g.oy,fogC.width,creatures().filter(c=>c.kind==="pc"&&m.tok[c.id]).map(c=>[...cen(c),dvOf(c)]),envLights(m)])}
+function fillPoly(x,m,p,cxy,r){x.save();if(r!=null){const [a,b]=w2f(m,cxy[0],cxy[1]);x.beginPath();x.arc(a,b,r*m.g.s/m.w*fogC.width,0,7);x.clip()}x.beginPath();for(let i=0;i<p.length;i+=2){const [a,b]=w2f(m,p[i],p[i+1]);i?x.lineTo(a,b):x.moveTo(a,b)}x.closePath();x.fill();x.restore()}
+function visNow(m){const k=visKey(m);if(k===visK&&visB)return visB;visK=k;const w=fogC.width,h=fogC.height,far=Math.ceil(Math.hypot(m.w,m.h)/m.g.s)+2,dark=ENV(m).amb==="dark",Ls=envLights(m);
+  [visC,tmpC].forEach(c=>{if(c.width!==w||c.height!==h){c.width=w;c.height=h}});visX.clearRect(0,0,w,h);visX.fillStyle=tmpX.fillStyle="#000";
+  const lit=x=>{if(!dark)x.fillRect(0,0,w,h);else Ls.forEach(l=>fillPoly(x,m,visPoly(m,l.x,l.y,l.d/5),[l.x,l.y],l.d/5))};
+  const P=creatures().filter(c=>c.kind==="pc"&&m.tok[c.id]);if(!P.length)lit(visX);
+  P.forEach(c=>{const o=cen(c),dv=dvOf(c),pl=visPoly(m,o[0],o[1],far);tmpX.globalCompositeOperation="source-over";tmpX.clearRect(0,0,w,h);lit(tmpX);if(dark)fillPoly(tmpX,m,pl,o,Math.max(dv/5,szOf(c)/2+.1));tmpX.globalCompositeOperation="destination-in";fillPoly(tmpX,m,pl);tmpX.globalCompositeOperation="source-over";visX.drawImage(tmpC,0,0)});
+  return visB=visX.getImageData(0,0,w,h).data}
+function seenAt(x,y){const m=M(),b=visNow(m),[p,q]=w2f(m,x,y),i=Math.floor(p),j=Math.floor(q);return i>=0&&j>=0&&i<fogC.width&&j<fogC.height&&b[(j*fogC.width+i)*4+3]>120}
+function envHidden(c,t,z){const m=M();if(!envNeed(m))return false;const q=z*.3;return ![[0,0],[q,q],[-q,q],[q,-q],[-q,-q]].some(([a,b])=>seenAt(t.x+z/2+a,t.y+z/2+b))}
+/* the party's sight takes the fog away (after each change that counts) */
+let envK="";
+function envTick(force){const m=M();if(!m||!m.env||!m.env.auto||!m.fogOn||!fogBits||fogFor!==m.id||drag&&drag.k==="tok")return;if(!creatures().some(c=>c.kind==="pc"&&m.tok[c.id]))return;const b=visNow(m);if(!force&&envK===visK)return;envK=visK;let n=0;for(let i=3;i<b.length;i+=16)if(b[i]>200&&fogBits[i]>120){n++;if(n>3)break}if(n<=3)return;
+  fogX.globalCompositeOperation="destination-out";fogX.drawImage(visC,0,0);fogX.globalCompositeOperation="source-over";fogSave()}
+/* what is drawn, for the DM and for the players: the players' version has no wall, no secret door, and no door they haven't found */
+function envScene(m,P){const e=ENV(m);if(!e.d.length&&!e.l.length&&e.amb==="bright"&&!Object.values(m.tok).some(t=>t.l))return null;const o={amb:e.amb,lights:e.amb==="bright"?[]:envLights(m).map(l=>({...l,p:visPoly(m,l.x,l.y,l.d/5)})),dv:[],doors:[]};
+  if(e.amb!=="bright")creatures().filter(c=>c.kind==="pc"&&m.tok[c.id]).forEach(c=>{const r=dvOf(c)/5;if(r){const [x,y]=cen(c);o.dv.push({x,y,r,p:visPoly(m,x,y,r)})}});
+  e.d.forEach(d=>{if(!P){o.doors.push(d);return}if(d.secret)return;const mx=(d.a[0]+d.b[0])/2,my=(d.a[1]+d.b[1])/2,L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])||1,nx=-(d.b[1]-d.a[1])/L*.35,ny=(d.b[0]-d.a[0])/L*.35;if(m.fogOn&&fogAt(mx+nx,my+ny)&&fogAt(mx-nx,my-ny))return;o.doors.push({id:d.id,a:d.a,b:d.b,open:!!d.open,lk:!!(d.lock&&d.tried)})});return o}
+const envView=()=>isP()?pS&&pS.env:M()&&M().env?envScene(M(),false):null;
+const dkC=document.createElement("canvas"),dkX=dkC.getContext("2d");
+const pathOn=(x,p)=>{x.beginPath();for(let i=0;i<p.length;i+=2){const [a,b]=scr(p[i],p[i+1]);i?x.lineTo(a,b):x.moveTo(a,b)}x.closePath()};
+function darkDraw(v,x0,y0,w,h){if(!v||v.amb==="bright")return;const P=isP(),dark=v.amb==="dark",s=PM().g.s*cam.z,A=dark?(P?.95:.55):(P?.45:.3);if(dkC.width!==Math.ceil(W)||dkC.height!==Math.ceil(H)){dkC.width=Math.ceil(W);dkC.height=Math.ceil(H)}
+  dkX.globalCompositeOperation="source-over";dkX.clearRect(0,0,W,H);dkX.fillStyle="#04060c";dkX.fillRect(0,0,W,H);dkX.globalCompositeOperation="destination-out";
+  v.dv.forEach(q=>{const [x,y]=scr(q.x,q.y),r=q.r*s,g=dkX.createRadialGradient(x,y,0,x,y,r),a=dark?.5:1;g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(.92,`rgba(0,0,0,${a})`);g.addColorStop(1,"rgba(0,0,0,0)");dkX.save();pathOn(dkX,q.p);dkX.clip();dkX.fillStyle=g;dkX.fillRect(x-r,y-r,2*r,2*r);dkX.restore()});
+  v.lights.forEach(l=>{const [x,y]=scr(l.x,l.y),r=l.d/5*s,k=l.d?l.b/l.d:0,g=dkX.createRadialGradient(x,y,0,x,y,r),d=dark?.58:.25;g.addColorStop(0,`rgba(0,0,0,${k?1:d+.15})`);if(k)g.addColorStop(Math.max(0,k-.04),"rgba(0,0,0,1)");g.addColorStop(Math.min(.96,k+.06),`rgba(0,0,0,${d})`);g.addColorStop(.97,`rgba(0,0,0,${d*.8})`);g.addColorStop(1,"rgba(0,0,0,0)");dkX.save();pathOn(dkX,l.p);dkX.clip();dkX.fillStyle=g;dkX.fillRect(x-r,y-r,2*r,2*r);dkX.restore()});
+  cx.save();cx.beginPath();cx.rect(x0,y0,w,h);cx.clip();cx.globalAlpha=A;cx.drawImage(dkC,0,0,W,H);
+  v.lights.forEach(l=>{const [x,y]=scr(l.x,l.y),r=l.d/5*s,g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,l.c);g.addColorStop(1,"rgba(0,0,0,0)");cx.save();cx.globalAlpha=.2;pathOn(cx,l.p);cx.clip();cx.fillStyle=g;cx.fillRect(x-r,y-r,2*r,2*r);cx.restore()});cx.restore()}
+function doorsDraw(v){if(!v)return;const s=PM().g.s*cam.z;v.doors.forEach(d=>{const [ax,ay]=scr(d.a[0],d.a[1]),[bx,by]=scr(d.b[0],d.b[1]),wd=clamp(s*.17,5,16),on=!isP()&&selE&&selE.id===d.id;cx.save();cx.lineCap="butt";const ln=(x1,y1,x2,y2,w,c)=>{cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.lineWidth=w;cx.strokeStyle=c;cx.stroke()};
+    if(on)ln(ax,ay,bx,by,wd+10,"rgba(127,227,209,.85)");
+    if(d.open){const dx=bx-ax,dy=by-ay,c=Math.cos(1.3),n=Math.sin(1.3),ex=ax+dx*c-dy*n,ey=ay+dx*n+dy*c;ln(ax,ay,bx,by,2,"rgba(240,205,150,.55)");ln(ax,ay,ex,ey,wd*.8+3,"#1c120a");ln(ax,ay,ex,ey,wd*.8,"#a9713a")}
+    else{if(d.secret){cx.setLineDash([7,4]);ln(ax,ay,bx,by,wd*.8,"#b07be0");cx.setLineDash([])}else{ln(ax,ay,bx,by,wd+3,"#1c120a");ln(ax,ay,bx,by,wd,"#a9713a");ln(ax,ay,bx,by,Math.max(1,wd*.18),"rgba(40,22,8,.7)")}
+      if(d.lock&&!isP()||d.lk){const x=(ax+bx)/2,y=(ay+by)/2,r=clamp(s*.17,8,13);cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle="#1c120a";cx.fill();cx.font=r*1.25+"px "+FONT;cx.textAlign="center";cx.textBaseline="middle";cx.fillStyle="#fff";cx.fillText("🔒",x,y+1)}}
+    cx.restore()})}
+function envMarks(m){const e=m.env;if(!e)return;cx.save();if(tool==="scene"){cx.lineCap="round";e.w.forEach(w=>{const [a,b]=scr(...w.a),[c,d]=scr(...w.b);cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.lineWidth=6;cx.strokeStyle="rgba(0,0,0,.6)";cx.stroke();cx.lineWidth=3;cx.strokeStyle="#6fd3ff";cx.stroke()})}
+  e.l.forEach(l=>{const [x,y]=scr(l.x,l.y),on=selE&&selE.id===l.id;if(on){cx.beginPath();cx.arc(x,y,l.d/5*m.g.s*cam.z,0,7);cx.lineWidth=1.5;cx.setLineDash([6,5]);cx.strokeStyle=l.c;cx.stroke();cx.setLineDash([])}cx.beginPath();cx.arc(x,y,on?12:9,0,7);cx.fillStyle=l.off?"#3b3f46":l.c;cx.fill();cx.lineWidth=2;cx.strokeStyle=on?"#7fe3d1":"#1c120a";cx.stroke();cx.fillStyle=l.off?"#aaa":"#3a2208";cx.font="700 11px "+FONT;cx.textAlign="center";cx.textBaseline="middle";cx.fillText("✦",x,y+.5)});
+  const g=drag;if(g&&g.k==="seg"&&g.b){const col=so.mode==="door"?"#e0a45a":"#6fd3ff",L=segRoom(g)||[[g.a,g.b]];cx.lineWidth=4;cx.strokeStyle=col;cx.setLineDash([9,5]);L.forEach(([p,q])=>{const [a,b]=scr(...p),[c,d]=scr(...q);cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.stroke()})}cx.restore()}
+const segRoom=g=>so.mode==="wall"&&so.room&&g.a[0]!==g.b[0]&&g.a[1]!==g.b[1]?[[g.a,[g.b[0],g.a[1]]],[[g.b[0],g.a[1]],g.b],[g.b,[g.a[0],g.b[1]]],[[g.a[0],g.b[1]],g.a]]:null;
+/* hits, in screen pixels */
+const segD=(px,py,a,b)=>{const [x1,y1]=scr(...a),[x2,y2]=scr(...b),dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy,t=l?clamp(((px-x1)*dx+(py-y1)*dy)/l,0,1):0;return Math.hypot(x1+dx*t-px,y1+dy*t-py)};
+const hitDoor=(px,py)=>{const v=isP()?pS&&pS.env:M().env&&{doors:M().env.d};if(!v)return null;const r=Math.max(13,PM().g.s*cam.z*.22);return v.doors.map(d=>[segD(px,py,d.a,d.b),d]).filter(x=>x[0]<=r).sort((a,b)=>a[0]-b[0]).map(x=>x[1])[0]||null};
+const hitLight=(px,py)=>{const e=M().env;if(!e)return null;return [...e.l].reverse().find(l=>{const [x,y]=scr(l.x,l.y);return Math.hypot(px-x,py-y)<18})||null};
+const snapP=(x,y)=>so.snap?[Math.round(x*2)/2,Math.round(y*2)/2]:[Math.round(x*50)/50,Math.round(y*50)/50];
+const edgeAt=(x,y)=>{const c=Math.floor(x),r=Math.floor(y),fx=x-c,fy=y-r,q=[[fx,[c,r],[c,r+1]],[1-fx,[c+1,r],[c+1,r+1]],[fy,[c,r],[c+1,r]],[1-fy,[c,r+1],[c+1,r+1]]].sort((a,b)=>a[0]-b[0])[0];return [q[1],q[2]]};
+function scDown(p,x,y,m){const e=ENV(m);
+  if(so.mode==="erase"){undoPush();drag={k:"erase",n:0};scErase(p,m);return}
+  if(so.mode==="light"){const l=hitLight(...p);if(l){drag={k:"light",id:l.id,p,o:[l.x-x,l.y-y]};return}undoPush();const [n,b,d,c]=LK[so.lk],q={id:uid(),x:Math.round(x*2)/2,y:Math.round(y*2)/2,k:so.lk,b,d,c};e.l.push(q);sel=selArea=null;selE={t:"l",id:q.id};drag={k:"light",id:q.id,p,o:[0,0],isNew:true,moved:true};envPaint();return}
+  drag={k:"seg",a:snapP(x,y),p,x,y}}
+function scErase(p,m){const e=ENV(m),d=hitDoor(...p),l=!d&&hitLight(...p),w=!d&&!l&&e.w.find(w=>segD(p[0],p[1],w.a,w.b)<11);if(!d&&!l&&!w)return;if(d)e.d=e.d.filter(q=>q!==d);if(l)e.l=e.l.filter(q=>q!==l);if(w)e.w=e.w.filter(q=>q!==w);if(selE&&(d||l||w).id===selE.id)selE=null;if(drag)drag.n++;envPaint()}
+const envPaint=()=>{paint();tellP()};
+function scMove(g,x,y,p,m){if(g.k==="erase"){scErase(p,m);return true}if(g.k==="seg"){let b=snapP(x,y);if(Math.hypot(p[0]-g.p[0],p[1]-g.p[1])<8){g.b=null;paint();return true}if(!(so.mode==="wall"&&so.room)){const dx=b[0]-g.a[0],dy=b[1]-g.a[1];if(so.snap&&Math.abs(dy)<=.5&&Math.abs(dx)>1)b=[b[0],g.a[1]];else if(so.snap&&Math.abs(dx)<=.5&&Math.abs(dy)>1)b=[g.a[0],b[1]]}g.b=b;paint();return true}
+  if(g.k==="light"){if(!g.moved){if(Math.hypot(p[0]-g.p[0],p[1]-g.p[1])<6)return true;undoPush();g.moved=true}const l=ENV(m).l.find(q=>q.id===g.id);if(l){l.x=Math.round((x+g.o[0])*2)/2;l.y=Math.round((y+g.o[1])*2)/2;envPaint()}return true}return false}
+function scUp(g,m){const e=ENV(m);if(g.k==="erase"){if(!g.n)undoDrop();else save();drawUi();return true}if(g.k==="light"){sel=selArea=null;selE=!g.moved&&selE&&selE.id===g.id?null:{t:"l",id:g.id};if(g.moved)save();drawUi();return true}
+  if(g.k==="seg"){if(g.b&&Math.hypot(g.b[0]-g.a[0],g.b[1]-g.a[1])>=.2){undoPush();if(so.mode==="wall")(segRoom(g)||[[g.a,g.b]]).forEach(([a,b])=>e.w.push({id:uid(),a,b}));else{const d={id:uid(),a:g.a,b:g.b};e.d.push(d);sel=selArea=null;selE={t:"d",id:d.id}}save()}
+    else if(so.mode==="door"){const h=hitDoor(...g.p);sel=selArea=null;if(h)selE=selE&&selE.id===h.id?null:{t:"d",id:h.id};else{undoPush();const [a,b]=edgeAt(g.x,g.y),d={id:uid(),a,b};e.d.push(d);selE={t:"d",id:d.id};save()}}drawUi();return true}return false}
+function doorGo(d,by){const m=M();if(d.lock&&!d.open){d.tried=true;save();drawUi();toast(by?by+" tries a locked door":"This door is locked");return}undoPush();d.open=!d.open;if(d.open)d.secret=false;save();drawUi();if(by)toast(by+(d.open?" opens":" closes")+" a door","undo")}
+/* a tap with the Move tool */
+function scTap(p,m){const d=hitDoor(...p);if(d){sel=selArea=null;selE={t:"d",id:d.id};if(d.secret&&!d.open)drawUi();else doorGo(d);return true}const l=hitLight(...p);if(l){sel=selArea=null;selE=selE&&selE.id===l.id?null:{t:"l",id:l.id};drawUi();return true}if(selE){selE=null;drawUi();return true}return false}
+/* panels */
+const lOpt=(v,no)=>`${no?`<option value="">${no}</option>`:""}${Object.entries(LK).map(([k,[n,b,d]])=>`<option value="${k}"${k===v?" selected":""}>${n} (${b} / ${d} ft)</option>`).join("")}`;
+function envOpt(m){const e=ENV(m),H={door:"Tap an edge of a square to put a door, or drag to draw a wider one. Tap a door to change it.",wall:so.room?"Drag from one corner of the room to the other.":"Drag along a wall of your map. Walls stop sight and light.",light:"Tap where the light is, then drag to move it.",erase:"Tap or drag over what you want to take away."};
+  return `<div class="col" style="gap:8px"><div class="row"><div class="seg" role="group" aria-label="What to place">${[["door","Door"],["wall","Wall"],["light","Light"],["erase","Erase"]].map(([k,n])=>bt("sM",k,n,so.mode===k)).join("")}</div>${so.mode==="wall"?`<div class="seg" role="group" aria-label="Shape">${bt("sR","","Line",!so.room)}${bt("sR","1","Room",so.room)}</div>`:""}${so.mode==="light"?`<select id="sLk" aria-label="Kind of light" style="width:auto">${lOpt(so.lk)}</select>`:""}${so.mode==="wall"||so.mode==="door"?`<label class="chk"><input type="checkbox" id="sSnap"${so.snap?" checked":""}><span>Snap to the grid</span></label>`:""}</div>
+  <div class="muted small">${H[so.mode]}</div><details id="sEnv"${so.envOpen??W>760?" open":""}><summary style="cursor:pointer;font-weight:700">Light and sight <span class="muted small">${{bright:"bright",dim:"dim",dark:"dark"}[e.amb]}${e.auto?" · the map appears by itself":""}</span></summary><div class="col" style="gap:8px;margin-top:8px"><div class="row"><span>The place is</span><div class="seg" role="group" aria-label="Light of the place">${[["bright","Bright"],["dim","Dim"],["dark","Dark"]].map(([k,n])=>bt("sA",k,n,e.amb===k)).join("")}</div></div>
+  <label class="chk"><input type="checkbox" id="sAuto"${e.auto?" checked":""}><span>The map appears as the players move<br><span class="muted small">Only what their tokens see: walls, closed doors and darkness count. Draw the walls first.</span></span></label></div></details></div>`}
+function envCard(k,m){if(!selE||!m.env)return false;const e=m.env;if(selE.t==="d"){const d=e.d.find(q=>q.id===selE.id);if(!d){selE=null;return false}
+    setHTML(k,`<div class="col" style="gap:8px"><header><h2>${d.secret?"Secret door":"Door"} <span class="muted small">${d.open?"open":d.lock?"locked":"closed"}</span></h2><button class="btn-ghost" data-act="desel" aria-label="Close">✕</button></header><div class="row">${d.lock&&!d.open?bt("dL","","Unlock",undefined,'class="btn-accent"'):bt("dO","",d.open?"Close it":"Open it",undefined,'class="btn-accent"')}${!d.lock?bt("dL","",d.open?"Close and lock":"Lock"):""}${d.open?"":bt("dS","",d.secret?"The players find it":"Make it secret")}${bt("dX","","Remove")}</div>${d.secret?`<div class="muted small">Your players see nothing here until they find it or you open it.</div>`:""}</div>`);k.hidden=false;return true}
+  const l=e.l.find(q=>q.id===selE.id);if(!l){selE=null;return false}setHTML(k,`<div class="col" style="gap:8px"><header><h2>Light</h2><button class="btn-ghost" data-act="desel" aria-label="Close">✕</button></header><div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px"><label class="f">Kind<select id="lK">${l.k==="custom"?`<option value="custom" selected>Custom</option>`:""}${lOpt(l.k)}</select></label><label class="f">Bright (ft)<input id="lB" type="number" inputmode="numeric" min="0" step="5" value="${l.b}"></label><label class="f">With dim (ft)<input id="lD" type="number" inputmode="numeric" min="5" step="5" value="${l.d}"></label></div><div class="row">${bt("lO","",l.off?"Turn on":"Turn off",undefined,'class="btn-accent"')}${LCOL.map(([c,n])=>`<button class="sw" data-act="lC" data-v="${c}" aria-pressed="${l.c===c}" aria-label="${n}" title="${n}" style="background:${c}"></button>`).join("")}<span style="flex:1"></span>${bt("dX","","Remove")}</div>${e.amb==="bright"?`<div class="muted small">The place is bright, so this light changes nothing for now. Choose Dim or Dark in Scene.</div>`:""}</div>`);k.hidden=false;return true}
+const eSel=()=>{const e=ENV(M());return selE&&(selE.t==="d"?e.d:e.l).find(q=>q.id===selE.id)};
+Object.assign(ACT,{sM(v){so.mode=v;selE=null;drawUi()},sR(v){so.room=!!v;drawUi()},sA(v){undoPush();ENV(M()).amb=v;save();drawUi()},
+  dO(){const d=eSel();if(d)doorGo(d)},dL(){const d=eSel();if(!d)return;undoPush();if(d.lock)d.lock=d.tried=false;else{d.lock=true;d.open=false}save();drawUi()},dS(){const d=eSel();if(!d)return;undoPush();d.secret=!d.secret;save();drawUi()},
+  dX(){const m=M(),e=ENV(m);if(!selE)return;undoPush();const k=selE.t==="d"?"d":"l";e[k]=e[k].filter(q=>q.id!==selE.id);selE=null;save();drawUi()},lO(){const l=eSel();undoPush();if(l.off)delete l.off;else l.off=true;save();drawUi()},lC(v){const l=eSel();undoPush();l.c=v;save();drawUi()}});
+document.addEventListener("change",e=>{const t=e.target,m=M();if(t.id==="sLk"){so.lk=t.value}else if(t.id==="sSnap")so.snap=t.checked;
+  else if(t.id==="sAuto"){undoPush(true);const v=ENV(m);v.auto=t.checked;if(v.auto&&!m.fogOn){m.fogOn=true;fogX.fillStyle="#000";fogX.fillRect(0,0,fogC.width,fogC.height);fogScan();fogSave()}envTick(true);save();drawUi();if(v.auto&&!creatures().some(c=>c.kind==="pc"&&m.tok[c.id]))toast("Put the players on the map: it appears around them")}
+  else if(t.id==="lK"||t.id==="lB"||t.id==="lD"){const l=eSel();if(!l)return;undoPush();if(t.id==="lK"){const q=LK[t.value];if(q){l.k=t.value;l.b=q[1];l.d=q[2];l.c=q[3]}}else{l.k="custom";if(t.id==="lB")l.b=clamp(num(t.value),0,500);else l.d=clamp(num(t.value),5,500);l.d=Math.max(l.d,l.b,5)}save();drawUi()}
+  else if(t.id==="oLight"){const q=m.tok[sel];if(!q)return;undoPush();const k=LK[t.value];if(k)q.l={k:t.value,b:k[1],d:k[2],c:k[3]};else delete q.l;save();drawUi()}
+  else if(t.id==="oDv"){const c=getC(sel);st.dv=st.dv||{};if(t.value==="")delete st.dv[c.name.toLowerCase()];else st.dv[c.name.toLowerCase()]=num(t.value);save();drawUi()}});
+const envMore=(c,t)=>`${t&&c.kind!=="obj"?`<div class="row" style="flex-wrap:nowrap"><label class="f">Carries a light<select id="oLight">${lOpt(t.l&&t.l.k,"No light")}</select></label>${c.kind==="pc"?`<label class="f">Darkvision<select id="oDv"><option value="">From the sheet (${dvAuto(c)} ft)</option>${[0,30,60,90,120,150].map(n=>`<option value="${n}"${st.dv&&st.dv[c.name.toLowerCase()]===n?" selected":""}>${n?n+" ft":"None"}</option>`).join("")}</select></label>`:""}</div>`:""}`;
+document.addEventListener("toggle",e=>{if(e.target.id==="sEnv")so.envOpen=e.target.open},true);
+/* a player opens a door next to their token: sent as a move whose map is "door:<id>" */
+function rmDoor(d){const t0=rmMine();if(!t0)return;const t=rmTok(t0),s=segGap(t.x,t.y,t.sz,d);if(s>1.05){toast("Move next to the door first");return}if(d.lk&&!d.open)toast("It's locked");GM().set("games/"+RM.rec.g+"/moves/"+RM.uid,{m:"door:"+d.id,x:0,y:0,at:RM.at=Math.max(Date.now(),(RM.at||0)+1)}).catch(e=>toast(GL.net(e).message))}
+const segGap=(x,y,z,d)=>{let b=1e9;for(let i=0;i<=8;i++){const px=d.a[0]+(d.b[0]-d.a[0])*i/8,py=d.a[1]+(d.b[1]-d.a[1])*i/8;b=Math.min(b,Math.hypot(Math.max(x-px,0,px-x-z),Math.max(y-py,0,py-y-z)))}return b};
+function gDoor(u,id){const m=M(),c=gC(ON.mem[u]),d=m&&m.env&&m.env.d.find(q=>q.id===id),t=c&&m.tok[c.id];if(!d||!t||d.secret||segGap(t.x,t.y,szOf(c),d)>1.05)return;doorGo(d,c.name)}
 /* ---------- start ---------- */
 new ResizeObserver(sizeCv).observe($("stage"));
 (async()=>{$("ver").textContent="v"+APP_VERSION;

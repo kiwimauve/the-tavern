@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.45.0">
+<meta name="version" content="1.45.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -778,7 +778,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.45.0";
+const APP_VERSION="1.45.1";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -7181,7 +7181,8 @@ const GLK=window.GameLink,glq=new URLSearchParams(location.search);
 if(glq.get("embed")==="1")document.documentElement.classList.add("embed");
 const gl={rec:null,st:"",un:[],sent:"",sv:0,ini:null,por:"",porS:"",t:0,err:""};
 const glSig=o=>JSON.stringify([o.hp,o.temp,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0]);
-function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,ini:gl.ini,sv:gl.sv}}
+function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),dv:glDv(),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,ini:gl.ini,sv:gl.sv}}
+function glDv(){let t=String(S.traits||"");try{t+=" "+(raceData()||{p:[]}).p.join(" ")}catch(e){}S.effects.forEach(e=>{if(e.on!==false&&/^Darkvision/i.test(e.name||""))t+=" Darkvision 150"});return Math.max(0,...(t.match(/Darkvision (\d+)/gi)||[]).map(x=>num(x.replace(/\D+/,""))))}
 function glPor(){const p=/^data:image\//.test(S.portrait||"")?S.portrait:"";if(p===gl.porS)return Promise.resolve(gl.por);gl.porS=p;if(!p)return Promise.resolve(gl.por="");return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=c.height=160;const q=Math.min(i.naturalWidth,i.naturalHeight),x=c.getContext("2d");x.fillStyle="#2a231b";x.fillRect(0,0,160,160);x.drawImage(i,(i.naturalWidth-q)/2,Math.max(0,(i.naturalHeight-q)*.2),q,q,0,0,160,160);r(gl.por=c.toDataURL("image/jpeg",.82))};i.onerror=()=>r(gl.por="");i.src=p})}
 const glP=k=>"games/"+gl.rec.g+"/"+k+"/"+GLK.me().uid;
 async function glPush(){if(gl.st!=="on"||gl.rec.cid!==roster.cur)return;const rec=gl.rec,o=glSnap(),js=JSON.stringify(o),p0=gl.por,p=await glPor();if(gl.rec!==rec||gl.st!=="on")return;const d={};if(js!==gl.sent)d.c=js;if(p!==p0||!gl.porUp)d.p=p;if(!Object.keys(d).length)return;d.v=Date.now();gl.sent=js;gl.porUp=true;try{await Tavern.games.update(glP("members"),d);gl.err=""}catch(e){gl.sent="";gl.err=GLK.net(e).message;glDraw()}}
