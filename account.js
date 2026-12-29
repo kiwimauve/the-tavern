@@ -20,11 +20,11 @@
   var DOMAIN = "players.tavern.local";          // usernames become <username>@players.tavern.local inside Firebase; no email is ever sent
   var ITER = 310000;                            // PBKDF2 rounds: makes guessing passwords slow
   var CODE_ABC = "ABCDEFGHJKMNPQRSTVWXYZ23456789"; // no I, L, O, U, 0 or 1, so codes are easy to copy by hand
-  var LOCAL_PREFIXES = ["dnd-2024-sheet-v2", "dnd-2024-roster-v1", "dnd-2024-dm-v1"];
+  var LOCAL_PREFIXES = ["dnd-2024-sheet-v2", "dnd-2024-roster-v1", "dnd-2024-dm-v1", "dnd-2024-table-v1"];
   var OWNER_KEY = "tavern-local-owner";
   // Every tool keeps its records in its own space: tools/<tool folder>/<user id>/<record>.
   // Add a new tool's folder name here so "Delete my account" also erases its data.
-  var TOOL_IDS = ["character-sheet", "combat-tracker"];
+  var TOOL_IDS = ["character-sheet", "combat-tracker", "game-table"];
   var m = location.pathname.match(/\/tools\/([a-z0-9-]+)\//);
   var TOOL = m ? m[1] : (/\/admin\/(index\.html)?$/.test(location.pathname) ? "admin" : "home");
   // A test copy ("<tool>-beta") uses the same saved data as the regular tool.
@@ -51,7 +51,7 @@
       function () { if (oncePerDay) { delete sending[flag]; try { localStorage.removeItem(flag); } catch (e) {} } });
   }
   window.addEventListener("pagehide", function () { Object.keys(sending).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); });
-  function pageVisit() { bump("browsers", true); if (DATA_TOOL === TOOL) bump("v_" + TOOL.replace(/-/g, "_"), true); }
+  function pageVisit() { bump("browsers", true); if (DATA_TOOL === TOOL && !/[?&](embed|view)=/.test(location.search)) bump("v_" + TOOL.replace(/-/g, "_"), true); }
   (function tidy() { try { var d = today(), del = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("tavern-seen:") === 0 && k.indexOf("tavern-seen:" + d) !== 0) del.push(k); } del.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} })();
 
   var cfg = window.TAVERN_FIREBASE || null;
@@ -139,6 +139,7 @@
       del.forEach(function (k) { localStorage.removeItem(k); });
       localStorage.removeItem(OWNER_KEY);
     } catch (e) {}
+    try { indexedDB.deleteDatabase("tavern-table"); } catch (e) {} // the maps and pictures of the Game Table
   }
   // Characters left in this browser by someone else's account must not be uploaded to a new account.
   // Characters made without any account are kept: they move into the first account that signs in here.
@@ -333,7 +334,8 @@
     p = toolPath(p);
     return {
       get: function () { return B.get(p).then(function (d) { return { exists: !!d, data: function () { return unpack(d); } }; }, function (e) { throw mapErr(e); }); },
-      set: function (o) { return B.set(p, pack(o)).catch(function (e) { throw mapErr(e); }); }
+      set: function (o) { return B.set(p, pack(o)).catch(function (e) { throw mapErr(e); }); },
+      remove: function () { return B.del(p).catch(function (e) { throw mapErr(e); }); }
     };
   }
   var DB = {
