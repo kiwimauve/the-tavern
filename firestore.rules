@@ -37,6 +37,89 @@ service cloud.firestore {
         && request.resource.data.json.size() < 900000;
     }
 
+    // Online games of the Game Table.
+    // codes/<CODE>: from the short code to the game. Anyone signed in may look up ONE code they know; nobody can list them.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list, update: if false;
+      allow create: if signedIn()
+        && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['g', 'o', 'n', 'u', 'at'])
+        && request.resource.data.o == request.auth.uid
+        && request.resource.data.g is string && request.resource.data.g.size() <= 40
+        && request.resource.data.n is string && request.resource.data.n.size() <= 60
+        && get(/databases/$(database)/documents/games/$(request.resource.data.g)).data.o == request.auth.uid;
+      allow delete: if signedIn() && resource.data.o == request.auth.uid;
+    }
+
+    // games/<id>: its DM ("o"), its name and the DM's username.
+    match /games/{gid} {
+      function isDM() { return signedIn() && get(/databases/$(database)/documents/games/$(gid)).data.o == request.auth.uid; }
+      function isIn() { return signedIn() && get(/databases/$(database)/documents/games/$(gid)/members/$(request.auth.uid)).data.ok == true; }
+
+      allow get, delete: if signedIn() && resource.data.o == request.auth.uid;
+      allow list: if false;
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['o', 'n', 'u', 'at'])
+        && request.resource.data.o == request.auth.uid
+        && request.resource.data.u == me()
+        && request.resource.data.n is string && request.resource.data.n.size() <= 60
+        && (resource == null || resource.data.o == request.auth.uid);
+
+      // One document per player: "c" what the DM sees of the character, "p" the small portrait. Only the DM can accept ("ok") and choose the token ("who").
+      match /members/{uid} {
+        allow get: if signedIn() && (request.auth.uid == uid || isDM());
+        allow list: if isDM();
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['ok', 'who', 'user', 'c', 'p', 'v'])
+          && request.resource.data.ok == false && request.resource.data.who == ''
+          && request.resource.data.user == me()
+          && request.resource.data.c is string && request.resource.data.c.size() < 4000
+          && request.resource.data.p is string && request.resource.data.p.size() < 60000
+          && request.resource.data.v is int;
+        allow update: if signedIn() && (
+          (request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c', 'p', 'v'])
+            && request.resource.data.c is string && request.resource.data.c.size() < 4000
+            && request.resource.data.p is string && request.resource.data.p.size() < 60000
+            && request.resource.data.v is int)
+          || (isDM()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok', 'who'])
+            && request.resource.data.ok is bool
+            && request.resource.data.who is string && request.resource.data.who.size() <= 80));
+        allow delete: if signedIn() && (request.auth.uid == uid || isDM());
+      }
+
+      // What the players see: the scene, the fog, the pictures. Written by the DM, read by the accepted players.
+      match /pub/{docId} {
+        allow get: if isDM() || isIn();
+        allow list: if isDM();
+        allow create, update: if isDM()
+          && request.resource.data.json is string && request.resource.data.json.size() < 900000;
+        allow delete: if isDM();
+      }
+
+      // A player's last move. The DM's table checks it before moving the token.
+      match /moves/{uid} {
+        allow get: if signedIn() && (request.auth.uid == uid || isDM());
+        allow list: if isDM();
+        allow create, update: if signedIn() && request.auth.uid == uid && isIn()
+          && request.resource.data.keys().hasOnly(['m', 'x', 'y', 'at'])
+          && request.resource.data.m is string && request.resource.data.m.size() <= 40
+          && request.resource.data.x is number && request.resource.data.y is number && request.resource.data.at is int;
+        allow delete: if signedIn() && (request.auth.uid == uid || isDM());
+      }
+
+      // Hit Points and conditions changed by the DM, for that player's sheet.
+      match /sync/{uid} {
+        allow get: if signedIn() && (request.auth.uid == uid || isDM());
+        allow list: if isDM();
+        allow create, update: if isDM()
+          && request.resource.data.json is string && request.resource.data.json.size() < 4000;
+        allow delete: if signedIn() && (request.auth.uid == uid || isDM());
+      }
+    }
+
     // Table code: "tableCode" holds the content key wrapped with the current code (anyone may read it, it is useless without the code).
     // "tableCodeAdmin" holds the code itself, for the owner page. Only the owner can change them.
     match /config/{name} {
@@ -77,7 +160,7 @@ service cloud.firestore {
 
     // Anonymous daily counters: stats/<YYYY-MM-DD>. Anyone can add 1 to one counter at a time; only the owner can read.
     // To count a new tool's visits, add 'v_<tool_folder_with_underscores>' to this list.
-    function statKeys() { return ['browsers', 'members', 'signins', 'signups', 'feedback', 'v_home', 'v_character_sheet', 'v_combat_tracker']; }
+    function statKeys() { return ['browsers', 'members', 'signins', 'signups', 'feedback', 'v_home', 'v_character_sheet', 'v_combat_tracker', 'v_game_table']; }
     match /stats/{day} {
       allow read: if isAdmin();
       allow create: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')

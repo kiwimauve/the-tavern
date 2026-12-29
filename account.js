@@ -85,7 +85,9 @@
           list: w(function (p) { return F.getDocs(F.collection(fs, p)).then(function (q) { return q.docs.map(function (d) { return { id: d.id, data: d.data() }; }); }); }),
           count: w(function (p) { return F.getCountFromServer(F.collection(fs, p)).then(function (s) { return s.data().count; }); }),
           bump: w(function (p, field) { var o = {}; o[field] = F.increment(1); return F.setDoc(F.doc(fs, p), o, { merge: true }); }),
-          update: w(function (p, d) { return F.updateDoc(F.doc(fs, p), d); })
+          update: w(function (p, d) { return F.updateDoc(F.doc(fs, p), d); }),
+          watch: function (p, cb, bad) { return F.onSnapshot(F.doc(fs, p), function (s) { cb(s.exists() ? s.data() : null); }, bad); },
+          watchList: function (p, cb, bad) { return F.onSnapshot(F.collection(fs, p), function (q) { cb(q.docs.map(function (d) { return { id: d.id, data: d.data() }; })); }, bad); }
         };
       });
   }
@@ -288,15 +290,44 @@
         .then(function (L) { return unseal(L && L.p, pass); })
         .then(function (k) { K = k; if (!K) fail("Wrong password."); return B.reauth(email(u), K).catch(friendly); })
         .then(function () {
+          return gamesOf(uid).then(function (o) { toLeave = o; });
+        })
+        .then(function () {
           return Promise.all(TOOL_IDS.map(function (t) {
             var col = "tools/" + t + "/" + uid;
             return B.list(col).then(function (docs) { return Promise.all(docs.map(function (d) { return B.del(col + "/" + d.id); })); });
           })).catch(friendly);
         })
+        .then(function () { return leaveGames(uid); })
         .then(function () { return B.del("logins/" + u).catch(friendly); })
         .then(function () { return B.deleteUser().catch(friendly); })
         .then(function () { clearLocal(); });
     }
+  };
+  /* ---------- online games of the Game Table: games/<id>, codes/<CODE> (see firestore.rules) ---------- */
+  var toLeave = null;
+  function jsonOf(p) { return B.get(p).then(function (d) { try { return d ? JSON.parse(d.json) : null; } catch (e) { return null; } }, function () { return null; }); }
+  function gamesOf(uid) { return Promise.all([jsonOf("tools/game-table/" + uid + "/state"), jsonOf("tools/game-table/" + uid + "/games")]).then(function (r) { return { mine: r[0] && r[0].st && r[0].st.game, joined: (r[1] && r[1].L) || [] }; }); }
+  function endGame(g, code) {
+    var b = "games/" + g + "/", soft = function () {};
+    return (code ? B.del("codes/" + code).catch(soft) : Promise.resolve())
+      .then(function () { return Promise.all(["moves", "sync", "pub", "members"].map(function (c) { return B.list(b + c).then(function (L) { return Promise.all(L.map(function (d) { return B.del(b + c + "/" + d.id).catch(soft); })); }, soft); })); })
+      .then(function () { return B.del("games/" + g).catch(soft); });
+  }
+  function leaveGames(uid) {
+    var o = toLeave || { joined: [] }, soft = function () {}; toLeave = null;
+    return Promise.all(o.joined.map(function (r) { return B.del("games/" + r.g + "/moves/" + uid).catch(soft).then(function () { return B.del("games/" + r.g + "/members/" + uid).catch(soft); }); }))
+      .then(function () { return o.mine && o.mine.g ? endGame(o.mine.g, o.mine.code) : null; });
+  }
+  var inGames = function (fn) { return function (p) { var a = arguments; if (!/^(games|codes)\//.test(p)) return Promise.reject(new Error("path")); return need().then(function () { return B[fn].apply(null, a); }).catch(function (e) { throw mapErr(e); }); }; };
+  api.games = {
+    get: inGames("get"), set: inGames("set"), update: inGames("update"), del: inGames("del"), end: endGame,
+    watch: function (p, cb, bad) { return B ? B.watch(p, cb, function (e) { if (bad) bad(mapErr(e)); }) : function () {}; },
+    watchList: function (p, cb, bad) { return B ? B.watchList(p, cb, function (e) { if (bad) bad(mapErr(e)); }) : function () {}; },
+    // the games this person joined as a player: [{g, n, dm, cid, name, at}], one record in their own account
+    loadMine: function () { return cur && B ? jsonOf("tools/game-table/" + cur.uid + "/games").then(function (r) { return (r && r.L) || []; }) : Promise.resolve([]); },
+    saveMine: function (L) { return cur && B ? B.set("tools/game-table/" + cur.uid + "/games", { json: JSON.stringify({ L: L }), updated: Date.now(), v: 1 }).catch(function () {}) : Promise.resolve(); },
+    id: function (n) { var o = "", b; while (o.length < n) { b = rnd(1)[0]; if (b < 240) o += CODE_ABC[b % 30]; } return o; }
   };
   /* ---------- owner page (only works for usernames listed in the "admins" collection) ---------- */
   api.admin = {

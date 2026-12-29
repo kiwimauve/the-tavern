@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -92,11 +92,12 @@ h1,h2,h3{font-family:var(--display);margin:0}h1{font-size:1.15rem;white-space:no
 html.players #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}html.players .bar,html.players #strip,html.players #trk,html.players #tools,html.players #zoom,html.players #dock,html.players #empty,html.players #tavernDock,html.players #tavernHome{display:none!important}
 html.players #stage{grid-row:1}
 #tavernDock,#tavernHome{display:none!important}
+html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote .bar [data-act=opts],html.remote .bar #cloud,html.remote #dock{display:none!important}html.remote #pOrder{max-width:calc(100% - 190px)}html.remote #trkBtn{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
 @media (prefers-reduced-motion:reduce){#pBar{transition:none}}
 @media (max-width:999px){#trk{position:fixed;inset:0;z-index:40;width:100%!important;border:0!important;visibility:hidden;pointer-events:none}#app.trkOn #trk{visibility:visible;pointer-events:auto}#trk iframe,#trk .th{width:100%}#trk .th{padding:8px 10px}#trk .th button{min-height:42px}}
 @media (min-width:1000px){#trk{visibility:hidden}#app.trkOn #trk{visibility:visible}}
 @media (max-width:760px){
-  .lg{display:none}.bar{padding:6px 8px;gap:6px}.bar h1,.bar #ver,.bar #cloud{display:none}.bar button{padding:7px 9px}.bar #mapBtn{flex:1 1 60px;max-width:none;text-align:left}.bar .sp{display:none}
+  html.remote #pOrder{max-width:calc(100% - 76px);left:10px;transform:none;padding:5px 8px;gap:4px}html.remote #pOrder span{font-size:.85rem;padding:3px 7px}.lg{display:none}.bar{padding:6px 8px;gap:6px}.bar h1,.bar #ver,.bar #cloud{display:none}.bar button{padding:7px 9px}.bar #mapBtn{flex:1 1 60px;max-width:none;text-align:left}.bar .sp{display:none}
   #strip{padding:5px 8px;gap:6px}#encPick{max-width:104px;padding:6px 4px}
   #tools{left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));flex-direction:row;justify-content:space-between;gap:0}#tools button{min-width:0;flex:1;padding:5px 2px}
   #dock{left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom))}.sheet{max-height:46vh}
@@ -105,6 +106,7 @@ html.players #stage{grid-row:1}
 <script src="../../firebase-config.js"></script>
 <script src="../../account.js"></script>
 <script src="../../feedback.js"></script>
+<script src="../../game-link.js"></script>
 </head>
 <body>
 <div id="app">
@@ -130,14 +132,14 @@ html.players #stage{grid-row:1}
     <div id="dock"><div id="opt" class="sheet" hidden></div><div id="card" class="sheet" hidden></div></div>
     <div id="pBar" hidden></div>
   </div>
-  <div id="trk"><div class="th"><b>Combat Tracker</b><button data-act="trk">Back to the map</button></div></div>
+  <div id="trk"><div class="th"><b id="trkT">Combat Tracker</b><button data-act="trk">Back to the map</button></div></div>
 </div>
 <div class="modal" id="dlg" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dlgT" id="dlgP"></div></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <a href="../../" id="tavernHome" aria-label="Back to The Tavern home page" title="Back to The Tavern" style="position:fixed;right:10px;bottom:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2a1d14;color:#f0c46a;border:1px solid #a07c45;font:700 13px/1.2 Georgia,serif;text-decoration:none;opacity:.88">&#8962; The Tavern</a>
 <script>
 "use strict";
-const APP_VERSION="1.0.0";
+const APP_VERSION="1.1.0";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -166,7 +168,7 @@ const kDel=async k=>{delete mem[k];try{await kv("readwrite",s=>s.delete(k))}catc
    Positions and sizes are in squares, from the corner of the grid; g is in pixels of the picture. */
 let st={v:1,updated:0,cur:"",link:true,diag:"5",names:true,maps:[]},pics={};
 const M=()=>st.maps.find(m=>m.id===st.cur)||st.maps[0]||null;
-let tool="move",sel=null,selArea=null,meas=null,here=false; // here: this window shows the players' view
+let tool="move",sel=null,selArea=null,meas=null,here=false,RM=null; // here: this window shows the players' view; RM: this person plays in someone else's game
 let ao={k:"sphere",ft:20,c:0},fo={mode:"reveal",ft:10,box:false},go={n:0};
 let saveT;
 function save(){st.updated=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{kSet("state",JSON.parse(JSON.stringify(st)));cloudQ("state")},300);tellP()}
@@ -176,7 +178,7 @@ async function boot(){const s=await kGet("state");if(s&&s.maps)st=Object.assign(
 const IMG={};
 function loadImg(k,url){if(IMG[k])return IMG[k];const i=new Image();i.ok=false;i.onload=()=>{i.ok=true;paint()};i.onerror=()=>{i.bad=true};i.src=url;return IMG[k]=i}
 const imgWait=new Set();
-function mapImg(m){if(!m||!m.img)return null;const i=IMG[m.img];if(i)return i.ok?i:null;if(!imgWait.has(m.img)){imgWait.add(m.img);kGet("img:"+m.img).then(async u=>{if(!u&&!PV)u=await cloudImg(m);if(u)loadImg(m.img,u);else m.gone=true;imgWait.delete(m.img);paint();if(!PV)drawUi()})}return null}
+function mapImg(m){if(!m||!m.img||m.gone)return null;const i=IMG[m.img];if(i)return i.ok?i:null;if(!imgWait.has(m.img)){imgWait.add(m.img);kGet("img:"+m.img).then(async u=>{if(!u&&!PV)u=RM?await rmImg(m):await cloudImg(m);if(u)loadImg(m.img,u);else m.gone=true;imgWait.delete(m.img);paint();if(!PV)drawUi()})}return null}
 const readUrl=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>res([i,u]);i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("not a picture"))};i.src=u});
 function shrink(i,max,px,cap,q0){let w=i.naturalWidth,h=i.naturalHeight,s=Math.min(1,max/Math.max(w,h),Math.sqrt(px/(w*h))),q=q0;for(let n=0;n<14;n++){const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));const x=c.getContext("2d");x.fillStyle="#1d1813";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",q);if(u.length<=cap)return {u,w:c.width,h:c.height};if(q>.62)q-=.08;else s*=.85}throw new Error("too big")}
 /* number of squares across: from a name like "cave 30x20.jpg", then from the usual sizes of a square in pixels */
@@ -205,8 +207,8 @@ const hpSt=c=>c.max>0?c.hp<=0?"down":c.hp/c.max<=.25?"low":c.hp/c.max<=.5?"mid":
 const baseName=c=>(c.ref||c.name).toLowerCase();
 /* the portrait of a character sheet kept in this browser, by name */
 let sheets=[];
-function readSheets(){sheets=[];try{const r=JSON.parse(localStorage.getItem("dnd-2024-roster-v1")||"null");Object.keys(r&&r.list||{}).forEach(k=>{try{const s=JSON.parse(localStorage.getItem("dnd-2024-sheet-v2:"+k)||"null");if(s&&s.name&&!s.example)sheets.push({name:String(s.name),por:/^data:image\//.test(s.portrait||"")?s.portrait:"",hp:num(s.hp),max:num(s.hpMax),sum:r.list[k].sum||""})}catch(e){}})}catch(e){}}
-function picOf(c){const b=baseName(c);if(pics[b])return "p:"+b;if(c.kind==="pc"){const s=sheets.find(x=>x.por&&x.name.toLowerCase()===b);if(s)return "s:"+b}return ART[c.ref||c.name]?"a:"+ART[c.ref||c.name]:""}
+function readSheets(){sheets=[];try{const r=JSON.parse(localStorage.getItem("dnd-2024-roster-v1")||"null");Object.keys(r&&r.list||{}).forEach(k=>{try{const s=JSON.parse(localStorage.getItem("dnd-2024-sheet-v2:"+k)||"null");if(s&&s.name&&!s.example)sheets.push({cid:k,name:String(s.name),por:/^data:image\//.test(s.portrait||"")?s.portrait:"",hp:num(s.hp),max:num(s.hpMax),sum:r.list[k].sum||""})}catch(e){}})}catch(e){}}
+function picOf(c){const b=baseName(c);if(pics[b])return "p:"+b;if(c.kind==="pc"){const s=small["s:"+b]||sheets.find(x=>x.por&&x.name.toLowerCase()===b);if(s)return "s:"+b}return ART[c.ref||c.name]?"a:"+ART[c.ref||c.name]:""}
 const small={}; // small square copies, shown on the tokens and sent to the players' window
 function picImg(k){if(!k)return null;if(k[0]==="a")return loadImg(k,"../character-sheet/beasts/"+k.slice(2)+".webp");const n=k.slice(2);if(k[0]==="p")return pics[n]||small[k]?loadImg(k+(pics[n]||"").length,pics[n]||small[k]):null;
   if(small[k])return loadImg("m"+k,small[k]);if(PV)return null;const s=sheets.find(x=>x.name.toLowerCase()===n);if(!s)return null;const i=loadImg("raw"+k,s.por);if(i.ok){small[k]=square(i,160);tellPics();return loadImg("m"+k,small[k])}return null}
@@ -250,21 +252,21 @@ function inIt(a){const m=M(),C=new Set(cellsOf(a).map(c=>c.join()));return creat
 const cv=$("cv"),cx=cv.getContext("2d");let cam={x:0,y:0,z:1},pq=0,W=0,H=0,dpr=1;
 function paint(){if(!pq)pq=requestAnimationFrame(()=>{pq=0;draw()})}
 function sizeCv(){const r=$("stage").getBoundingClientRect(),z0=W;dpr=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);if(!z0&&W)fit();if(PV&&!camMine)fit();paint()}
-function fit(){const m=PV?pS&&pS.map:M();if(!m||!W)return;const ph=W<=760&&!isP(),P=isP(),pad=P?0:ph?8:20,t=P&&pS.round?58:pad,b=ph?76:pad,z=Math.min((W-pad*2)/m.w,(H-t-b)/m.h);cam={z,x:m.w/2-W/2/z,y:m.h/2-(t+(H-t-b)/2)/z};paint()}
-const isP=()=>PV||here;
+function fit(){const m=PV||RM?pS&&pS.map:M();if(!m||!W)return;const ph=W<=760&&(!isP()||RM),P=isP(),pad=P?0:ph?8:20,t=P&&pS.round?58:pad,b=ph?76:pad,z=Math.min((W-pad*2)/m.w,(H-t-b)/m.h);cam={z,x:m.w/2-W/2/z,y:m.h/2-(t+(H-t-b)/2)/z};paint()}
+const isP=()=>PV||here||!!RM,PM=()=>isP()?pS&&pS.map:M();
 const scr=(x,y)=>{const m=isP()?pS.map:M();return [(m.g.ox+x*m.g.s-cam.x)*cam.z,(m.g.oy+y*m.g.s-cam.y)*cam.z]}; // squares -> screen
-const cell=(px,py)=>{const m=M();return [((px/cam.z+cam.x)-m.g.ox)/m.g.s,((py/cam.z+cam.y)-m.g.oy)/m.g.s]};
+const cell=(px,py)=>{const m=PM();return [((px/cam.z+cam.x)-m.g.ox)/m.g.s,((py/cam.z+cam.y)-m.g.oy)/m.g.s]};
 function draw(){cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle="#15110e";cx.fillRect(0,0,W,H);const P=isP();if(P&&here)pS=scene();const m=P?pS&&pS.map:M();if(!m)return;
   const x0=-cam.x*cam.z,y0=-cam.y*cam.z,w=m.w*cam.z,h=m.h*cam.z,im=mapImg(m);
   if(im){cx.imageSmoothingQuality="high";cx.drawImage(im,x0,y0,w,h)}else{cx.fillStyle=m.bg||"#3a3128";cx.fillRect(x0,y0,w,h);if(m.img){cx.fillStyle="#f4ead6";cx.font="16px "+FONT;cx.textAlign="center";cx.fillText(m.gone?"This map's picture isn't on this device":"Loading the map…",x0+w/2,y0+h/2)}}
   if(m.g.show||(!P&&tool==="grid"))gridDraw(m,x0,y0,w,h,!P&&tool==="grid");
   const A=P?pS.areas:m.areas;A.forEach(a=>areaDraw(a,!P&&a.id===selArea));
-  const L=P?pS.tokens:creatures().filter(c=>m.tok[c.id]).map(c=>tokOf(c,false));
+  const L=P?(RM?pS.tokens.map(rmTok):pS.tokens):creatures().filter(c=>m.tok[c.id]).map(c=>tokOf(c,false));
   L.sort((a,b)=>(b.sz-a.sz)||((a.sel?1:0)-(b.sel?1:0)));
   if(!P)L.forEach(t=>tokDraw(t));else L.forEach(t=>{if(t.kind!=="pc")tokDraw(t)});
   if(m.fogOn){cx.save();cx.beginPath();cx.rect(x0,y0,w,h);cx.clip();cx.globalAlpha=P?1:.55;cx.drawImage(fogC,x0,y0,w,h);cx.restore()}
   if(P)L.forEach(t=>{if(t.kind==="pc")tokDraw(t)});
-  const ms=P?pS.meas:meas;if(ms)measDraw(ms);
+  const ms=RM?meas:P?pS.meas:meas;if(ms)measDraw(ms);
   if(!P&&drag&&drag.box)boxDraw(drag.box);
 }
 const FONT='"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif';
@@ -300,18 +302,20 @@ function scene(){const m=M();if(!m)return null;const L=creatures().filter(c=>m.t
   const q=meas&&!meas.secret?{ax:meas.ax,ay:meas.ay,bx:meas.bx,by:meas.by,txt:meas.pub||meas.txt}:null;
   const O=creatures().filter(c=>(c.kind==="pc"||m.tok[c.id]&&!hiddenFor(c))&&c.kind!=="obj"&&(linked()||c.init!=null));
   return {map:{id:m.id,img:m.img,w:m.w,h:m.h,bg:m.bg,g:m.g,fogOn:m.fogOn},areas:m.areas,tokens:L.map(c=>tokOf(c,true)),meas:q,round:tn.r,order:tn.r?O.map(c=>({n:nm(c),cur:c.id===tn.id,d:c.kind!=="pc"&&c.hp<=0&&c.max>0})):[]}}
-let tq=0;function tellP(){if(PV||!chan||tq)return;tq=setTimeout(()=>{tq=0;chan.postMessage({t:"scene",s:scene()})},45);if(here)pBarDraw()}
-function tellFog(){if(PV||!chan)return;const m=M();if(m)chan.postMessage({t:"fog",id:m.id,d:m.fogOn?fogC.toDataURL("image/png"):""})}
-function tellPics(){if(PV||!chan)return;const o={...small};Object.keys(pics).forEach(k=>o["p:"+k]=pics[k]);chan.postMessage({t:"pics",p:o})}
+let tq=0;function tellP(){if(PV||RM)return;gTick();if(!chan||tq)return;tq=setTimeout(()=>{tq=0;chan.postMessage({t:"scene",s:scene()})},45);if(here)pBarDraw()}
+function tellFog(){if(PV||RM)return;gFog();if(!chan)return;const m=M();if(m)chan.postMessage({t:"fog",id:m.id,d:m.fogOn?fogC.toDataURL("image/png"):""})}
+function tellPics(){if(PV||RM||!chan)return;const o={...small};Object.keys(pics).forEach(k=>o["p:"+k]=pics[k]);chan.postMessage({t:"pics",p:o})}
 function tellCam(){if(!chan)return;chan.postMessage({t:"cam",c:{x:cam.x+W/2/cam.z,y:cam.y+H/2/cam.z,w:W/cam.z,h:H/cam.z}})}
 let camMine=false,pFog="";
-if(chan)chan.onmessage=e=>{const d=e.data||{};if(!PV){if(d.t==="hello"){tellPics();tellFog();chan.postMessage({t:"scene",s:scene()});pWin=true}return}
+if(chan)chan.onmessage=e=>{const d=e.data||{};if(RM)return;if(!PV){if(d.t==="hello"){tellPics();tellFog();chan.postMessage({t:"scene",s:scene()});pWin=true}return}
+  got(d)};
+function got(d){
   if(d.t==="scene"){const o=pS&&pS.map.id;pS=d.s;if(pS&&pS.map.id!==o){camMine=false;fogSize(pS.map);if(pS.map.fogOn&&pFog!==pS.map.id){fogX.fillStyle="#000";fogX.fillRect(0,0,fogC.width,fogC.height)}fit()}pBarDraw();paint()}
   else if(d.t==="fog"){pFog=d.id;if(pS&&pS.map.id!==d.id)fogSize({w:1200,h:1200});if(!d.d)fogX.clearRect(0,0,fogC.width,fogC.height);else{const i=new Image();i.onload=()=>{fogC.width=i.naturalWidth;fogC.height=i.naturalHeight;fogX.drawImage(i,0,0);paint()};i.src=d.d}paint()}
   else if(d.t==="pics"){Object.keys(d.p).forEach(k=>{if(small[k]!==d.p[k]){small[k]=d.p[k];delete IMG["m"+k];delete IMG[k+"0"]}});paint()}
-  else if(d.t==="cam"){camMine=true;const c=d.c,z=Math.min(W/c.w,H/c.h);cam={z,x:c.x-W/2/z,y:c.y-H/2/z};paint()}};
-function pBarDraw(){const s=isP()?(PV?pS:scene()):null,o=$("pOrder");o.hidden=!s||!s.round;if(s&&s.round){const L=s.order,i=Math.max(0,L.findIndex(x=>x.cur)),n=Math.min(L.length,W<700?3:7),R=[];for(let k=0;k<n;k++)R.push(L[(i+k)%L.length]);o.innerHTML=`<b>Round ${s.round}</b>`+(L.some(x=>x.cur)?R.map(x=>`<span${x.cur?' class="cur"':""}>${esc(x.n)}</span>`).join(""):"")}
-  $("pBar").hidden=!isP();const h=(PV?"":`<button data-act="here">DM view</button>`)+`<button data-act="fit">Whole map</button><button data-act="full">Full screen</button>`;if($("pBar")._h!==h){$("pBar")._h=h;$("pBar").innerHTML=h}}
+  else if(d.t==="cam"){camMine=true;const c=d.c,z=Math.min(W/c.w,H/c.h);cam={z,x:c.x-W/2/z,y:c.y-H/2/z};paint()}}
+function pBarDraw(){const s=isP()?(PV||RM?pS:scene()):null,o=$("pOrder");o.hidden=!s||!s.round;if(s&&s.round){const L=s.order,i=Math.max(0,L.findIndex(x=>x.cur)),n=Math.min(L.length,W<700?3:7),R=[];for(let k=0;k<n;k++)R.push(L[(i+k)%L.length]);o.innerHTML=`<b>Round ${s.round}</b>`+(L.some(x=>x.cur)?R.map(x=>`<span${x.cur?' class="cur"':""}>${esc(x.n)}</span>`).join(""):"")}
+  $("pBar").hidden=!isP()||!!RM;const h=(PV?"":`<button data-act="here">DM view</button>`)+`<button data-act="fit">Whole map</button><button data-act="full">Full screen</button>`;if($("pBar")._h!==h){$("pBar")._h=h;$("pBar").innerHTML=h}}
 function setHere(on){here=on;document.documentElement.classList.toggle("players",on);sel=selArea=null;if(on)pS=scene();sizeCv();fit();pBarDraw();drawUi();wake()}
 let wl=null;async function wake(){try{if(isP()&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request("screen");wl.onrelease=()=>wl=null}else if(!isP()&&wl){wl.release();wl=null}}catch(e){}}
 
@@ -323,7 +327,8 @@ const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clie
 const snapTo=(v,z)=>z<1?Math.round(v*2)/2:Math.round(v);
 cv.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button>1)return;cv.focus({preventScroll:true});cv.setPointerCapture(e.pointerId);const p=pos(e);PT.set(e.pointerId,p);
   if(PT.size===2){dragCancel();const [a,b]=[...PT.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:cam.z,wx:(a[0]+b[0])/2/cam.z+cam.x,wy:(a[1]+b[1])/2/cam.z+cam.y};return}
-  if(PT.size>2)return;const m=M();
+  if(PT.size>2)return;const m=PM();
+  if(RM&&m&&e.button!==1&&rmDown(p))return;
   if(isP()||!m||e.button===1){drag={k:"pan",p,c:{...cam}};return}
   const [x,y]=cell(p[0],p[1]);
   if(tool==="measure"){const a=[Math.floor(x)+.5,Math.floor(y)+.5];drag={k:"meas",a};meas={ax:a[0],ay:a[1],bx:a[0],by:a[1],txt:"0 ft"};paint();return}
@@ -336,10 +341,11 @@ cv.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button>1)ret
   drag={k:"pan",p,c:{...cam},tap:true}});
 cv.addEventListener("pointermove",e=>{if(!PT.has(e.pointerId))return;const p=pos(e);PT.set(e.pointerId,p);
   if(pinch&&PT.size>=2){const [a,b]=[...PT.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),z=zLim(pinch.z*d/pinch.d);cam={z,x:pinch.wx-(a[0]+b[0])/2/z,y:pinch.wy-(a[1]+b[1])/2/z};camMine=true;paint();return}
-  if(!drag)return;const m=M(),g=drag;
+  if(!drag)return;const m=PM(),g=drag;
   if(g.k==="pan"){if(g.tap&&Math.hypot(p[0]-g.p[0],p[1]-g.p[1])<6)return;g.tap=false;camMine=true;cam.x=g.c.x-(p[0]-g.p[0])/cam.z;cam.y=g.c.y-(p[1]-g.p[1])/cam.z;paint();return}
   const [x,y]=cell(p[0],p[1]);
   if(g.k==="meas"){meas.bx=Math.floor(x)+.5;meas.by=Math.floor(y)+.5;meas.txt=feet(meas.bx-meas.ax,meas.by-meas.ay)+" ft";paint();tellP();return}
+  if(g.k==="mine"){rmMove(g,x,y,p);return}
   if(g.k==="fog"){if(fo.box){g.box=[g.s[0],g.s[1],x,y]}else{fogDab(g.l[0],g.l[1],x,y);g.l=[x,y]}paint();return}
   if(g.k==="gbox"){g.box=[g.s[0],g.s[1],x,y];paint();return}
   if(g.k==="grid"){m.g.ox=g.ox+(p[0]-g.p[0])/cam.z;m.g.oy=g.oy+(p[1]-g.p[1])/cam.z;g.did=true;paint();return}
@@ -348,7 +354,8 @@ cv.addEventListener("pointermove",e=>{if(!PT.has(e.pointerId))return;const p=pos
   if(g.k==="aim"){const a=m.areas.find(q=>q.id===g.id);if(Math.hypot(x-a.x,y-a.y)>.4){const s=Math.PI/12;a.a=Math.round(Math.atan2(y-a.y,x-a.x)/s)*s;paint();tellP()}}});
 function moveMeas(c,f,t){const z=szOf(c),d=feet(t.x-f.x,t.y-f.y),tn=turnNow(),k=tn.r+":"+c.id,m=M(),was=tn.id===c.id&&m.mv&&m.mv.k===k?m.mv.ft:0,all=was+d,sp=c.speed;
   meas=d?{ax:f.x+z/2,ay:f.y+z/2,bx:t.x+z/2,by:t.y+z/2,txt:d+" ft"+(tn.id===c.id&&(was||sp)?" · "+all+(sp?" of "+sp:"")+" this turn":sp?" of "+sp:""),pub:d+" ft",over:sp>0&&(tn.id===c.id?all:d)>sp,secret:hiddenFor(c)}:null}
-function up(e){if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(pinch){if(PT.size<2)pinch=null;return}const g=drag,m=M();drag=null;if(!g)return;
+function up(e){if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(pinch){if(PT.size<2)pinch=null;return}const g=drag,m=PM();drag=null;if(!g)return;
+  if(g.k==="mine"){rmUp(g);return}
   if(g.k==="pan"){if(g.tap&&!isP()&&m){const p=g.p,[x,y]=cell(p[0],p[1]),a=[...m.areas].reverse().find(q=>inArea(q,x,y));if(a&&selArea!==a.id){selArea=a.id;sel=null}else sel=selArea=null;drawUi()}return}
   if(g.k==="tok"){if(!g.moved){sel=sel===g.id?null:g.id;selArea=null;drawUi();return}meas=null;const t=m.tok[g.id],d=feet(t.x-g.from.x,t.y-g.from.y),tn=turnNow();if(!d){undoDrop();paint();return}if(tn.id===g.id){const k=tn.r+":"+g.id;m.mv={k,ft:(m.mv&&m.mv.k===k?m.mv.ft:0)+d}}save();drawUi();return}
   if(g.k==="meas"){tellP();clearTimeout(up.t);up.t=setTimeout(()=>{if(!drag){meas=null;paint();tellP()}},6000);return}
@@ -357,7 +364,7 @@ function up(e){if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(pinch){i
   if(g.k==="gbox"){if(g.box){const b=g.box,w=Math.abs(b[2]-b[0]),h=Math.abs(b[3]-b[1]),s=(w+h)/2/go.n;if(s>.05){const G=m.g;regrid(m,clamp(G.s*s,8,m.w),G.ox+Math.min(b[0],b[2])*G.s,G.oy+Math.min(b[1],b[3])*G.s);go.n=0;save()}}drawUi();return}
   if(g.k==="areaMove"||g.k==="aim"){if(!g.moved&&!g.isNew){selArea=g.id;sel=null}save();drawUi()}}
 cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",e=>{dragCancel();PT.delete(e.pointerId);pinch=null});
-function dragCancel(){const g=drag,m=M();drag=null;if(!g||!m)return;meas=null;if(g.k==="tok"&&g.moved){Object.assign(m.tok[g.id],g.from);undoDrop()}if(g.k==="areaMove"&&g.moved){Object.assign(m.areas.find(a=>a.id===g.id),g.from);undoDrop()}if((g.k==="areaMove"||g.k==="aim")&&g.isNew){m.areas=m.areas.filter(a=>a.id!==g.id);selArea=null;undoDrop()}if(g.k==="grid"){m.g.ox=g.ox;m.g.oy=g.oy}if(g.k==="fog"){const u=UND.pop();fogPut(u.fog)}paint();tellP()}
+function dragCancel(){const g=drag,m=PM();drag=null;if(!g||!m)return;meas=null;if(g.k==="mine"){RM.pend=null;paint();return}if(g.k==="tok"&&g.moved){Object.assign(m.tok[g.id],g.from);undoDrop()}if(g.k==="areaMove"&&g.moved){Object.assign(m.areas.find(a=>a.id===g.id),g.from);undoDrop()}if((g.k==="areaMove"||g.k==="aim")&&g.isNew){m.areas=m.areas.filter(a=>a.id!==g.id);selArea=null;undoDrop()}if(g.k==="grid"){m.g.ox=g.ox;m.g.oy=g.oy}if(g.k==="fog"){const u=UND.pop();fogPut(u.fog)}paint();tellP()}
 /* keep the grid's corner inside the first square, so that tokens don't jump when the grid is redrawn */
 function regrid(m,s,ox,oy){const g=m.g,f=v=>{const r=((v%s)+s)%s;return r>s-.01?0:r},nx=f(ox),ny=f(oy),X=x=>(g.ox+x*g.s-nx)/s,Y=y=>(g.oy+y*g.s-ny)/s;m.own.concat(trk?trk.list:[]).forEach(c=>{const t=m.tok[c.id];if(!t)return;const z=(t.sz||SIZES[c.size]||1)/2;t.x=snapTo(X(t.x+z)-z,z*2);t.y=snapTo(Y(t.y+z)-z,z*2)});m.areas.forEach(a=>{a.x=Math.round(X(a.x)*2)/2;a.y=Math.round(Y(a.y)*2)/2});g.s=s;g.ox=nx;g.oy=ny}
 function gridNorm(m){const s=m.g.s,f=v=>{let r=((v%s)+s)%s;return r>s-.01?0:r},ox=f(m.g.ox),oy=f(m.g.oy),dx=Math.round((m.g.ox-ox)/s),dy=Math.round((m.g.oy-oy)/s);m.g.ox=ox;m.g.oy=oy;if(dx||dy){Object.values(m.tok).forEach(t=>{t.x+=dx;t.y+=dy});m.areas.forEach(a=>{a.x+=dx;a.y+=dy})}}
@@ -366,6 +373,7 @@ function zoomAt(k,px,py){const z=zLim(cam.z*k),wx=px/cam.z+cam.x,wy=py/cam.z+cam
 cv.addEventListener("wheel",e=>{e.preventDefault();const p=pos(e);zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),p[0],p[1])},{passive:false});
 function focusOn(id,force){const m=M(),c=getC(id),t=m&&m.tok[id];if(!c||!t)return;const z=szOf(c),[x,y]=scr(t.x+z/2,t.y+z/2),r=z*m.g.s*cam.z,b=$("dock").offsetHeight+($("dock").offsetHeight?W<=760?90:26:W<=760?80:20);if(r<26&&z<=1){const k=40/(m.g.s*cam.z),wx=cam.x+x/cam.z,wy=cam.y+y/cam.z;cam.z=zLim(cam.z*k);cam.x=wx-W/2/cam.z;cam.y=wy-(H-b)/2/cam.z;paint();return}if(!force&&x>60&&y>60&&x<W-60&&y<H-b)return;cam.x+=(x-W/2)/cam.z;cam.y+=(y-(H-b)/2)/cam.z;paint()}
 document.addEventListener("keydown",e=>{const a=document.activeElement;if(e.key==="Escape"){if(!$("dlg").hidden){close_();return}if(here){setHere(false);return}sel=selArea=meas=null;drawUi();return}
+  if(RM&&a===cv&&/^Arrow/.test(e.key)){e.preventDefault();rmKey(e.key);return}
   if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)||isP()||!$("dlg").hidden)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undo();return}
   const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],m=M();if(D&&sel&&m&&m.tok[sel]&&a===cv){e.preventDefault();undoPush();const t=m.tok[sel],c=getC(sel),tn=turnNow();t.x+=D[0];t.y+=D[1];if(tn.id===sel){const k=tn.r+":"+sel;m.mv={k,ft:(m.mv&&m.mv.k===k?m.mv.ft:0)+5}}save();focusOn(sel);drawUi()}
   else if(e.key==="+"||e.key==="=")zoomAt(1.2,W/2,H/2);else if(e.key==="-")zoomAt(.83,W/2,H/2);else if(e.key==="0")fit()});
@@ -390,7 +398,7 @@ function nextTurn(back){const m=M();if(linked()){const w=TRK.act(back?"prev":"ne
 
 /* ---------- the Combat Tracker, in a frame beside the map ---------- */
 let frame=null;
-function trkLoad(){if(PV||frame||!st.link)return;frame=document.createElement("iframe");frame.title="Combat Tracker";frame.src="../combat-tracker/?embed=1";frame.onload=()=>{try{TRK=frame.contentWindow.TRK;TRK.on(()=>{pull();tidyTok();drawUi();tellP()});pull();drawUi();tellP()}catch(e){console.error(e);TRK=null}};$("trk").appendChild(frame)}
+function trkLoad(){if(PV||RM||frame||!st.link)return;frame=document.createElement("iframe");frame.title="Combat Tracker";frame.src="../combat-tracker/?embed=1";frame.onload=()=>{try{TRK=frame.contentWindow.TRK;TRK.on(()=>{pull();tidyTok();drawUi();tellP()});pull();drawUi();tellP()}catch(e){console.error(e);TRK=null}};$("trk").appendChild(frame)}
 function trkDrop(){if(frame)frame.remove();frame=null;TRK=trk=null;trkOpen(false)}
 function pull(){if(TRK)trk=TRK.state()}
 function tidyTok(){if(sel&&!getC(sel))sel=null}
@@ -403,9 +411,9 @@ function setTool(t){tool=t;if(t!=="move")sel=null;if(t!=="area"&&t!=="move")selA
 let tOpt="",condOpen=false;
 const bt=(a,v,l,on,x)=>`<button data-act="${a}" data-v="${esc(v)}"${on===undefined?"":` aria-pressed="${!!on}"${on?' class="on"':""}`} ${x||""}>${l}</button>`;
 function setHTML(e,h){if(e._h===h)return;const f=document.activeElement,id=f&&e.contains(f)&&f.id,v=id&&f.value;e._h=h;e.innerHTML=h;if(id&&$(id)){$(id).focus();if($(id).value!==v&&f.tagName==="INPUT")$(id).value=v}}
-function drawUi(){if(PV)return;const m=M(),L=creatures(),tn=turnNow();
+function drawUi(){if(PV)return;if(RM){rmUi();return}const m=M(),L=creatures(),tn=turnNow();
   $("mapBtn").textContent=m?m.name+" ▾":"Maps";$("trkBtn").hidden=!st.link;
-  $("empty").hidden=!!m;$("tools").hidden=$("zoom").hidden=!m;if(!m)setHTML($("empty"),`<div class="panel" style="text-align:center;align-items:center;max-width:460px"><h2>Put your first map on the table</h2><p class="muted" style="margin:0">Use any map picture you have. The grid goes on top, then your tokens. You can also start with an empty grid.</p><div class="row" style="justify-content:center"><label class="btn btn-accent">Choose a picture<input type="file" accept="image/*" data-file="new"></label>${bt("blank","","Empty grid")}</div></div>`);
+  $("empty").hidden=!!m;$("tools").hidden=$("zoom").hidden=!m;if(!m)setHTML($("empty"),`<div class="panel" style="text-align:center;align-items:center;max-width:460px"><h2>Put your first map on the table</h2><p class="muted" style="margin:0">Use any map picture you have. The grid goes on top, then your tokens. You can also start with an empty grid.</p><div class="row" style="justify-content:center"><label class="btn btn-accent">Choose a picture<input type="file" accept="image/*" data-file="new"></label>${bt("blank","","Empty grid")}</div><div class="muted small" style="border-top:1px solid var(--line);padding-top:10px;width:100%">Playing in someone else's game? ${bt("join","","Join a game")}</div></div>`);
   setHTML($("tools"),TN.map(([k,n])=>`<button data-act="tool" data-v="${k}" aria-pressed="${tool===k}"${tool===k?' class="on"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join("")+`<button data-act="undo"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.undo}</svg>Undo</button>`);
   stripDraw(m,L,tn);optDraw(m);cardDraw(m);paint();if(here)pBarDraw()}
 function stripDraw(m,L,tn){const s=$("strip");if(!m&&!L.length){s.hidden=true;return}s.hidden=false;const out=m?L.filter(c=>!m.tok[c.id]):[],hid=m?L.filter(c=>m.tok[c.id]&&m.tok[c.id].h&&c.kind!=="pc"):[];
@@ -452,16 +460,15 @@ function moreDlg(){const m=M(),c=getC(sel);if(!c)return;const t=m.tok[c.id],own=
   <label class="f">Size on the map<select id="oSize">${Object.keys(SIZES).map(z=>`<option${z===nz?" selected":""}>${z}</option>`).join("")}</select></label>
   <div class="row"><label class="btn">Choose a picture<input type="file" accept="image/*" data-file="tok"></label>${pics[baseName(c)]?bt("picDel","","Remove the picture"):""}</div>
   <div class="row">${t?bt("off","","Take off the map"):""}${own?bt("ownDel","","Delete this token",undefined,'class="btn-bad"'):""}</div>`)}
-function playersDlg(){const two=!!chan&&!!window.open;open_("What your players see",`<div class="muted">They see the revealed map, the tokens you haven't hidden and their own Hit Points. They never see a monster's Hit Points, only a red dot when it is Bloodied.</div>
+function playersDlg(){const two=!!chan&&!!window.open;open_("Players",`<div id="gBox" class="col" style="gap:8px"></div><h3 style="border-top:1px solid var(--line);padding-top:10px">On this device</h3><div class="muted">They see the revealed map, the tokens you haven't hidden and their own Hit Points. They never see a monster's Hit Points, only a red dot when it is Bloodied.</div>
   <div class="col">${two?`<button class="btn-accent" data-act="pOpen">Open a second window for the big screen</button><div class="muted small">Drag that window to your TV or your second screen, then press Full screen. It follows this one live, on the same device.</div>`:""}<button data-act="here">Show the players' view here</button><div class="muted small">For a tablet or a phone that is mirrored to a TV.</div>${pWin?`<button data-act="pCam">Center their screen on what I see</button>`:""}</div>
-  <label class="chk"><input type="checkbox" id="oNames"${st.names?" checked":""}><span>Players can read the monsters' names</span></label>
-  <div class="muted small">Players on their own phones, from anywhere: this comes in a next version.</div>`)}
+  <label class="chk"><input type="checkbox" id="oNames"${st.names?" checked":""}><span>Players can read the monsters' names</span></label>`);gDraw()}
 function optsDlg(){open_("Settings",`<label class="chk"><input type="checkbox" id="oLink"${st.link?" checked":""}><span><b>Use the Combat Tracker's fight</b><br><span class="muted small">Its creatures, Hit Points, conditions and turns appear on the map, and what you do here changes them there. Without it, the table works alone with its own tokens.</span></span></label>
   <label class="chk"><input type="checkbox" id="oHide"${st.hideNew!==false?" checked":""}><span>New monsters start hidden when there is no fog</span></label>
   <label class="chk"><input type="checkbox" id="oDiag"${st.diag==="10"?" checked":""}><span>Diagonals cost 5, then 10 ft<br><span class="muted small">Optional rule. The normal rule is 5 ft for every square.</span></span></label>
-  <div class="row">${bt("fb","","Send feedback")}<a class="btn" href="../../" style="text-decoration:none;color:inherit">⌂ The Tavern</a></div>
+  <div class="row">${bt("join","","Join a game as a player")}${bt("fb","","Send feedback")}<a class="btn" href="../../" style="text-decoration:none;color:inherit">⌂ The Tavern</a></div>
   <div class="muted small">Game Table v${APP_VERSION}. ${noDb?"This browser doesn't let the page keep your maps: they are lost when you close it.":"Your maps are kept in this browser, and in your account when you are signed in (12 maps at most)."}<br>Creature paintings: The Battle for Wesnoth and Archaic Era artists, <a href="../character-sheet/beasts/CREDITS.txt" style="color:inherit">credits and licences</a>. This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under the Creative Commons Attribution 4.0 International License. The Tavern is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</div>`)}
-function toast(t,undoAct){$("toast").innerHTML=`<span>${esc(t)}</span>${undoAct?`<button data-act="${undoAct}">Undo</button>`:""}<button data-act="toastX" aria-label="Close">✕</button>`;$("toast").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").hidden=true,6500)}
+function toast(t,undoAct,lbl){$("toast").innerHTML=`<span>${esc(t)}</span>${undoAct?`<button data-act="${undoAct}">${lbl||"Undo"}</button>`:""}<button data-act="toastX" aria-label="Close">✕</button>`;$("toast").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").hidden=true,6500)}
 
 /* ---------- actions ---------- */
 let delMap=null;
@@ -506,7 +513,7 @@ $("stage").addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(!f||is
 /* ---------- account sync: the state in one record, each map's fog in another, each picture cut in pieces ---------- */
 const CL={on:false,db:null,uid:"",q:new Set(),t:0,busy:false},CHUNK=780000,MAXUP=12;
 const cdoc=k=>CL.db.doc("data/users/"+CL.uid+"/"+k);
-function cloudTag(t){$("cloud").textContent=t}
+function cloudTag(t){if(RM)return;$("cloud").textContent=t}
 function cloudQ(k){CL.q.add(k);if(CL.on){clearTimeout(CL.t);CL.t=setTimeout(cloudRun,2500)}}
 async function cloudRun(){if(!CL.on||CL.busy)return;CL.busy=true;cloudTag("Syncing…");try{
   for(const k of [...CL.q].filter(k=>k!=="state")){const [a,id]=k.split(":"),m=st.maps.find(x=>x.id===id);
@@ -523,14 +530,110 @@ async function cloudGet(){const d=await cdoc("state").get();if(d.exists){const r
 async function cloudInit(){try{if(!window.claude||typeof window.claude.use!=="function")return;const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);if(!db||!user)return;const id=await user.id();if(!id)return;CL.db=db;CL.uid=id;CL.on=true;
     if(!await cloudGet()){imgRetry()}st.maps.forEach(m=>{if(m.img&&!m.up&&!m.solo)CL.q.add("img:"+m.id);if(m.fogV&&m.fogV!==m.fogUp&&st.updated===(CL.sent||0)===false)CL.q.add("fog:"+m.id)});if(st.updated>(CL.sent||0))CL.q.add("state");if(CL.q.size)cloudRun();else cloudTag("Synced")}catch(e){cloudTag("This browser")}}
 function imgRetry(){const m=M();if(m&&m.gone){delete m.gone;paint()}}
-document.addEventListener("visibilitychange",()=>{if(document.hidden){if(CL.on&&CL.q.size)cloudRun();return}wake();if(!PV){readSheets();if(CL.on&&!CL.q.size&&!CL.busy)cloudGet().catch(()=>{})}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(CL.on&&CL.q.size)cloudRun();return}wake();if(!PV&&!RM){readSheets();if(CL.on&&!CL.q.size&&!CL.busy)cloudGet().catch(()=>{})}});
 window.addEventListener("storage",e=>{if(!PV&&e.key&&e.key.startsWith("dnd-2024-sheet"))readSheets()});
 
+/* ---------- online game, the DM's side ----------
+   st.game = {g,code,n,imgs:[{id,n}],mv:{uid:last move taken},sy:{uid:number of the last change sent}}. The DM's table stays the only one that decides:
+   it publishes what the players may see (games/<g>/pub), takes their moves (moves) and links their sheets with the creatures (members, sync). */
+const GL=window.GameLink,GM=()=>Tavern.games,ON={up:false,un:[],mem:{},busy:false,scene:"",fogV:"",pics:"",err:"",t:0};
+const gp=k=>"games/"+st.game.g+"/"+k,jset=(p,o)=>GM().set(p,{json:JSON.stringify(o),updated:Date.now()});
+const csig=o=>JSON.stringify([o.hp,o.temp||0,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0]);
+const gErr=e=>{ON.err=GL.net(e).message;gDraw()};
+function gUp(){if(PV||RM||ON.up||!st.game||!GL||!GL.me())return;ON.up=true;ON.err="";const g=st.game.g;
+  ON.un.push(GM().watchList(gp("members"),L=>{if(!st.game||st.game.g!==g)return;const seen=new Set();L.forEach(({id,data})=>{seen.add(id);let c={};try{c=JSON.parse(data.c)}catch(e){}const m=ON.mem[id]||(ON.mem[id]={first:true});const fresh=m.c===undefined;Object.assign(m,{ok:data.ok,who:data.who,user:data.user,c,raw:data.c});
+      if(data.p&&c.name){const k="s:"+c.name.toLowerCase();if(small[k]!==data.p){small[k]=data.p;delete IMG["m"+k];tellPics()}}if(fresh&&!data.ok&&!($("gBox")&&!$("dlg").hidden))toast(c.name+" ("+data.user+") wants to join","players","See")});
+    Object.keys(ON.mem).forEach(k=>{if(!seen.has(k))delete ON.mem[k]});gSync();gDraw();gTick();drawUi()},gErr));
+  ON.un.push(GM().watchList(gp("moves"),L=>L.forEach(({id,data})=>gMove(id,data)),gErr));gTick();gFog()}
+function gDown(){ON.un.forEach(f=>f());Object.assign(ON,{up:false,un:[],mem:{},scene:"",fogV:"",pics:"",err:""})}
+/* the creature of a player in the fight that is open, by its name */
+const gC=m=>m&&m.ok&&m.who?creatures().find(c=>c.kind==="pc"&&c.name.toLowerCase()===m.who)||null:null;
+function gTick(){if(!ON.up)return;clearTimeout(ON.t);ON.t=setTimeout(()=>{gSync();gPub()},450)}
+async function gPub(){if(!ON.up||drag&&drag.k!=="pan"){if(ON.up)gTick();return}if(ON.busy){ON.again=true;return}const s=scene();ON.busy=true;const g=st.game.g;try{
+    if(s){delete s.meas;s.diag=st.diag;s.own={};Object.keys(ON.mem).forEach(u=>{const c=gC(ON.mem[u]);if(c&&M().tok[c.id])s.own[u]=c.id});
+      const m=M();if(m.img){let e=(st.game.imgs=st.game.imgs||[]).find(x=>x.id===m.img);if(!e){const u=await kGet("img:"+m.img)||await cloudImg(m);if(u){const n=Math.ceil(u.length/CHUNK);for(let i=0;i<n;i++)await GM().set(gp("pub/img-"+m.img+"-"+i),{json:u.slice(i*CHUNK,(i+1)*CHUNK),updated:Date.now()});if(!st.game||st.game.g!==g)return;e={id:m.img,n};st.game.imgs.push(e);while(st.game.imgs.length>4){const o=st.game.imgs.shift();for(let i=0;i<o.n;i++)GM().del(gp("pub/img-"+o.id+"-"+i)).catch(()=>{})}save()}}if(e)s.map.n=e.n}
+      const P={};s.tokens.forEach(t=>{const k=t.pic;if(!k||k[0]==="a")return;const v=k[0]==="p"?pics[k.slice(2)]:small[k];if(v)P[k]=v});const pj=JSON.stringify(P);if(pj!==ON.pics&&pj.length<880000){await jset(gp("pub/pics"),P);ON.pics=pj}}
+    const j=JSON.stringify(s);if(j!==ON.scene){await jset(gp("pub/scene"),s);ON.scene=j}ON.err=""}catch(e){gErr(e);clearTimeout(ON.t2);ON.t2=setTimeout(gTick,15000)}finally{ON.busy=false;if(ON.again){ON.again=false;gTick()}}}
+let gfT=0;function gFog(){if(!ON.up)return;clearTimeout(gfT);gfT=setTimeout(async()=>{const m=M();if(!m||!ON.up||fogFor!==m.id)return;const d=m.fogOn?fogC.toDataURL("image/png"):"",k=m.id+d;if(k===ON.fogV)return;try{await jset(gp("pub/fog"),{t:"fog",id:m.id,d});ON.fogV=k}catch(e){gErr(e)}},700)}
+/* a player's sheet and its creature: "last" is what both sides had. When both changed, the DM's change wins. */
+function setC(c,o){if(!c.own){TRK.set(c.id,o);pull()}else{const q=M().own.find(x=>x.id===c.id);["hp","max","temp","ac","pp","init"].forEach(k=>{if(o[k]!=null)q[k]=o[k]});if(o.conds){q.cond={};o.conds.forEach(k=>q.cond[k]=true)}save()}}
+function gSync(){if(!ON.up||gSync.in)return;gSync.in=true;try{const G=st.game;G.sy=G.sy||{};Object.keys(ON.mem).forEach(u=>{const m=ON.mem[u],c0=gC(m),s=m.c;if(!c0||s.hp==null)return;const seen=num(s.sv)>=num(G.sy[u]);let c=c0;
+    const sheetSig=csig(s),x={};if(s.max!==c.max)x.max=s.max;if(s.ac!=null&&s.ac!==c.ac)x.ac=s.ac;if(s.pp!=null&&m.raw!==m.did)x.pp=s.pp;if(!!s.conc!==!!c.conc)x.conc=!!s.conc;
+    if(s.ini&&s.ini.at>num((G.ini=G.ini||{})[u])){G.ini[u]=s.ini.at;if(!m.first||Date.now()-s.ini.at<6e5){if(c.init==null||!turnNow().r){x.init=s.ini.t;toast(c.name+" rolled "+s.ini.t+" for initiative")}}}
+    const mine=csig({hp:c.hp,temp:c.temp,conds:c.conds,exh:c.exh}),take=()=>{Object.assign(x,{hp:s.hp,temp:s.temp,conds:s.conds.filter(k=>k!=="Exhaustion"),exh:s.exh});m.last=sheetSig};
+    if(m.id!==c.id){m.id=c.id;if(G.last&&G.last[u]&&!seen){const L=JSON.parse(G.last[u]);Object.assign(x,{hp:L[0],temp:L[1],conds:L[2],exh:L[3]});m.last=G.last[u]}else if(mine!==sheetSig)take();else m.last=mine}
+    else if(mine!==m.last){m.last=mine;const v=Math.max(Date.now(),num(G.sy[u])+1);G.sy[u]=v;(G.last=G.last||{})[u]=mine;save();jset(gp("sync/"+u),{v,hp:c.hp,temp:c.temp||0,conds:c.conds.filter(k=>k!=="Exhaustion"),exh:c.exh||0}).catch(gErr)}
+    else if(sheetSig!==m.last&&seen)take();
+    m.did=m.raw;m.first=false;if(Object.keys(x).length)setC(c,x)})}finally{gSync.in=false}}
+function gMove(u,d){const G=st.game;if(!G)return;G.mv=G.mv||{};if(!(d.at>num(G.mv[u])))return;G.mv[u]=d.at;const m=M(),c=gC(ON.mem[u]);if(!c||!m||d.m!==m.id){save();return}const t=m.tok[c.id];if(!t)return;const z=szOf(c),x=clamp(snapTo(num(d.x),z),-1,Math.ceil(m.w/m.g.s)),y=clamp(snapTo(num(d.y),z),-1,Math.ceil(m.h/m.g.s));
+  if(x!==t.x||y!==t.y){undoPush();const ft=feet(x-t.x,y-t.y),tn=turnNow();t.x=x;t.y=y;if(tn.id===c.id){const k=tn.r+":"+c.id;m.mv={k,ft:(m.mv&&m.mv.k===k?m.mv.ft:0)+ft}}}ON.scene="";save();drawUi()}
+const invite=()=>location.origin+location.pathname+"?join="+st.game.code;
+function gDraw(){const b=$("gBox");if(!b)return;const G=st.game,me=GL&&GL.me();let h=`<h3>Online: each player on their own device</h3>`;
+  if(!me)h+=`<div class="muted">Your players can see the map and move their own token from their phone, tablet or computer. Sign in to your Tavern account to start a game.</div><div><a class="btn" href="../../" style="text-decoration:none;color:inherit">Sign in on the home page</a></div>`;
+  else if(!G)h+=`<div class="muted">Your players see the revealed map and move their own token. Their sheet's Hit Points, conditions and initiative follow in your fight.</div><div class="row" style="flex-wrap:nowrap"><input id="gName" maxlength="50" placeholder="Name of your game" aria-label="Name of your game"><button class="btn-accent" data-act="gStart">Start a game</button></div>`;
+  else{const L=Object.entries(ON.mem),W=L.filter(x=>!x[1].ok),I=L.filter(x=>x[1].ok),pc=creatures().filter(c=>c.kind==="pc");
+    h+=`<div class="row"><span>Code of “${esc(G.n)}”</span><b style="font-size:1.35rem;letter-spacing:.12em">${G.code}</b><button data-act="gCopy">Copy the invitation</button></div>`
+     +W.map(([u,m])=>`<div class="tl"><span><b>${esc(m.c.name)}</b> <span class="muted small">${esc(m.user)} wants to join</span></span><button class="btn-accent" data-act="gOk" data-v="${u}">Accept</button><button data-act="gNo" data-v="${u}">Refuse</button></div>`).join("")
+     +I.map(([u,m])=>{const c=gC(m);return `<div class="tl"><span><b>${esc(m.c.name)}</b> <span class="muted small">${esc(m.user)}${c?"":" · not in this fight"}</span></span><select data-gw="${u}" aria-label="Token of ${esc(m.c.name)}" style="width:auto;max-width:150px"><option value="">${c?"Token…":"Choose a token"}</option>${pc.map(q=>`<option value="${esc(q.name.toLowerCase())}"${c&&c.id===q.id?" selected":""}>${esc(q.name)}</option>`).join("")}${c?"":`<option value="+">Add ${esc(m.c.name)}</option>`}</select><button class="btn-ghost" data-act="gNo" data-v="${u}" aria-label="Remove ${esc(m.c.name)} from the game">✕</button></div>`}).join("")
+     +(L.length?"":`<div class="muted small">No player yet. Send them the invitation, or give them the code.</div>`)+`<div class="muted small">Keep this page open while you play: it is your table that moves the tokens.</div><div class="row"><button data-act="gNew">New code</button><button class="btn-ghost" data-act="gEnd">End this game</button></div>`}
+  if(ON.err)h+=`<div style="color:var(--bad)">${esc(ON.err)}</div>`;setHTML(b,h)}
+async function gCode(){const G=st.game,me=GL.me();for(let i=0;i<6;i++){const c=GM().id(6);try{await GM().set("codes/"+c,{g:G.g,o:me.uid,n:G.n,u:me.username,at:Date.now()});return c}catch(e){if(e.code!=="not_granted"||i===5)throw e}}}
+Object.assign(ACT,{
+  async gStart(){const me=GL.me(),n=($("gName").value.trim()||"Our game").slice(0,50),b=document.querySelector("[data-act=gStart]");b.disabled=true;ON.err="";const g=GM().id(20);try{await GM().set("games/"+g,{o:me.uid,n,u:me.username,at:Date.now()});st.game={g,n,code:"",imgs:[],mv:{},sy:{}};st.game.code=await gCode();save();gUp()}catch(e){st.game=null;b.disabled=false;gErr(e)}gDraw()},
+  async gCopy(){const t="Join “"+st.game.n+"” on The Tavern: "+invite()+" (code "+st.game.code+")";try{if(navigator.share&&/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);toast("Invitation copied. Paste it in a message to your players")}catch(e){if(e&&e.name==="AbortError")return;toast("Give your players this code: "+st.game.code)}},
+  async gNew(){const o=st.game.code;try{st.game.code=await gCode();GM().del("codes/"+o).catch(()=>{});save()}catch(e){gErr(e)}gDraw()},
+  async gOk(u){const m=ON.mem[u];if(!m)return;const who=m.c.name.toLowerCase().slice(0,80);if(!creatures().some(c=>c.kind==="pc"&&c.name.toLowerCase()===who))gAdd(m);try{await GM().update(gp("members/"+u),{ok:true,who})}catch(e){gErr(e)}},
+  async gNo(u){try{await GM().del(gp("members/"+u));GM().del(gp("moves/"+u)).catch(()=>{});GM().del(gp("sync/"+u)).catch(()=>{});["mv","sy","last","ini"].forEach(k=>{if(st.game[k])delete st.game[k][u]});save()}catch(e){gErr(e)}},
+  async gEnd(){if(!ACT.gEnd.ask){ACT.gEnd.ask=true;toast("End “"+st.game.n+"” for everyone? Press again to confirm. Your maps and fights stay");setTimeout(()=>ACT.gEnd.ask=false,5000);return}ACT.gEnd.ask=false;const G=st.game;gDown();st.game=null;save();gDraw();try{await GM().end(G.g,G.code)}catch(e){}},
+  join(){joinDlg("")},async joinGo(){const i=$("jCode"),b=document.querySelector("[data-act=joinGo]");$("jErr").textContent="";b.disabled=true;try{const d=await GL.find(i.value),v=(document.querySelector("[name=jC]:checked")||{}).value,s=v?sheets.find(x=>x.cid===v):null,n=s?s.name:$("jName").value.trim().slice(0,40);if(!n){$("jErr").textContent="Choose a character or type a name.";b.disabled=false;return}
+      const por=s&&s.por?await new Promise(r=>{const m=new Image();m.onload=()=>r(square(m,160));m.onerror=()=>r("");m.src=s.por}):"";const rec=await GL.ask(d,{cid:s?s.cid:"",name:n,snap:{name:n},por});close_();rmEnter(rec)}catch(e){$("jErr").textContent=GL.net(e).message;b.disabled=false}},
+  enter(g){const r=GL.mine().find(x=>x.g===g);if(r){close_();rmEnter(r)}},rmHome(){close_();rmExit()},async rmLeave(){const r=RM&&RM.rec;close_();rmExit();if(r){await GL.leave(r.g);toast("You left “"+r.n+"”")}},rmMe(){const t=rmMine();if(t)rmFocus(t);else toast("Your token isn't on the map yet")},rmTool(v){tool=v;meas=null;drawUi();paint()}
+});
+function gAdd(m){const o={name:m.c.name,ac:m.c.ac,max:m.c.max,hp:m.c.hp,pp:m.c.pp};if(st.link&&TRK){TRK.addPc(o);pull();drawUi();tellP()}else if(M())addOwn({name:o.name,kind:"pc",hp:o.hp||0,max:o.max||0},1)}
+document.addEventListener("change",async e=>{const u=e.target.dataset&&e.target.dataset.gw;if(!u||!ON.mem[u])return;const m=ON.mem[u];let who=e.target.value;if(who==="+"){gAdd(m);who=m.c.name.toLowerCase()}try{await GM().update(gp("members/"+u),{who})}catch(x){gErr(x)}});
+
+/* ---------- online game, the player's side: the scene comes from the DM; the only thing sent is where this player's own token goes ---------- */
+function joinDlg(code){readSheets();const me=GL&&GL.me(),L=GL?GL.mine():[];open_("Join a game",me?`${L.length?`<div class="col" style="gap:6px"><span class="muted small">Your games</span>${L.map(r=>`<div class="tl" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(r.n)}</b> <span class="muted small">${esc(r.name)} · DM ${esc(r.dm)}</span></span><button data-act="enter" data-v="${esc(r.g)}">Open</button></div>`).join("")}</div>`:""}
+  <label class="f">Code from your DM<input id="jCode" maxlength="8" autocomplete="off" autocapitalize="characters" value="${esc(code)}" style="text-transform:uppercase;letter-spacing:.12em;font-size:1.2rem"></label>
+  <div class="col" style="gap:6px" role="radiogroup" aria-label="Your character">${sheets.map((s,i)=>`<label class="chk" style="align-items:center"><input type="radio" name="jC" value="${esc(s.cid)}"${i?"":" checked"}><span><b>${esc(s.name)}</b> <span class="muted small">${esc(s.sum)}</span></span></label>`).join("")}<label class="chk" style="align-items:center"><input type="radio" name="jC" value=""${sheets.length?"":" checked"}><span class="row" style="flex:1;gap:8px;flex-wrap:nowrap"><span style="white-space:nowrap">Without a sheet:</span><input id="jName" maxlength="40" placeholder="Character name" aria-label="Character name"></span></label></div>
+  <div id="jErr" role="alert" style="color:var(--bad)"></div><button class="btn-accent" data-act="joinGo" style="min-height:44px">Ask to join</button><div class="muted small">Your DM sees your character's name, portrait, Hit Points, AC, Passive Perception, conditions and initiative. Nothing else of your sheet.</div>`
+  :`<div>You need a Tavern account to play in someone's game: it is how the table knows which token is yours. A username and a password, no email.</div><a class="btn btn-accent" href="../../" style="text-decoration:none">Sign in or create an account</a><div class="muted small">Then open the invitation again${code?", or type the code "+esc(code):""}.</div>`);const f=$(code?"jName":"jCode");if(me&&!code&&f)f.focus()}
+async function rmImg(m){if(!m.n||!RM)return null;const g=RM.rec.g;try{let u="";for(let i=0;i<m.n;i++){const d=await GM().get("games/"+g+"/pub/img-"+m.img+"-"+i);if(!d)return null;u+=d.json}await kSet("img:"+m.img,u);return u}catch(e){return null}}
+const rmMine=()=>{const id=RM&&pS&&pS.own&&pS.own[RM.uid];return id?pS.tokens.find(t=>t.id===id)||null:null};
+const rmTok=t=>{const me=rmMine();if(!me||t.id!==me.id)return t;const p=RM.pend;return {...t,sel:true,x:p?p.x:t.x,y:p?p.y:t.y}};
+function rmEnter(rec){if(RM)rmExit(true);gDown();trkDrop();sel=selArea=meas=null;tool="move";RM={rec,uid:GL.me().uid,st:"wait",un:[],pend:null,cur:"",saw:false};pS=null;camMine=false;pFog="";const R=RM;try{localStorage.setItem("dnd-2024-table-v1:mode",rec.g)}catch(e){}
+  document.documentElement.classList.add("remote");$("trkT").textContent="Character sheet";
+  if(rec.cid){frame=document.createElement("iframe");frame.title="Character sheet";frame.src="../character-sheet/?embed=1&char="+encodeURIComponent(rec.cid);$("trk").appendChild(frame)}
+  const b="games/"+rec.g+"/",bad=e=>{if(RM!==R)return;R.err=GL.net(e).message;rmUi()},js=(p,f)=>R.un.push(GM().watch(b+p,d=>{if(RM!==R||!d)return;let o=null;try{o=JSON.parse(d.json)}catch(e){}if(o)f(o)},bad));
+  R.un.push(GM().watch(b+"members/"+R.uid,d=>{if(RM!==R)return;if(!d){if(!navigator.onLine)return;rmExit();GL.drop(rec.g);toast("You are no longer in “"+rec.n+"”");return}if(d.ok===true&&R.st!=="on"){R.st="on";
+      js("pub/pics",p=>got({t:"pics",p}));js("pub/fog",d=>got(d));js("pub/scene",s=>{const p=R.pend;if(pS)s.map.gone=undefined;st.diag=s.diag||"5";got({t:"scene",s});const me=rmMine();if(p&&!p.live&&(!me||me.x===p.x&&me.y===p.y||pS.map.id!==p.m))R.pend=null;const c=(s.tokens.find(t=>t.cur)||{}).id||"";if(me&&c===me.id&&R.cur!==c)toast("It's your turn!");R.cur=c;if(!R.saw){R.saw=true;fit()}rmUi()})}
+    rmUi()},bad));
+  sizeCv();rmUi();wake()}
+function rmExit(quiet){const R=RM;if(!R)return;R.un.forEach(f=>f());RM=null;pS=null;meas=null;tool="move";if(frame)frame.remove();frame=null;trkOpen(false);try{localStorage.removeItem("dnd-2024-table-v1:mode")}catch(e){}document.documentElement.classList.remove("remote");$("trkT").textContent="Combat Tracker";$("trkBtn").textContent="Tracker";if(quiet)return;
+  boot().then(()=>{camMine=false;W=0;sizeCv();fogLoad();pBarDraw();["tools","empty"].forEach(k=>$(k)._h="");drawUi();trkLoad();wake();if(CL.on)gUp();else cloudInit().then(gUp)})}
+function rmUi(){const R=RM,r=R.rec,on=R.st==="on"&&pS;$("mapBtn").textContent=r.n+" ▾";$("trkBtn").hidden=!r.cid;$("trkBtn").textContent="Sheet";$("strip").hidden=true;$("card").hidden=$("opt").hidden=true;$("zoom").hidden=$("tools").hidden=!on;$("empty").hidden=!!on;
+  if(!on)setHTML($("empty"),`<div class="panel" style="text-align:center;align-items:center;max-width:420px"><h2>${esc(r.n)}</h2><p style="margin:0">${R.err?esc(R.err):R.st==="on"?"Your DM hasn't put a map on the table yet.":"Waiting for "+esc(r.dm)+", your DM, to accept "+esc(r.name)+"."}</p><p class="muted small" style="margin:0">${R.st==="on"?"":"This page opens the map by itself once it's done."}</p><div class="row" style="justify-content:center">${bt("rmHome","","Back to my own table")}${bt("rmLeave","","Leave this game")}</div></div>`);
+  setHTML($("tools"),[["move","Move"],["measure","Measure"]].map(([k,n])=>`<button data-act="rmTool" data-v="${k}" aria-pressed="${tool===k}"${tool===k?' class="on"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join("")+`<button data-act="rmMe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>My token</button>`);pBarDraw();paint()}
+function rmDlg(){const r=RM.rec;open_(esc(r.n),`<div class="muted">You play ${esc(r.name)}. DM: ${esc(r.dm)}.${r.cid?" Your sheet and the DM's fight share your Hit Points and conditions.":""}</div>${RM.err?`<div style="color:var(--bad)">${esc(RM.err)}</div>`:""}<div class="row">${bt("fit","","Whole map")}${bt("full","","Full screen")}${bt("rmHome","","Back to my own table")}${bt("rmLeave","","Leave this game",undefined,'class="btn-bad"')}</div>`)}
+function rmDown(p){const [x,y]=cell(p[0],p[1]);if(tool==="measure"){const a=[Math.floor(x)+.5,Math.floor(y)+.5];drag={k:"meas",a};meas={ax:a[0],ay:a[1],bx:a[0],by:a[1],txt:"0 ft"};paint();return true}
+  const t0=rmMine();if(!t0)return false;const t=rmTok(t0),[X,Y]=scr(t.x+t.sz/2,t.y+t.sz/2);if(Math.hypot(p[0]-X,p[1]-Y)>Math.max(t.sz*pS.map.g.s*cam.z/2,24))return false;drag={k:"mine",p,z:t.sz,o:[t.x-x,t.y-y],from:{x:t.x,y:t.y},moved:false};return true}
+const rmFt=(g,x,y)=>{const d=feet(x-g.from.x,y-g.from.y);meas=d?{ax:g.from.x+g.z/2,ay:g.from.y+g.z/2,bx:x+g.z/2,by:y+g.z/2,txt:d+" ft"}:null};
+function rmMove(g,x,y,p){if(!g.moved&&Math.hypot(p[0]-g.p[0],p[1]-g.p[1])<6)return;g.moved=true;const nx=snapTo(x+g.o[0],g.z),ny=snapTo(y+g.o[1],g.z);RM.pend={x:nx,y:ny,m:pS.map.id,live:true};rmFt(g,nx,ny);paint()}
+function rmSend(){const R=RM,p=R.pend;p.live=false;GM().set("games/"+R.rec.g+"/moves/"+R.uid,{m:p.m,x:p.x,y:p.y,at:Math.max(Date.now(),(R.at||0)+1)}).catch(e=>{R.pend=null;paint();toast(GL.net(e).message)});clearTimeout(R.pt);R.pt=setTimeout(()=>{if(RM===R&&R.pend===p){R.pend=null;paint();toast("Your DM's table didn't answer. The token goes back until it does")}},12000)}
+function rmUp(g){meas=null;if(!g.moved||!RM.pend){paint();return}if(RM.pend.x===g.from.x&&RM.pend.y===g.from.y){RM.pend=null;paint();return}rmSend();paint()}
+function rmKey(k){const t0=rmMine();if(!t0)return;const t=rmTok(t0),D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k];if(!D)return;RM.pend={x:t.x+D[0],y:t.y+D[1],m:pS.map.id};paint();clearTimeout(rmKey.t);rmKey.t=setTimeout(()=>{if(RM&&RM.pend)rmSend()},500)}
+function rmFocus(t0){const t=rmTok(t0),[x,y]=scr(t.x+t.sz/2,t.y+t.sz/2),wx=cam.x+x/cam.z,wy=cam.y+y/cam.z,s=pS.map.g.s*cam.z;if(s<34)cam.z=zLim(cam.z*46/s);cam.x=wx-W/2/cam.z;cam.y=wy-H/2/cam.z;camMine=true;paint()}
+/* opening the page: an invitation (?join=CODE), a game (?game=id), or the game left open last time */
+async function rmBoot(){const q=new URLSearchParams(location.search),code=GL?GL.normCode(q.get("join")):"";let g=q.get("game")||"";if(!g&&!code)try{g=localStorage.getItem("dnd-2024-table-v1:mode")||""}catch(e){}if(!GL||!g&&!code)return false;
+  drawUi();await Promise.race([GL.ready,new Promise(r=>setTimeout(r,9000))]);if(code||q.get("game"))history.replaceState(null,"",location.pathname);if(GL.me())await GL.load().catch(()=>{});if(g&&GL.me()){const r=GL.mine().find(x=>x.g===g);if(r){rmEnter(r);return true}}
+  if(code)setTimeout(()=>{if(!GL.me()){joinDlg(code);return}GL.find(code).then(d=>{const r=GL.mine().find(x=>x.g===d.g);if(r)rmEnter(r);else joinDlg(code)},()=>joinDlg(code))},0);return false}
+{const _m=ACT.maps;ACT.maps=()=>RM?rmDlg():_m();const _t=ACT.trk;ACT.trk=()=>{if(!RM){_t();return}trkOpen(!$("app").classList.contains("trkOn"))}}
+if(GL&&window.Tavern&&Tavern.onChange)Tavern.onChange(()=>{gDraw()});
 /* ---------- start ---------- */
 new ResizeObserver(sizeCv).observe($("stage"));
 (async()=>{$("ver").textContent="v"+APP_VERSION;
   if(PV){document.documentElement.classList.add("players");document.title="Game Table: players' view";sizeCv();pBarDraw();wake();const hi=()=>{if(chan&&!pS)chan.postMessage({t:"hello"})};hi();setInterval(hi,1500);if(!chan)$("pOrder").textContent="This browser can't open a second view";return}
-  await boot();readSheets();sizeCv();fogLoad();drawUi();trkLoad();tellP();cloudInit()})();
+  await boot();readSheets();sizeCv();if(await rmBoot())return;fogLoad();drawUi();trkLoad();tellP();await cloudInit();gUp()})();
 </script>
 </body>
 </html>

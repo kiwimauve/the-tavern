@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="version" content="1.2.0">
+<meta name="version" content="1.3.0">
 <title>Owner page — The Tavern</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;0,800;1,400&family=Pirata+One&display=swap" rel="stylesheet">
@@ -106,8 +106,8 @@ const T=window.Tavern,$main=document.getElementById("main");
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nf=new Intl.NumberFormat("en-CA");
 const PAGES={home:"Home page","character-sheet":"Character sheet","combat-tracker":"Combat tracker"};
-const METRICS=[["browsers","Visitors"],["members","Signed-in visitors"],["signins","Sign-ins"],["signups","New accounts"],["feedback","Messages"],["v_home","Home page visits"],["v_character_sheet","Character sheet visits"],["v_combat_tracker","Combat tracker visits"]];
-const HELP={browsers:"Browsers that opened the site, any page.",members:"Visitors whose browser was signed in to an account. They don't have to type their password each time.",signins:"Times someone typed a username and password. Most visitors stay signed in, so this is usually low.",signups:"Accounts created. Deleted accounts still count here, but not in the total.",feedback:"Messages sent with the Feedback button.",v_home:"Visitors who opened the home page that day.",v_character_sheet:"Visitors who opened the character sheet that day.",v_combat_tracker:"Visitors who opened the combat tracker that day."};
+const METRICS=[["browsers","Visitors"],["members","Signed-in visitors"],["signins","Sign-ins"],["signups","New accounts"],["feedback","Messages"],["v_home","Home page visits"],["v_character_sheet","Character sheet visits"],["v_combat_tracker","Combat tracker visits"],["v_game_table","Game table visits"]];
+const HELP={browsers:"Browsers that opened the site, any page.",members:"Visitors whose browser was signed in to an account. They don't have to type their password each time.",signins:"Times someone typed a username and password. Most visitors stay signed in, so this is usually low.",signups:"Accounts created. Deleted accounts still count here, but not in the total.",feedback:"Messages sent with the Feedback button.",v_home:"Visitors who opened the home page that day.",v_character_sheet:"Visitors who opened the character sheet that day.",v_combat_tracker:"Visitors who opened the combat tracker that day.",v_game_table:"Browsers that opened the game table that day."};
 let STATS={},ACCOUNTS=null,FB=[],range="7d",metric="browsers",fbView="todo",fbKind="";
 
 function dayKey(d){const z=n=>(n<10?"0":"")+n;return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
@@ -137,7 +137,7 @@ async function start(){
   $main.innerHTML=`<p class="note">Loading the statistics and messages…</p>`;
   try{
     const [st,acc,fb]=await Promise.all([T.admin.stats(),T.admin.accounts().catch(()=>null),T.admin.feedback()]);
-    STATS={};st.forEach(d=>{const x={...d.data};x.browsers=Math.max(...["browsers","members","v_home","v_character_sheet","v_combat_tracker"].map(k=>Number(x[k])||0));STATS[d.id]=x}); // each of these is one browser that day, so there were at least that many visitors
+    STATS={};st.forEach(d=>{const x={...d.data};x.browsers=Math.max(...["browsers","members","v_home","v_character_sheet","v_combat_tracker","v_game_table"].map(k=>Number(x[k])||0));STATS[d.id]=x}); // each of these is one browser that day, so there were at least that many visitors
     ACCOUNTS=acc;FB=fb.map(d=>({id:d.id,...d.data})).sort((a,b)=>(b.created||0)-(a.created||0));
   }catch(e){gate(`<p class="err">${esc(e.userMessage||"The data couldn't be loaded.")}</p><p class="note">Check that the latest firestore.rules are published in Firebase, then reload.</p>`);return}
   $main.innerHTML=`
@@ -158,6 +158,10 @@ async function start(){
       <p class="note">While the box below is ticked, visitors without the code only see the free SRD 5.2.1 content. Your friends type the code once per device in the character sheet (the 🔒 button) to see everything else. No account needed.</p>
       <div class="tc" id="tcBox"><p class="note" style="margin:0">Loading…</p></div>
     </section>
+    <section aria-labelledby="hRu"><h2 id="hRu">Firebase rules</h2>
+      <p class="note">The rules say who can read and write what. When a new version of the site needs new rules, copy them here and paste them in Firebase.</p>
+      <div class="tc" id="ruBox"><p class="note" style="margin:0">Checking…</p></div>
+    </section>
     <section aria-labelledby="hFb"><h2 id="hFb">Messages</h2>
       <div class="bar"><div class="seg" role="group" aria-label="Which messages" id="fbSeg">
         <button type="button" data-v="todo">To read</button><button type="button" data-v="done">Done</button><button type="button" data-v="all">All</button></div>
@@ -172,9 +176,20 @@ async function start(){
   document.getElementById("fbList").addEventListener("click",onFbClick);
   const ns=document.getElementById("noStat");try{ns.checked=localStorage.getItem("tavern-nostats")==="1"}catch(e){}
   ns.addEventListener("change",()=>{try{ns.checked?localStorage.setItem("tavern-nostats","1"):localStorage.removeItem("tavern-nostats")}catch(e){}});
-  renderStats();renderFb();tcInit();
+  renderStats();renderFb();tcInit();ruInit();
   let rw=innerWidth;addEventListener("resize",()=>{if(innerWidth!==rw){rw=innerWidth;renderStats()}});
 }
+
+/* ---------- Firebase rules: is the latest version published? Copy it, then open the right page of the console ---------- */
+async function ruInit(){const box=document.getElementById("ruBox"),pid=(window.TAVERN_FIREBASE||{}).projectId||"";let txt="",ok=null;
+  try{const r=await fetch("../firestore.rules?t="+Date.now(),{cache:"no-store"});if(r.ok)txt=await r.text()}catch(e){}
+  const check=async()=>{try{await T.games.get("codes/AAAAAA");ok=true}catch(e){ok=e.code==="not_granted"?false:null}};await check();
+  const draw=m=>{box.innerHTML=`<p style="margin:0">${ok===true?`<span class="ok">Up to date.</span> Online games of the Game Table can be used.`:ok===false?`<b>New rules to publish.</b> Online games of the Game Table won't work until then.`:"The check didn't work. Look at your internet connection, then try again."}</p>
+    ${ok===true?"":`<ol style="margin:0;padding-left:1.3rem"><li>Press <b>Copy the rules</b>.</li><li>Open the Firebase page, tap in the text, select everything and delete it.</li><li>Paste, then press <b>Publish</b> (Publier).</li><li>Come back here and press <b>Check again</b>.</li></ol>`}
+    <div class="acts" style="display:flex;flex-wrap:wrap;gap:.5rem"><button class="btn" type="button" id="ruCopy"${txt?"":" disabled"}>Copy the rules</button><a class="btn" id="ruOpen" target="_blank" rel="noopener" style="text-decoration:none" href="https://console.firebase.google.com/project/${encodeURIComponent(pid)}/firestore/rules">Open Firebase</a><button class="btn" type="button" id="ruCheck">Check again</button></div>
+    <p class="note" style="margin:0" id="ruMsg" role="status">${m||""}</p><details><summary>Show the rules</summary><textarea id="ruTxt" readonly rows="8" style="width:100%;font:12px/1.4 monospace;background:#1d140d;color:var(--chalk);border:1px solid var(--oak-hi);border-radius:6px;padding:.5rem">${esc(txt)}</textarea></details>`;
+    document.getElementById("ruCopy").onclick=()=>{const no=()=>{const d=box.querySelector("details");d.open=true;const a=document.getElementById("ruTxt");a.focus();a.select();document.getElementById("ruMsg").textContent="Your browser didn't let the page copy. The rules are selected below: copy them by hand."};try{navigator.clipboard.writeText(txt).then(()=>{document.getElementById("ruMsg").textContent="Copied: "+txt.length+" characters. Now open Firebase and paste."},no)}catch(e){no()}};
+    document.getElementById("ruCheck").onclick=async()=>{document.getElementById("ruMsg").textContent="Checking…";await check();draw(ok===true?"":"Not published yet. After pressing Publish, wait about a minute and check again.")}};draw()}
 
 /* ---------- table code ---------- */
 // config/tableCode (anyone can read): kid + the content key K wrapped with the code (salt, iv, it, wk),
@@ -239,7 +254,7 @@ function renderStats(){
   const vals=B.map(b=>({label:b.label,long:b.long,v:sum(b.days,metric)}));
   drawBars(document.getElementById("chart"),vals,mLabel);
   document.getElementById("ctable").innerHTML=`<table><thead><tr><th>${range==="12w"?"Week":"Day"}</th><th class="n">${esc(mLabel)}</th></tr></thead><tbody>${vals.slice().reverse().map(r=>`<tr><td>${esc(r.long)}</td><td class="n">${nf.format(r.v)}</td></tr>`).join("")}</tbody></table>`;
-  const rows=[["v_home","Home page"],["v_character_sheet","Character sheet"],["v_combat_tracker","Combat tracker"]];
+  const rows=[["v_home","Home page"],["v_character_sheet","Character sheet"],["v_combat_tracker","Combat tracker"],["v_game_table","Game table"]];
   document.getElementById("pages").innerHTML=`<table><thead><tr><th>Page</th><th class="n">Visits, ${per}</th></tr></thead><tbody>${rows.map(([k,l])=>`<tr><td>${l}</td><td class="n">${nf.format(sum(all,k))}</td></tr>`).join("")}</tbody></table>`;
 }
 
