@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.45.1">
+<meta name="version" content="1.46.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -258,6 +258,10 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 #luInfo{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:.92rem}
 .slotstrip{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--sunk)}
 .slotstrip[hidden]{display:none}
+.playSlots{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:5px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;width:fit-content;max-width:100%}.playSlots[hidden]{display:none}.psT{font-size:.8rem;color:var(--muted)}.psT i{font-style:normal}.psT::first-letter{text-transform:uppercase}.psT{display:inline-block}
+.psl{display:inline-flex;align-items:center}.psl b{font-size:.85rem;margin-right:3px;white-space:nowrap}.psl.out b{color:var(--muted);font-weight:500}
+.psq{width:22px;height:30px;min-height:0;min-width:0;padding:0;border:0;background:none;display:grid;place-items:center}.psq::before{content:"";width:13px;height:13px;border:2px solid var(--muted);border-radius:3px;box-sizing:border-box}.psq.on::before{background:var(--accent);border-color:var(--accent)}.psq:hover{background:none}@media (hover:hover){.psq:hover::before{border-color:var(--ink)}}
+html.phone .psq,html.tablet .psq{width:28px;height:36px;min-height:0}html.phone .psq::before,html.tablet .psq::before{width:16px;height:16px}html.phone .psq{width:25px}html.phone .playSlots{padding:3px 10px;gap:0 9px}html.phone .psT i{display:none}
 .slotstrip .sl{display:inline-flex;gap:6px;align-items:center}
 .notice{background:var(--brass-soft);border:1px solid var(--brass);border-radius:8px;padding:8px 10px;font-size:.88rem}
 .clsblk{display:flex;flex-direction:column;gap:8px}
@@ -462,6 +466,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
   <!-- ============ PLAY ============ -->
   <section id="tab-play" class="col">
+    <div id="playSlots" class="playSlots" role="group" aria-label="Spell slots" hidden></div>
     <div class="grid g-2">
       <div class="panel">
         <header><h2>Classes</h2><span class="row"><span class="muted" id="clsSummary"></span><span class="tag" id="xpHint"></span><button class="btn-ghost" data-act="add" data-v="classes">Add a class</button><button data-act="levelUp" class="btn-accent">Level up</button></span></header>
@@ -778,7 +783,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.45.1";
+const APP_VERSION="1.46.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -2723,7 +2728,7 @@ function renderSpellsTab(){
   for(let n=1;n<=9;n++){const mx=Math.min(9,Math.max(0,num(S.slots[n].max)));if(mx)strip+=`<span class="sl"><b>${n}</b><span class="pips">${sq(S.slots[n].used,mx,"slotPip",n+".","Level "+n+" slot")}</span></span>`}
   if(num(S.pact.max)>0)strip+=`<span class="sl"><b>Pact ${S.pact.level}</b><span class="pips">${sq(S.pact.used,Math.min(4,num(S.pact.max)),"pactPip","","Pact slot")}</span></span>`;
   $("slotStrip").innerHTML=strip?`<span class="muted">Spell slots</span>${strip}`:"";
-  $("slotStrip").hidden=!strip;
+  $("slotStrip").hidden=!strip;playSlots();
   /* leftovers from an import */
   const lo=(S.prepLeftover||[]).filter(Boolean);
   $("leftover").innerHTML=lo.length?`<div class="notice"><b>${lo.length} spells from your import didn't fit in your boxes.</b> <span class="muted">${lo.map(esc).join(", ")}</span> <button class="btn-ghost" data-act="clearLeftover">Dismiss</button></div>`:"";
@@ -2753,6 +2758,11 @@ function renderSpellsTab(){
   sync();
 }
 function renderSlots(){renderSpellsTab()}
+/* the small counter at the top of the Play tab: full squares are the slots left; a tap spends or gives back, like in the Spells tab */
+function playSlots(){const b=$("playSlots");if(!b)return;const g=(lab,say,used,mx,act,key)=>{const left=Math.max(0,mx-num(used));return `<span class="psl${left?"":" out"}" title="${say}: ${left} of ${mx} left"><b>${lab}</b>${Array.from({length:mx},(_,i)=>{const j=mx-1-i,on=j>=num(used);return `<button class="psq${on?" on":""}" data-act="${act}" data-v="${key}${j}" aria-label="${say} ${i+1}: ${on?"available, tap to spend":"spent, tap to get back"}"></button>`}).join("")}</span>`};let h="";
+  for(let n=1;n<=9;n++){const mx=Math.min(9,Math.max(0,num(S.slots[n].max)));if(mx)h+=g(n,"Level "+n+" slots",S.slots[n].used,mx,"slotPip",n+".")}
+  if(num(S.pact.max)>0)h+=g("Pact "+num(S.pact.level),"Pact slots, level "+num(S.pact.level),S.pact.used,Math.min(4,num(S.pact.max)),"pactPip","");
+  b.hidden=!h;const o=h?`<span class="psT"><i>Spell </i>slots</span>${h}`:"";if(b._h!==o){b._h=o;b.innerHTML=o}}
 function upText(name){
   const o=OFFICIAL[name];if(o){const p=o.p.find(([l])=>/^Using a Higher/i.test(l));if(p)return p[1]}
   const d=DESC[name];if(d){const m=d[3].match(/[^.]*(slot level above|level \d+(-\d+)?\+? slot|with a level \d)[^.]*\./i);if(m)return m[0].trim()}
@@ -7180,16 +7190,17 @@ goScan(document.body);new MutationObserver(M=>M.forEach(m=>m.addedNodes.forEach(
 const GLK=window.GameLink,glq=new URLSearchParams(location.search);
 if(glq.get("embed")==="1")document.documentElement.classList.add("embed");
 const gl={rec:null,st:"",un:[],sent:"",sv:0,ini:null,por:"",porS:"",t:0,err:""};
-const glSig=o=>JSON.stringify([o.hp,o.temp,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0]);
-function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),dv:glDv(),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,ini:gl.ini,sv:gl.sv}}
+const glDead=()=>num(S.hp)<=0&&num(S.deathF)>=3;
+const glSig=o=>JSON.stringify([o.hp,o.temp,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0].concat(o.dead?[1]:[]));
+function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),dv:glDv(),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,dead:glDead(),ini:gl.ini,sv:gl.sv}}
 function glDv(){let t=String(S.traits||"");try{t+=" "+(raceData()||{p:[]}).p.join(" ")}catch(e){}S.effects.forEach(e=>{if(e.on!==false&&/^Darkvision/i.test(e.name||""))t+=" Darkvision 150"});return Math.max(0,...(t.match(/Darkvision (\d+)/gi)||[]).map(x=>num(x.replace(/\D+/,""))))}
 function glPor(){const p=/^data:image\//.test(S.portrait||"")?S.portrait:"";if(p===gl.porS)return Promise.resolve(gl.por);gl.porS=p;if(!p)return Promise.resolve(gl.por="");return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=c.height=160;const q=Math.min(i.naturalWidth,i.naturalHeight),x=c.getContext("2d");x.fillStyle="#2a231b";x.fillRect(0,0,160,160);x.drawImage(i,(i.naturalWidth-q)/2,Math.max(0,(i.naturalHeight-q)*.2),q,q,0,0,160,160);r(gl.por=c.toDataURL("image/jpeg",.82))};i.onerror=()=>r(gl.por="");i.src=p})}
 const glP=k=>"games/"+gl.rec.g+"/"+k+"/"+GLK.me().uid;
 async function glPush(){if(gl.st!=="on"||gl.rec.cid!==roster.cur)return;const rec=gl.rec,o=glSnap(),js=JSON.stringify(o),p0=gl.por,p=await glPor();if(gl.rec!==rec||gl.st!=="on")return;const d={};if(js!==gl.sent)d.c=js;if(p!==p0||!gl.porUp)d.p=p;if(!Object.keys(d).length)return;d.v=Date.now();gl.sent=js;gl.porUp=true;try{await Tavern.games.update(glP("members"),d);gl.err=""}catch(e){gl.sent="";gl.err=GLK.net(e).message;glDraw()}}
 function glLater(){if(gl.st!=="on")return;clearTimeout(gl.t);gl.t=setTimeout(glPush,700)}
-function glApply(o){const b=num(S.hp)+num(S.hpTemp),h0=num(S.hp),held=concMine(),was=glSnap();if(glSig(o)===glSig(was))return;S.hp=clampN(o.hp,0,hpMax());S.hpTemp=Math.max(0,num(o.temp));CONDS.forEach(([k,n])=>{const on=o.conds.includes(n);if(!!S.conditions[k]!==on)S.conditions[k]=on});S.exhaustion=clampN(o.exh||0,0,6);if(S.hp>0){S.deathS=0;S.deathF=0}
-  const d=num(S.hp)+num(S.hpTemp)-b,add=o.conds.filter(k=>!was.conds.includes(k)&&k!=="Exhaustion"),off=was.conds.filter(k=>!o.conds.includes(k)),tx=[d?(d>0?"+":"−")+Math.abs(d)+" HP":"",add.join(", "),off.length?"no longer "+off.join(", "):"",num(o.exh)!==was.exh?"Exhaustion "+num(o.exh):""].filter(Boolean).join(" · ");
-  refresh();save();log.unshift({label:"From your DM",det:tx,total:"",t:Date.now(),cls:""});toast("From your DM",tx+" · now "+num(S.hp)+" / "+hpMax()+" HP","","");if(d<0)concHit(-d,held);refresh()}
+function glApply(o){const b=num(S.hp)+num(S.hpTemp),h0=num(S.hp),held=concMine(),was=glSnap();if(glSig(o)===glSig(was))return;S.hp=clampN(o.hp,0,hpMax());S.hpTemp=Math.max(0,num(o.temp));CONDS.forEach(([k,n])=>{const on=o.conds.includes(n);if(!!S.conditions[k]!==on)S.conditions[k]=on});S.exhaustion=clampN(o.exh||0,0,6);if(S.hp>0){S.deathS=0;S.deathF=0}else if(o.dead&&!was.dead){S.deathS=0;S.deathF=3}else if(!o.dead&&was.dead)S.deathF=0;
+  const d=num(S.hp)+num(S.hpTemp)-b,add=o.conds.filter(k=>!was.conds.includes(k)&&k!=="Exhaustion"),off=was.conds.filter(k=>!o.conds.includes(k)),tx=[d?(d>0?"+":"−")+Math.abs(d)+" HP":"",add.join(", "),off.length?"no longer "+off.join(", "):"",num(o.exh)!==was.exh?"Exhaustion "+num(o.exh):"",o.dead&&!was.dead?"instant death":!o.dead&&was.dead?"no longer dead":""].filter(Boolean).join(" · ");
+  refresh();save();log.unshift({label:"From your DM",det:tx,total:"",t:Date.now(),cls:""});toast("From your DM",tx+" · now "+num(S.hp)+" / "+hpMax()+" HP","",o.dead&&!was.dead?"fumble":"");if(d<0)concHit(-d,held);refresh()}
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,num(v)));
 function glOff(){gl.un.forEach(f=>f());gl.un=[];clearTimeout(gl.t);Object.assign(gl,{rec:null,st:"",sent:"",sv:0,err:"",porUp:false,porS:"",por:""})}
 function glOn(){const me=GLK&&GLK.me(),r=me&&GLK.mine().find(x=>x.cid&&x.cid===roster.cur);if(r&&gl.rec&&gl.rec.g===r.g&&gl.rec.cid===r.cid){glDraw();return}glOff();if(!r){glDraw();return}gl.rec=r;gl.st="wait";let first=true;

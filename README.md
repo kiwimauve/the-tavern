@@ -1,4 +1,4 @@
-# The Tavern — site d'outils D&D 2024 (v1.39.1)
+# The Tavern — site d'outils D&D 2024 (v1.40.0)
 
 Site statique, avec des comptes optionnels (nom d'usager + mot de passe) gérés par Firebase.
 
@@ -12,9 +12,9 @@ firebase-config.js               TES paramètres Firebase (à remplir, étape B4
 firestore.rules                  règles de sécurité à coller dans Firebase (étape B3)
 game-link.js                     rejoindre une partie en ligne (utilisé par la fiche et la Game Table)
 404.html, .nojekyll              pages et réglage pour GitHub Pages
-tools/character-sheet/index.html fiche personnage (v1.45.1, avec le turn helper)
-tools/combat-tracker/index.html  DM Combat Tracker (v1.17.0)
-tools/game-table/index.html      Game Table (v1.4.1) : maps (dont 12 prêtes à jouer), tokens, brouillard, portes, lumières, pièges, objets, notes du DM, vue des joueurs, parties en ligne
+tools/character-sheet/index.html fiche personnage (v1.46.0, avec le turn helper)
+tools/combat-tracker/index.html  DM Combat Tracker (v1.18.0)
+tools/game-table/index.html      Game Table (v1.5.0) : maps (dont 12 prêtes à jouer), tokens, brouillard, portes, lumières, pièges, objets, notes du DM, vue des joueurs, parties en ligne
 tools/character-sheet-beta/      ancienne adresse de la version de test : renvoie vers la fiche
 ```
 
@@ -131,7 +131,7 @@ Tant que l'étape 2 n'est pas faite, les visiteurs voient seulement le SRD.
 
 ## Ancienne version de test
 
-Depuis la v1.17.0 (site 1.6.0), le turn helper et les règles 2024 des sorts préparés font partie de la fiche officielle.
+Depuis la v1.18.0 (site 1.6.0), le turn helper et les règles 2024 des sorts préparés font partie de la fiche officielle.
 `tools/character-sheet-beta/` renvoie maintenant automatiquement vers `tools/character-sheet/`, pour que les anciens liens marchent encore. Les personnages sont les mêmes.
 
 Pour une prochaine version de test, demande à Claude : il la recrée dans ce dossier et remet le lien sur l'accueil.
