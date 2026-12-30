@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.10.0">
+<meta name="version" content="1.10.1">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -146,7 +146,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 <a href="../../" id="tavernHome" aria-label="Back to The Tavern home page" title="Back to The Tavern" style="position:fixed;right:10px;bottom:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2a1d14;color:#f0c46a;border:1px solid #a07c45;font:700 13px/1.2 Georgia,serif;text-decoration:none;opacity:.88">&#8962; The Tavern</a>
 <script>
 "use strict";
-const APP_VERSION="1.10.0";
+const APP_VERSION="1.10.1";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -461,7 +461,7 @@ function cardDraw(m){const k=$("card");if(m&&!sel&&!selArea&&(stuffCard(k,m)||en
     ${c.conds.length&&!condOpen?`<div class="chips">${c.conds.map(q=>bt("cond",q,esc(q)+" ✕")).join("")}</div>`:""}
     ${!condOpen&&FXL.view(c).length?`<div class="chips">${FXL.view(c).map(x=>`<button data-act="fx" title="${esc(FXL.tip(x)||"Active effect")}">✦ ${esc(x.n)}${FXL.span(x)}</button>`).join("")}</div>`:""}
     ${condOpen?`<div class="chips">${CONDS.map(q=>bt("cond",q,q,c.conds.includes(q))).join("")}</div>`:""}
-    <div class="row">${c.kind!=="obj"?bt("conds","",condOpen?"Done":"Conditions")+bt("fx","","Effects"):""}${t?(c.kind!=="pc"?bt("eye","",t.h?"Show to players":"Hide from players"):""):bt("chip",c.id,"Put on the map")}${!c.own&&c.kind==="mon"?bt("trkTurn","","Attacks"):""}${c.dead?bt("undead","","Not dead"):""}${bt("more","","More…")}</div></div>`)}
+    <div class="row">${c.kind!=="obj"?bt("conds","",condOpen?"Done":"Conditions")+bt("fx","","Effects"):""}${t?(c.kind!=="pc"?bt("eye","",t.h?"Show to players":"Hide from players"):""):bt("chip",c.id,"Put on the map")}${!c.own&&(c.kind==="mon"||c.kind==="npc"&&c.ref)?bt("trkTurn","","Attacks"):""}${c.dead?bt("undead","","Not dead"):""}${bt("more","","More…")}</div></div>`)}
 
 /* ---------- windows ---------- */
 /* active effects of the selected creature: on the player's sheet when it is linked, else in the tracker or on the token */

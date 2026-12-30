@@ -23,7 +23,7 @@ async def main():
             await pg.click("[data-soc=day]"); ok("a day passes",await ev("()=>npcNow().wait.length"),0); await pg.locator("[data-soc=ldel]").first.click(); await pg.click("[data-soc=undo]"); ok("undo a removed note",await pg.locator(".slog li").count(),4)
             await pg.fill("#snRef",""); await pg.wait_for_timeout(50); await pg.click("[data-soc=back]"); ok("back to the list",[await ev("()=>sc.id"),await pg.locator(".npc").count()],[None,1]) ; await pg.click(".npc")
             await pg.wait_for_timeout(500); await pg.reload(); await pg.wait_for_timeout(1000); ok("kept after reload, same view",await ev("()=>[sc.on,D.npcs.length,D.npcs[0].log.length]"),[True,1,4]); await pg.click(".npc")
-            await pg.click("[data-soc=fight]"); ok("joins the fight",await ev("()=>[sc.on,E().list.at(-1).name,E().list.at(-1).kind]"),[False,"Old Marta","custom"])
+            await pg.click("[data-soc=fight]"); ok("joins the fight",await ev("()=>[sc.on,E().list.at(-1).name,E().list.at(-1).kind]"),[False,"Old Marta","mon"])
             await pg.click("[data-soc=view][data-v=social]"); await pg.click("[data-soc=del]") if await pg.locator("[data-soc=del]").count() else None; ok("deleted",await ev("()=>D.npcs.length"),0); await pg.click("[data-soc=undo]"); ok("undo",await ev("()=>D.npcs.length"),1)
             ok("no sideways scroll, no error",[await ev("()=>document.documentElement.scrollWidth<=innerWidth"),errs],[True,[]])
             if not mob:

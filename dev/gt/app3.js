@@ -35,7 +35,7 @@ function cardDraw(m){const k=$("card");if(m&&!sel&&!selArea&&(stuffCard(k,m)||en
     ${c.conds.length&&!condOpen?`<div class="chips">${c.conds.map(q=>bt("cond",q,esc(q)+" ✕")).join("")}</div>`:""}
     ${!condOpen&&FXL.view(c).length?`<div class="chips">${FXL.view(c).map(x=>`<button data-act="fx" title="${esc(FXL.tip(x)||"Active effect")}">✦ ${esc(x.n)}${FXL.span(x)}</button>`).join("")}</div>`:""}
     ${condOpen?`<div class="chips">${CONDS.map(q=>bt("cond",q,q,c.conds.includes(q))).join("")}</div>`:""}
-    <div class="row">${c.kind!=="obj"?bt("conds","",condOpen?"Done":"Conditions")+bt("fx","","Effects"):""}${t?(c.kind!=="pc"?bt("eye","",t.h?"Show to players":"Hide from players"):""):bt("chip",c.id,"Put on the map")}${!c.own&&c.kind==="mon"?bt("trkTurn","","Attacks"):""}${c.dead?bt("undead","","Not dead"):""}${bt("more","","More…")}</div></div>`)}
+    <div class="row">${c.kind!=="obj"?bt("conds","",condOpen?"Done":"Conditions")+bt("fx","","Effects"):""}${t?(c.kind!=="pc"?bt("eye","",t.h?"Show to players":"Hide from players"):""):bt("chip",c.id,"Put on the map")}${!c.own&&(c.kind==="mon"||c.kind==="npc"&&c.ref)?bt("trkTurn","","Attacks"):""}${c.dead?bt("undead","","Not dead"):""}${bt("more","","More…")}</div></div>`)}
 
 /* ---------- windows ---------- */
 /* active effects of the selected creature: on the player's sheet when it is linked, else in the tracker or on the token */
