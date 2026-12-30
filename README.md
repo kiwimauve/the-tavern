@@ -1,4 +1,4 @@
-# The Tavern — site d'outils D&D 2024 (v1.43.0)
+# The Tavern — site d'outils D&D 2024 (v1.44.0)
 
 Site statique, avec des comptes optionnels (nom d'usager + mot de passe) gérés par Firebase.
 
@@ -13,8 +13,8 @@ firestore.rules                  règles de sécurité à coller dans Firebase (
 game-link.js                     rejoindre une partie en ligne (utilisé par la fiche, le tracker et la Game Table)
 404.html, .nojekyll              pages et réglage pour GitHub Pages
 tools/character-sheet/index.html fiche personnage (v1.47.0, avec le turn helper)
-tools/combat-tracker/index.html  DM Combat Tracker (v1.20.0)
-tools/game-table/index.html      Game Table (v1.8.0) : maps (dont 12 prêtes à jouer), tokens, brouillard, portes, lumières, pièges, objets, notes du DM, vue des joueurs, parties en ligne
+tools/combat-tracker/index.html  DM Combat Tracker (v1.21.0)
+tools/game-table/index.html      Game Table (v1.9.0) : maps (dont 12 prêtes à jouer), tokens, brouillard, portes, lumières, pièges, objets, notes du DM, vue des joueurs, parties en ligne
 dev/                             atelier : tests et source de la Game Table (inutile au site)
 tools/character-sheet-beta/      ancienne adresse de la version de test : renvoie vers la fiche
 ```

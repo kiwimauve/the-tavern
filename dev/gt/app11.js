@@ -1,6 +1,6 @@
-/* ---------- the Combat Tracker, only ever in its own window: the players may be looking at this page ----------
-   While that window is open it is THE tracker and the table talks to it. While it is closed, a frame that is never shown keeps the fight linked.
-   (#trk is shown on a player's device only, for the character sheet.) */
+/* ---------- the Combat Tracker, in its own window (the players may be looking at this page), or beside the map when the DM presses Embed ----------
+   While that window is open it is THE tracker and the table talks to it. While it is closed, the frame keeps the fight linked; it is
+   shown only with Embed. (On a player's device #trk shows the character sheet.) */
 let tw=null,twOff=null,twPend=null,twReady=false,twScr=null,twFar=false;
 const twOn=()=>!!tw&&!tw.closed;
 const twFlush=()=>{try{if(TRK&&TRK.flush)TRK.flush()}catch(e){}};
@@ -8,11 +8,12 @@ const twDrop=()=>{if(twOff)try{twOff()}catch(e){}tw=twOff=null;twUi()};
 // called by the tracker's window when it is ready, then every second: a reload of either page finds its way back
 window.gtTrk=w=>{if(!twReady||PV||RM||!st.link||!w.TRK||tw===w&&TRK===w.TRK)return;
   if(!twOn()||tw===w){twFlush();if(twOff)try{twOff()}catch(e){}if(frame)frame.remove();frame=null;tw=w;TRK=w.TRK;
-    twOff=TRK.on(()=>{pull();tidyTok();drawUi();tellP()});pull();tidyTok();drawUi();tellP();twUi();const f=twPend;twPend=null;if(f){f();pull();drawUi()}}};
+    twOff=TRK.on(()=>{pull();tidyTok();drawUi();tellP()});if(trkEmb())_twOpen(false);pull();tidyTok();drawUi();tellP();twUi();const f=twPend;twPend=null;if(f){f();pull();drawUi()}}};
 const _twOpen=trkOpen,_twLoad=trkLoad,_twOut=trkDrop;
 trkOpen=on=>{if(on&&!RM){twGo();return}_twOpen(on)};
 // something to do or to answer in the tracker: in its window, opened first when it is closed. done = the tracker already has the question on its screen
-function twDo(f,done){if(twOn()&&TRK===tw.TRK){if(!done)f();try{tw.focus()}catch(e){}return}twPend=f;twGo()}
+const trkEmb=()=>!RM&&$("app").classList.contains("trkOn");
+function twDo(f,done){if(trkEmb()&&TRK){if(!done)f();return}if(twOn()&&TRK===tw.TRK){if(!done)f();try{tw.focus()}catch(e){}return}twPend=f;twGo()}
 trkLoad=()=>{twReady=true;if(PV||RM||!st.link)return;if(twOn()){gtTrk(tw);return}_twLoad()};
 trkDrop=()=>{if(twOff){try{twOff()}catch(e){}twOff=null}_twOut();twUi()};
 setInterval(()=>{if(tw&&tw.closed){twDrop();if(!RM&&st.link)trkLoad()}},400);
@@ -37,7 +38,11 @@ async function twGo(){if(RM||!st.link)return;if(twOn()){try{tw.focus()}catch(e){
   if(twAsk()&&!twScr){let s="prompt";try{s=(await navigator.permissions.query({name:"window-management"})).state}catch(e){}if(s!=="denied")await twScreens()}
   twShow()}
 ACT.trkWin=()=>twGo();
+ACT.trkShut=()=>{_twOpen(false);twUi()};
+// Embed: the panel beside the map. The window, when there is one, gives the fight back to the frame (the timer above sees it closed)
+ACT.trkIn=()=>{if(RM||!st.link)return;if(trkEmb()){ACT.trkShut();return}twPend=null;$("toast").hidden=true;if(twOn()){try{tw.TRK.flush()}catch(e){}tw.close()}else trkLoad();_twOpen(true);twUi()};
 {const _t=ACT.trk;ACT.trk=()=>{if(RM){_t();return}twPend=null;twGo()}}
-function twUi(){const b=$("trkBtn"),t=RM?"Open your character sheet":twOn()?"Show the Combat Tracker's window":"Open the Combat Tracker in its own window, for another screen";if(b.title!==t)b.title=t;if(!RM)b.setAttribute("aria-pressed",twOn())}
+function twUi(){const b=$("trkBtn"),t=RM?"Open your character sheet":twOn()?"Show the Combat Tracker's window":"Open the Combat Tracker in its own window, for another screen";if(b.title!==t)b.title=t;if(!RM)b.setAttribute("aria-pressed",twOn());
+  const i=$("trkInBtn"),on=trkEmb(),h=!st.link||!!RM,ti=on?"Hide the Combat Tracker":"Show the Combat Tracker beside the map, on this screen";if(i.hidden!==h)i.hidden=h;$("trkWin2").hidden=!!RM;i.setAttribute("aria-pressed",on);if(i.title!==ti){i.title=ti;i.setAttribute("aria-label",ti)}}
 {const _d=drawUi;drawUi=function(){const r=_d.apply(this,arguments);twUi();return r}}
 {const _r=rmUi;rmUi=function(){const r=_r.apply(this,arguments);twUi();return r}}
