@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.10.1">
+<meta name="version" content="1.11.0">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -112,6 +112,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 <script src="../../game-link.js"></script>
 <script src="../../effects-link.js"></script>
 <script src="../../token-pics.js"></script>
+<script src="../../area-spells.js"></script>
 </head>
 <body>
 <div id="app">
@@ -146,7 +147,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 <a href="../../" id="tavernHome" aria-label="Back to The Tavern home page" title="Back to The Tavern" style="position:fixed;right:10px;bottom:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2a1d14;color:#f0c46a;border:1px solid #a07c45;font:700 13px/1.2 Georgia,serif;text-decoration:none;opacity:.88">&#8962; The Tavern</a>
 <script>
 "use strict";
-const APP_VERSION="1.10.1";
+const APP_VERSION="1.11.0";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -205,7 +206,7 @@ function newMap(o){const s=o.w/o.cols,m={id:uid(),name:o.name,img:o.img||"",w:o.
 /* ---------- creatures: the Combat Tracker's fight, then the table's own tokens ---------- */
 let TRK=null,trk=null; // TRK: the tracker's functions, trk: its last state
 const linked=()=>st.link&&trk&&trk.list.length>0;
-const ownC=c=>({id:c.id,name:c.name,kind:c.kind,ref:"",init:c.init??null,hp:c.hp,max:c.max,temp:c.temp||0,ac:c.ac??null,pp:c.pp??null,conc:!!c.conc,dead:!!c.dead,eff:c.eff||[],efl:c.efl||"",fxq:c.fxq||[],exh:0,conds:CONDS.filter(k=>c.cond&&c.cond[k]),size:c.size||"Medium",speed:c.speed||0,own:true});
+const ownC=c=>({id:c.id,name:c.name,kind:c.kind,ref:"",init:c.init??null,hp:c.hp,max:c.max,temp:c.temp||0,ac:c.ac??null,pp:c.pp??null,conc:!!c.conc,dead:!!c.dead,eff:c.eff||[],def:c.def,sb:c.sb,efl:c.efl||"",fxq:c.fxq||[],exh:0,conds:CONDS.filter(k=>c.cond&&c.cond[k]),cdur:c.cdur||{},size:c.size||"Medium",speed:c.speed||0,own:true});
 function creatures(){const m=M();if(!m)return [];const o=m.own.map(ownC),byI=(a,b)=>(b.init??-99)-(a.init??-99);return linked()?trk.list.concat(o):o.sort(byI)}
 const getC=id=>creatures().find(c=>c.id===id)||null;
 const turnNow=()=>{const m=M();return linked()?{r:trk.round,id:trk.cur}:m?{r:m.turn.r,id:m.turn.r?m.turn.id:null}:{r:0,id:null}};
@@ -411,10 +412,11 @@ let lastHp=null;
 function hp(id,n,how){const c=getC(id);n=Math.max(0,Math.floor(num(n)));if(!c||!n)return;let txt;if(!c.own){const x=TRK.hp(id,n,how);if(!x)return;lastHp={x};txt=x.txt}
   else{undoPush();const o=M().own.find(q=>q.id===id);let kill=0;if(how==="heal"){o.hp=Math.min(o.max,o.hp+n);delete o.dead}else if(how==="temp")o.temp=Math.max(o.temp||0,n);else{const a=Math.min(o.temp||0,n);const left=n-a-o.hp;if(o.kind==="pc"&&!o.dead&&left>=o.max){kill=left;o.dead=true}o.temp=(o.temp||0)-a;o.hp=Math.max(0,o.hp-(n-a))}lastHp={own:true};txt=o.name+(how==="heal"?" heals: ":how==="temp"?": Temporary HP "+o.temp+". ":" takes "+n+": ")+o.hp+" / "+o.max+" HP"+(kill?" · instant death! "+kill+" damage left over":o.dead?" · dead":o.hp<=0?" · down!":"");save()}
   drawUi();toast(txt,"hpUndo")}
-function cond(id,k){const c=getC(id);if(!c)return;if(!c.own)TRK.cond(id,k);else{undoPush();const o=M().own.find(q=>q.id===id);o.cond=o.cond||{};o.cond[k]=!o.cond[k];save()}drawUi()}
+let condN=0; // rounds of the next condition, 0 = no limit
+function cond(id,k,n){const c=getC(id);if(!c)return;if(!c.own)TRK.cond(id,k,n);else{undoPush();const o=M().own.find(q=>q.id===id);o.cond=o.cond||{};o.cond[k]=!o.cond[k];FXL.cSet(o,k,o.cond[k]?n:0,turnNow().id===id);save()}drawUi()}
 function nextTurn(back){const m=M();if(linked()){const w=TRK.act(back?"prev":"next");pull();if(w)twDo(()=>TRK.act(back?"prev":"next"),true);const id=turnNow().id;sel=id&&m&&m.tok[id]?id:null;selArea=null;save();drawUi();if(sel)focusOn(sel);return}
-  if(!m)return;const L=creatures().filter(c=>c.kind!=="obj"),I=L.filter(c=>c.init!=null),O=I.length?I:L;if(!O.length)return;let i=O.findIndex(c=>c.id===m.turn.id);if(!m.turn.r){m.turn={r:1,id:O[0].id}}else{let n=O.length;do{i+=back?-1:1;if(i>=O.length){i=0;m.turn.r++}if(i<0){if(m.turn.r<=1){i=0;break}i=O.length-1;m.turn.r--}}while(--n>0&&(O[i].dead||O[i].kind!=="pc"&&O[i].max>0&&O[i].hp<=0));m.turn.id=O[i].id}
-  if(!back){const o=m.own.find(c=>c.id===m.turn.id),z=o?FXL.tick(o):[];if(z.length)toast(o.name+". Ended: "+z.join(", "))}
+  if(!m)return;const wasO=!back&&m.turn.r?m.own.find(c=>c.id===m.turn.id):null,cE=wasO?FXL.cTick(wasO).map(k=>k+" ("+wasO.name+")"):[];const L=creatures().filter(c=>c.kind!=="obj"),I=L.filter(c=>c.init!=null),O=I.length?I:L;if(!O.length)return;let i=O.findIndex(c=>c.id===m.turn.id);if(!m.turn.r){m.turn={r:1,id:O[0].id}}else{let n=O.length;do{i+=back?-1:1;if(i>=O.length){i=0;m.turn.r++}if(i<0){if(m.turn.r<=1){i=0;break}i=O.length-1;m.turn.r--}}while(--n>0&&(O[i].dead||O[i].kind!=="pc"&&O[i].max>0&&O[i].hp<=0));m.turn.id=O[i].id}
+  if(!back){const o=m.own.find(c=>c.id===m.turn.id),z=o?FXL.tick(o):[];z.push(...cE);if(z.length)toast("Ended: "+z.join(", "))}
   sel=m.tok[m.turn.id]?m.turn.id:null;save();drawUi();if(sel)focusOn(sel)}
 
 /* ---------- the Combat Tracker, in a hidden frame (its window: app11.js) ---------- */
@@ -454,13 +456,13 @@ function optDraw(m){const o=$("opt");let h="";if(m&&tool==="measure")h=`<div cla
 function cardDraw(m){const k=$("card");if(m&&!sel&&!selArea&&(stuffCard(k,m)||envCard(k,m)))return;const a=m&&selArea&&m.areas.find(q=>q.id===selArea),c=m&&sel&&getC(sel);if(!a&&!c){k.hidden=true;k._h="";return}k.hidden=false;
   if(a){const T=inIt(a),mon=T.filter(q=>!q.own&&q.kind!=="pc");setHTML(k,`<div class="col" style="gap:8px"><header><h2>${a.ft} ft ${AN[a.k]}</h2><button class="btn-ghost" data-act="desel" aria-label="Close">✕</button></header>
     ${T.length?`<div class="tl" style="grid-template-columns:minmax(0,1fr) auto"><input id="aDmg" type="number" inputmode="numeric" min="0" placeholder="Damage to deal" aria-label="Damage to deal">${bt("aAll","full","Full to all",undefined,'class="btn-bad"')}</div>${T.map(q=>`<div class="tl"><span><b>${esc(q.name)}</b> <span class="muted small">${q.max>0?q.hp+" / "+q.max:""}</span></span>${q.max>0?bt("aHit",q.id+"|full","Full")+bt("aHit",q.id+"|half","Half"):"<span></span><span></span>"}</div>`).join("")}`:`<div class="muted">No creature in this area.</div>`}
-    <div class="row">${mon.length?bt("aSave","",`Saving throws (${mon.length})`,undefined,'title="Open the monster saves of the Combat Tracker"'):""}${a.k==="cone"||a.k==="line"?bt("aTurn","-1","⟲","","aria-label=\"Turn left\"").replace(' aria-pressed="false"',"")+bt("aTurn","1","⟳","","aria-label=\"Turn right\"").replace(' aria-pressed="false"',""):""}${bt("aRough","",a.rough?"Not difficult terrain":"Difficult terrain")}<span style="flex:1"></span>${bt("aDel","","Remove the area")}</div></div>`);return}
+    <div class="row">${T.length?bt("aSpell","","Cast a spell here",undefined,'class="btn-accent"'):bt("aSpell","","Choose a spell")}${mon.length?bt("aSave","",`Saving throws (${mon.length})`,undefined,'title="Open the monster saves of the Combat Tracker"'):""}${a.k==="cone"||a.k==="line"?bt("aTurn","-1","⟲","","aria-label=\"Turn left\"").replace(' aria-pressed="false"',"")+bt("aTurn","1","⟳","","aria-label=\"Turn right\"").replace(' aria-pressed="false"',""):""}${bt("aRough","",a.rough?"Not difficult terrain":"Difficult terrain")}<span style="flex:1"></span>${bt("aDel","","Remove the area")}</div></div>`);return}
   const t=m.tok[c.id],p=c.max>0?clamp(c.hp/c.max*100,0,100):0,nz=Object.keys(SIZES).find(z=>SIZES[z]===(t&&t.sz))||c.size,mv=m.mv&&m.mv.k===turnNow().r+":"+c.id?m.mv.ft:0;
   setHTML(k,`<div class="col" style="gap:8px"><header><div style="min-width:0"><h2 style="overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</h2><div class="muted small">${[KIND[c.kind],c.dead?"☠ dead":"",c.ac!=null?"AC "+c.ac:"",c.pp!=null?"👁 "+c.pp:"",c.speed?"Speed "+c.speed+" ft":"",mv?mv+" ft moved this turn":""].filter(Boolean).join(" · ")}</div></div><button class="btn-ghost" data-act="desel" aria-label="Close">✕</button></header>
     ${c.max>0?`<div class="row" style="flex-wrap:nowrap"><b style="font-size:1.15rem;white-space:nowrap">${c.hp}${c.temp?` <span class="muted small">+${c.temp}</span>`:""} / ${c.max}</b><span class="hpb" style="flex:1"><i class="${p<=25?"low":p<=50?"mid":""}" style="width:${p}%"></i></span></div><div class="hpr"><input id="hpN" type="number" inputmode="numeric" min="0" placeholder="HP" aria-label="Hit Points">${bt("hp","dmg","Damage",undefined,'class="btn-bad"')}${bt("hp","heal","Heal")}${bt("hp","temp","Temp")}</div>`:""}
-    ${c.conds.length&&!condOpen?`<div class="chips">${c.conds.map(q=>bt("cond",q,esc(q)+" ✕")).join("")}</div>`:""}
+    ${c.conds.length&&!condOpen?`<div class="chips">${c.conds.map(q=>bt("cond",q,esc(q)+(FXL.cLeft(c,q)?" · "+FXL.cTxt(FXL.cLeft(c,q)):"")+" ✕")).join("")}</div>`:""}
     ${!condOpen&&FXL.view(c).length?`<div class="chips">${FXL.view(c).map(x=>`<button data-act="fx" title="${esc(FXL.tip(x)||"Active effect")}">✦ ${esc(x.n)}${FXL.span(x)}</button>`).join("")}</div>`:""}
-    ${condOpen?`<div class="chips">${CONDS.map(q=>bt("cond",q,q,c.conds.includes(q))).join("")}</div>`:""}
+    ${condOpen?FXL.cPick(condN,v=>`data-act="cdLen" data-v="${v}"`)+`<div class="chips">${CONDS.map(q=>bt("cond",q,q+(FXL.cLeft(c,q)?" · "+FXL.cLeft(c,q):""),c.conds.includes(q))).join("")}</div>`:""}
     <div class="row">${c.kind!=="obj"?bt("conds","",condOpen?"Done":"Conditions")+bt("fx","","Effects"):""}${t?(c.kind!=="pc"?bt("eye","",t.h?"Show to players":"Hide from players"):""):bt("chip",c.id,"Put on the map")}${!c.own&&(c.kind==="mon"||c.kind==="npc"&&c.ref)?bt("trkTurn","","Attacks"):""}${c.dead?bt("undead","","Not dead"):""}${bt("more","","More…")}</div></div>`)}
 
 /* ---------- windows ---------- */
@@ -510,13 +512,20 @@ const ACT={
   chip(v){const m=M(),c=getC(v);if(!m||!c){toast("Add a map first");return}selArea=null;if(tool!=="move")tool="move";if(!m.tok[v]){undoPush();const [x,y]=c.kind==="pc"&&pcSpot()||mid();const t=place(c,x,y);sel=v;save();if(t.h)toast(c.name+" is hidden from your players for now")}else sel=sel===v?null:v;drawUi();if(sel)focusOn(v)},
   hp(how){const i=$("hpN"),n=i.value;if(!num(n)){i.focus();return}i.value="";i.blur();hp(sel,n,how)},undead(){const c=getC(sel);if(!c)return;if(c.own){undoPush();delete M().own.find(q=>q.id===sel).dead;save()}else setC(c,{dead:false});drawUi();tellP()},hpUndo(){if(!lastHp)return;if(lastHp.own)undo();else{TRK.hpUndo(lastHp.x);pull();drawUi();tellP()}lastHp=null;$("toast").hidden=true},
   fx(){fxDlg()},fxAdd(){const x=FXL.read();if(x)fxDo("add",x)},fxDel(v){fxDo("del",v)},
-  cond(k){cond(sel,k)},conds(){condOpen=!condOpen;drawUi()},eye(){undoPush();const t=M().tok[sel];if(t.h)delete t.h;else t.h=true;save();drawUi()},more(){moreDlg()},
+  cdLen(v){condN=num(v);drawUi()},cond(k){cond(sel,k,condN)},conds(){condOpen=!condOpen;drawUi()},eye(){undoPush();const t=M().tok[sel];if(t.h)delete t.h;else t.h=true;save();drawUi()},more(){moreDlg()},
   trkTurn(){const id=sel;twDo(()=>TRK.act("turnWin",id))},off(){undoPush();delete M().tok[sel];close_();save();drawUi()},ownDel(){undoPush();const m=M();m.own=m.own.filter(c=>c.id!==sel);delete m.tok[sel];if(m.turn.id===sel)m.turn={r:0,id:null};sel=null;close_();save();drawUi()},
   pic(){const c=getC(sel);if(!c)return;const k=TokenPic.key(c),f=TokenPic.find(c,pics);TokenPic.open({title:"Token: "+c.name.replace(/\s+\d+$/,""),cur:pics[f]||"",pick:u=>{if(u)pics[k]=u;else delete pics[f];picsSave();close_();drawUi()}})},
   addPic(){const v=["nName","nSize","nHp","nIn","nN"].map(k=>$(k)&&$(k).value);TokenPic.open({title:"Token picture",cur:addP,pick:u=>{addP=u||"";addDlg();["nName","nSize","nHp","nIn","nN"].forEach((k,i)=>{if($(k)&&v[i]!=null)$(k).value=v[i]})}})},
   aK(v){ao.k=v;drawUi()},aFt(v){ao.ft=num(v);drawUi()},aC(v){ao.c=num(v);drawUi()},aDel(){undoPush();const m=M();m.areas=m.areas.filter(a=>a.id!==selArea);selArea=null;save();drawUi()},aTurn(v){const a=M().areas.find(q=>q.id===selArea);undoPush();a.a+=num(v)*Math.PI/12;save();drawUi()},
   aHit(v){const [id,k]=v.split("|"),n=Math.floor(num($("aDmg").value)*(k==="half"?.5:1));if(!n){$("aDmg").focus();return}hp(id,n,"dmg")},
   aAll(){const n=Math.floor(num($("aDmg").value));if(!n){$("aDmg").focus();return}const T=inIt(M().areas.find(q=>q.id===selArea)).filter(c=>c.max>0&&c.hp>0);T.forEach(c=>hp(c.id,n,"dmg"));if(T.length>1)toast(n+" damage to "+T.length+" creatures")},
+  /* area spells: the creatures of the tracker through TRK, the table's own tokens here */
+  aSpell(){const ar=()=>M().areas.find(q=>q.id===selArea),k=linked()?TRK.casts():{dc:"",sources:[]},own=c=>{const d=c.def,fx=c.eff.map(e=>e.n);return {id:c.id,name:c.name,kind:c.kind,hp:c.hp,max:c.max,known:!!d,sv:d?d.sv:["str","dex","con","int","wis","cha"].map(a=>num((c.sb||{})[a])),r:d?d.r:[],i:d?d.i:[],v:d?d.v:[],ci:[],mr:false,lr:0,conds:c.conds,exh:0,sd:d&&d.sd||[...(fx.includes("Bless")?["1d4"]:[]),...(fx.includes("Bane")?["-1d4"]:[])],ev:!!(d&&d.ev)}},
+      isOwn=id=>M().own.some(o=>o.id===id),here=()=>inIt(ar()).map(c=>c.id);
+    AOE.open({title:"Area spell",pick:here(),sources:k.sources,dc:k.dc,targets:()=>{const T=linked()?TRK.targets():[],on=M().tok;return T.filter(t=>on[t.id]).concat(creatures().filter(c=>c.own&&c.kind!=="obj"&&on[c.id]).map(own))},
+      area:(s,ft)=>{const a=ar();if(!a)return null;undoPush();a.k=s;a.ft=ft;save();drawUi();tellP();return here()},bonus:(id,a,v)=>{if(isOwn(id)){const o=M().own.find(q=>q.id===id);(o.sb=o.sb||{})[a]=v;save()}else TRK.sbonus(id,a,v)},lr:(id,d)=>{if(!isOwn(id))TRK.lres(id,d)},
+      hit:(L,n,d)=>{const O=L.filter(q=>isOwn(q.id)),Q=L.filter(q=>!isOwn(q.id)),was=O.map(q=>JSON.stringify(M().own.find(o=>o.id===q.id)));O.forEach(q=>{if(q.n>0)hp(q.id,q.n,"dmg");const o=M().own.find(x=>x.id===q.id);if(q.cond&&!(o.cond||{})[q.cond])cond(q.id,q.cond,q.rn)});let t=null;if(Q.length){TRK.areaLog(n+(d?": "+d:""),L.map(q=>q.name+" "+(q.ok?"saved":"failed")+(q.n?" −"+q.n:"")).join(" · "));t=TRK.areaHit(Q);pull()}$("toast").hidden=true;drawUi();tellP();return {t,was}},
+      undo:x=>{x.was.forEach(j=>{const o=JSON.parse(j),i=M().own.findIndex(q=>q.id===o.id);if(i>=0)M().own[i]=o});if(x.t){TRK.areaUndo(x.t);pull()}save();drawUi();tellP()}})},
   aSave(){const T=inIt(M().areas.find(q=>q.id===selArea)).filter(q=>!q.own&&q.kind!=="pc").map(q=>q.id);twDo(()=>TRK.saves(T))},
   fM(v){fo.mode=v;drawUi()},fB(v){fo.box=!!v;drawUi()},fS(v){fo.ft=num(v);drawUi()},fAll(v){fogAll(!!v)},fOff(){undoPush(true);M().fogOn=false;fogSave();drawUi()},
   fParty(){const m=M(),L=creatures().filter(c=>c.kind==="pc"&&m.tok[c.id]);if(!L.length){toast("No player on the map yet");return}undoPush(true);const o={...fo};fo.mode="reveal";L.forEach(c=>{const t=m.tok[c.id],z=szOf(c);fo.ft=60+z*5;fogDab(t.x+z/2,t.y+z/2,t.x+z/2,t.y+z/2)});fo=o;fogSave();drawUi()},
@@ -601,11 +610,11 @@ async function gPub(){if(!ON.up||drag&&drag.k!=="pan"){if(ON.up)gTick();return}i
     const j=JSON.stringify(s);if(j!==ON.scene){await jset(gp("pub/scene"),s);ON.scene=j}ON.err=""}catch(e){gErr(e);clearTimeout(ON.t2);ON.t2=setTimeout(gTick,15000)}finally{ON.busy=false;if(ON.again){ON.again=false;gTick()}}}
 let gfT=0;function gFog(){if(!ON.up)return;clearTimeout(gfT);gfT=setTimeout(async()=>{if(!ON.up||prepping()&&!liveM())return;const q=inLive(()=>{const m=M();return !m||fogFor!==m.id||m.fogOn&&!fogBits?null:[m,m.fogOn?fogC.toDataURL("image/png"):""]});if(!q)return;const [m,d]=q,k=m.id+d;if(k===ON.fogV)return;try{await jset(gp("pub/fog"),{t:"fog",id:m.id,d});ON.fogV=k}catch(e){gErr(e)}},700)}
 /* a player's sheet and its creature: "last" is what both sides had. When both changed, the DM's change wins. */
-function setC(c,o){if(!c.own){TRK.set(c.id,o);pull()}else{const q=M().own.find(x=>x.id===c.id);["hp","max","temp","ac","pp","init"].forEach(k=>{if(o[k]!=null)q[k]=o[k]});["eff","efl","fxq","fxk"].forEach(k=>{if(o[k]!==undefined)q[k]=o[k]});if(o.dead!=null)q.dead=!!o.dead;if(q.hp>0)delete q.dead;if(o.conds){q.cond={};o.conds.forEach(k=>q.cond[k]=true)}save()}}
+function setC(c,o){if(!c.own){TRK.set(c.id,o);pull()}else{const q=M().own.find(x=>x.id===c.id);["hp","max","temp","ac","pp","init"].forEach(k=>{if(o[k]!=null)q[k]=o[k]});["eff","efl","fxq","fxk","def"].forEach(k=>{if(o[k]!==undefined)q[k]=o[k]});if(o.dead!=null)q.dead=!!o.dead;if(q.hp>0)delete q.dead;if(o.conds){q.cond={};o.conds.forEach(k=>q.cond[k]=true)}save()}}
 const mSig=c=>csig({hp:c.hp,temp:c.temp,conds:c.conds,exh:c.exh,dead:c.dead});
 function gSync(){if(!ON.up||gSync.in)return;if(liveM()){withLive(gSync);return}gSync.in=true;try{const G=st.game;G.sy=G.sy||{};Object.keys(ON.mem).forEach(u=>{const m=ON.mem[u],c0=gC(m),s=m.c;if(!c0||s.hp==null)return;const seen=num(s.sv)>=num(G.sy[u]);let c=c0;
     const sheetSig=csig(s),x={};if(s.max!==c.max)x.max=s.max;if(s.ac!=null&&s.ac!==c.ac)x.ac=s.ac;if(m.raw!==m.did){if(s.pp!=null&&s.pp!==c.pp)x.pp=s.pp;if(!c.own&&s.ib!=null)Object.assign(x,{initB:s.ib,ins:s.ins,inv:s.inv})}if(!!s.conc!==!!c.conc)x.conc=!!s.conc;
-    const fc={eff:c.eff,efl:c.efl,fxq:c.fxq.slice()};if(FXL.take(fc,s,G.g+"/"+u)){Object.assign(x,{eff:fc.eff,efl:fc.efl,fxq:fc.fxq});if(fc.fxk)x.fxk=fc.fxk}const fx=fc.fxq,ft=FXL.top(fc),fs=G.fs=G.fs||{},send=o=>{fs[u]=ft;save();jset(gp("sync/"+u),fx.length?{...o,fx}:o).catch(gErr)};
+    const fc={eff:c.eff,efl:c.efl,fxq:c.fxq.slice(),def:c.def};if(FXL.take(fc,s,G.g+"/"+u)){Object.assign(x,{eff:fc.eff,efl:fc.efl,fxq:fc.fxq,def:fc.def});if(fc.fxk)x.fxk=fc.fxk}const fx=fc.fxq,ft=FXL.top(fc),fs=G.fs=G.fs||{},send=o=>{fs[u]=ft;save();jset(gp("sync/"+u),fx.length?{...o,fx}:o).catch(gErr)};
     if(s.ini&&s.ini.at>num((G.ini=G.ini||{})[u])){G.ini[u]=s.ini.at;if(!m.first||Date.now()-s.ini.at<6e5){if(FXL.iniOk(c,s.ini)&&(c.init==null||!turnNow().r)){x.init=s.ini.t;toast(c.name+" rolled "+s.ini.t+" for initiative")}}}
     const mine=mSig(c),take=()=>{Object.assign(x,{hp:s.hp,temp:s.temp,dead:!!s.dead,conds:s.conds.filter(k=>k!=="Exhaustion"),exh:s.exh});m.last=sheetSig};
     if(m.id!==c.id){m.id=c.id;if(G.last&&G.last[u]&&!seen){const L=JSON.parse(G.last[u]);Object.assign(x,{hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4]});m.last=G.last[u]}else if(m.base&&mine!==m.base){m.last=m.base;gTick()}/* hurt before the player's answer came back: the DM's change stays */else if(mine!==sheetSig)take();else m.last=mine;m.base=null}
@@ -1065,6 +1074,7 @@ ACT.trkIn=()=>{if(RM||!st.link)return;if(trkEmb()){ACT.trkShut();return}twPend=n
 {const _t=ACT.trk;ACT.trk=()=>{if(RM){_t();return}twPend=null;twGo()}}
 function twUi(){const b=$("trkBtn"),t=RM?"Open your character sheet":twOn()?"Show the Combat Tracker's window":"Open the Combat Tracker in its own window, for another screen";if(b.title!==t)b.title=t;if(!RM)b.setAttribute("aria-pressed",twOn());
   const i=$("trkInBtn"),on=trkEmb(),h=!st.link||!!RM,ti=on?"Hide the Combat Tracker":"Show the Combat Tracker beside the map, on this screen";if(i.hidden!==h)i.hidden=h;$("trkWin2").hidden=!!RM;i.setAttribute("aria-pressed",on);if(i.title!==ti){i.title=ti;i.setAttribute("aria-label",ti)}}
+document.addEventListener("input",e=>{if(e.target.id==="cdN"){condN=Math.max(0,Math.floor(num(e.target.value)));document.querySelectorAll(".cdP button").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.v)===condN))}});
 {const _d=drawUi;drawUi=function(){const r=_d.apply(this,arguments);twUi();return r}}
 {const _r=rmUi;rmUi=function(){const r=_r.apply(this,arguments);twUi();return r}}
 /* ---------- start ---------- */

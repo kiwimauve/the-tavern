@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION="1.10.1";
+const APP_VERSION="1.11.0";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -58,7 +58,7 @@ function newMap(o){const s=o.w/o.cols,m={id:uid(),name:o.name,img:o.img||"",w:o.
 /* ---------- creatures: the Combat Tracker's fight, then the table's own tokens ---------- */
 let TRK=null,trk=null; // TRK: the tracker's functions, trk: its last state
 const linked=()=>st.link&&trk&&trk.list.length>0;
-const ownC=c=>({id:c.id,name:c.name,kind:c.kind,ref:"",init:c.init??null,hp:c.hp,max:c.max,temp:c.temp||0,ac:c.ac??null,pp:c.pp??null,conc:!!c.conc,dead:!!c.dead,eff:c.eff||[],efl:c.efl||"",fxq:c.fxq||[],exh:0,conds:CONDS.filter(k=>c.cond&&c.cond[k]),size:c.size||"Medium",speed:c.speed||0,own:true});
+const ownC=c=>({id:c.id,name:c.name,kind:c.kind,ref:"",init:c.init??null,hp:c.hp,max:c.max,temp:c.temp||0,ac:c.ac??null,pp:c.pp??null,conc:!!c.conc,dead:!!c.dead,eff:c.eff||[],def:c.def,sb:c.sb,efl:c.efl||"",fxq:c.fxq||[],exh:0,conds:CONDS.filter(k=>c.cond&&c.cond[k]),cdur:c.cdur||{},size:c.size||"Medium",speed:c.speed||0,own:true});
 function creatures(){const m=M();if(!m)return [];const o=m.own.map(ownC),byI=(a,b)=>(b.init??-99)-(a.init??-99);return linked()?trk.list.concat(o):o.sort(byI)}
 const getC=id=>creatures().find(c=>c.id===id)||null;
 const turnNow=()=>{const m=M();return linked()?{r:trk.round,id:trk.cur}:m?{r:m.turn.r,id:m.turn.r?m.turn.id:null}:{r:0,id:null}};

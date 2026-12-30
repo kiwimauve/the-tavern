@@ -44,5 +44,6 @@ ACT.trkIn=()=>{if(RM||!st.link)return;if(trkEmb()){ACT.trkShut();return}twPend=n
 {const _t=ACT.trk;ACT.trk=()=>{if(RM){_t();return}twPend=null;twGo()}}
 function twUi(){const b=$("trkBtn"),t=RM?"Open your character sheet":twOn()?"Show the Combat Tracker's window":"Open the Combat Tracker in its own window, for another screen";if(b.title!==t)b.title=t;if(!RM)b.setAttribute("aria-pressed",twOn());
   const i=$("trkInBtn"),on=trkEmb(),h=!st.link||!!RM,ti=on?"Hide the Combat Tracker":"Show the Combat Tracker beside the map, on this screen";if(i.hidden!==h)i.hidden=h;$("trkWin2").hidden=!!RM;i.setAttribute("aria-pressed",on);if(i.title!==ti){i.title=ti;i.setAttribute("aria-label",ti)}}
+document.addEventListener("input",e=>{if(e.target.id==="cdN"){condN=Math.max(0,Math.floor(num(e.target.value)));document.querySelectorAll(".cdP button").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.v)===condN))}});
 {const _d=drawUi;drawUi=function(){const r=_d.apply(this,arguments);twUi();return r}}
 {const _r=rmUi;rmUi=function(){const r=_r.apply(this,arguments);twUi();return r}}
