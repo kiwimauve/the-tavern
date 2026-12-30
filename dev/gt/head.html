@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.11.0">
+<meta name="version" content="1.12.0">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -98,6 +98,8 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 @media (prefers-reduced-motion:reduce){#pBar{transition:none}}
 @media (max-width:999px){#trk{position:fixed;inset:0;z-index:40;width:100%!important;border:0!important;visibility:hidden;pointer-events:none}#app.trkOn #trk{visibility:visible;pointer-events:auto}#trk iframe,#trk .th{width:100%}#trk .th{padding:8px 10px}#trk .th button{min-height:42px}}
 @media (min-width:1000px){#trk{visibility:hidden}#app.trkOn #trk{visibility:visible}}
+@media (min-width:1000px){html.remote.shBig #app.trkOn #trk{position:fixed;inset:0;z-index:40;width:100%;border:0}html.remote.shBig #trk iframe,html.remote.shBig #trk .th{width:100%}}
+@media (max-width:999px){#shSize{display:none}}
 @media (max-width:900px){#trkInBtn .lg{display:none}}
 @media (max-width:760px){
   html.remote #pOrder{max-width:calc(100% - 76px);left:10px;transform:none;padding:5px 8px;gap:4px}html.remote #pOrder span{font-size:.85rem;padding:3px 7px}.lg{display:none}.bar{padding:6px 8px;gap:6px}.bar h1,.bar #ver,.bar #cloud{display:none}.bar button{padding:7px 9px}.bar #mapBtn{flex:1 1 60px;max-width:none;text-align:left}.bar .sp{display:none}
@@ -140,7 +142,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
     <div id="dock"><div id="dockGrip" tabindex="0" role="group" aria-label="Panel: drag to move it" title="Drag to move this panel" hidden><i></i><button id="dkF" data-act="dkFold" aria-expanded="true">Hide</button></div><div id="opt" class="sheet" hidden></div><div id="card" class="sheet" hidden></div></div>
     <div id="pBar" hidden></div>
   </div>
-  <div id="trk"><div class="th"><b id="trkT">Combat Tracker</b><button data-act="trkWin" id="trkWin2">Own window</button><button data-act="trkShut">Back to the map</button></div></div>
+  <div id="trk"><div class="th"><b id="trkT">Combat Tracker</b><button data-act="shSize" id="shSize" hidden></button><button data-act="trkWin" id="trkWin2">Own window</button><button data-act="trkShut">Back to the map</button></div></div>
 </div>
 <div class="modal" id="dlg" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dlgT" id="dlgP"></div></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>

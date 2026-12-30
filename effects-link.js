@@ -32,6 +32,11 @@
     if (c.efl) { if (!(c.fxq || []).some(function (q) { return q.del === id; })) queue(c, { del: id }); }
     else c.eff = (c.eff || []).filter(function (e) { return e.i !== id; });
   }
+  /* the DM asks for a saving throw: {k, sv:{ab,dc,c:[conditions],src}}. The sheet answers with svr = [{k, ok, t total}] */
+  function askSave(c, o) { if (!c.efl) return 0; queue(c, { sv: o }); return c.fxk; }
+  function dropAsk(c, k) { var n = (c.fxq || []).length; c.fxq = (c.fxq || []).filter(function (q) { return q.k !== k; }); return c.fxq.length !== n; }
+  // the DM decided without waiting: the question goes away on the sheet
+  function noAsk(c, k) { dropAsk(c, k); if (c.efl) queue(c, { svx: k }); /* always: it may be gone already, with the answer still on its way */ }
   // the DM asks for an initiative roll; a roll older than the last request does not count
   function askIni(c) { if (!c.efl) return false; c.fxq = (c.fxq || []).filter(function (q) { return !q.ini; }); queue(c, { ini: 1 }); c.iq = c.fxk; return true; }
   function stopIni(c) { if (!c.iq) return; delete c.iq; c.fxq = (c.fxq || []).filter(function (q) { return !q.ini; }); }
@@ -78,5 +83,5 @@
   document.addEventListener("change", function (e) { if (e.target.id !== "fxS") return; var p = COMMON[e.target.value], x = e.target.value === "x"; document.getElementById("fxNL").hidden = !x; if (x) document.getElementById("fxNm").focus(); if (p) document.getElementById("fxD").value = p[1] + "|" + p[2]; });
   setInterval(function () { document.querySelectorAll("[data-fxe]").forEach(function (n) { var t = endTxt(Number(n.dataset.fxe)); if (n.textContent !== t) n.textContent = t; }); }, 5000);
   var st = document.createElement("style"); st.textContent = ".fxL{display:flex;flex-direction:column;gap:6px}.fxR{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}.fxR small,.fxT,.fxN{color:var(--muted);font-size:.82rem}.fxF{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end}.fxF label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted)}.fxF label[hidden]{display:none}.cdP{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.cdP button{min-width:38px;padding:5px 9px}.cdP button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.cdP label{display:inline-flex;align-items:center;gap:5px}.cdP input{width:62px}.cdA{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line);border-radius:8px}.cdA b{flex:1}.cdA button{min-width:38px;padding:4px 8px}.fxF select,.fxF input{width:100%;min-width:0;font-size:1rem}"; document.head.appendChild(st);
-  window.FXL = { cSet: cSet, cPrune: cPrune, cTick: cTick, cLeft: cLeft, cTxt: cTxt, cPick: cPick, askIni: askIni, stopIni: stopIni, iniOk: iniOk, COMMON: COMMON, add: add, del: del, view: view, tick: tick, take: take, free: free, top: top, form: form, read: read, span: span, tip: tip, rounds: rounds, left: left };
+  window.FXL = { askSave: askSave, noAsk: noAsk, dropAsk: dropAsk, cSet: cSet, cPrune: cPrune, cTick: cTick, cLeft: cLeft, cTxt: cTxt, cPick: cPick, askIni: askIni, stopIni: stopIni, iniOk: iniOk, COMMON: COMMON, add: add, del: del, view: view, tick: tick, take: take, free: free, top: top, form: form, read: read, span: span, tip: tip, rounds: rounds, left: left };
 })();

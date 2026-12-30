@@ -25,25 +25,28 @@
 *{box-sizing:border-box}
 html{background:var(--soot)}
 body{margin:0;color:var(--chalk);font:1.125rem/1.6 var(--body);min-height:100vh;position:relative;isolation:isolate}
-/* The painted backdrop: Dragon's Peak tavern at golden hour. It stays put while the page scrolls,
+/* The painted backdrop: the common room of the tavern, by Radosław Sałaga (Pixabay). It stays put while the page scrolls,
    and darkens toward the bottom so the menu stays easy to read. */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
     linear-gradient(180deg,rgba(20,13,8,.35) 0%,rgba(20,13,8,.55) 40%,rgba(20,13,8,.88) 100%),
-    url("assets/tavern-sunset.jpg") 0 20%/cover no-repeat,
+    url("assets/tavern-room.jpg") 50% 45%/cover no-repeat,
     var(--soot)}
-/* Screens a little wider than tall: slide the painting so the sign doesn't hide the dragon. */
-@media (max-aspect-ratio:17/10){body::before{background-position:0 0,45% 20%,0 0}}
-/* Upright tablets: a wider view, from the dragon on its peak to the tavern, that fades into the room behind the menu. */
+/* Upright tablets: a wider view, from the open wall to the tables, that fades into the room behind the menu. */
 @media (max-aspect-ratio:1/1){body::before{background:
     linear-gradient(180deg,rgba(20,13,8,.3) 0%,rgba(20,13,8,.5) 40%,rgba(20,13,8,.88) 100%),
-    linear-gradient(180deg,rgba(20,13,8,0) 55%,var(--soot) 100%) 0 0/100% 85vw no-repeat,
-    url("assets/tavern-sunset.jpg") 74% 0/150% auto no-repeat,
+    linear-gradient(180deg,rgba(20,13,8,0) 55%,var(--soot) 100%) 0 0/100% 101vw no-repeat,
+    url("assets/tavern-room.jpg") 12% 0/150% auto no-repeat,
     var(--soot)}}
 @media (max-width:700px){body::before{background:
     linear-gradient(180deg,rgba(20,13,8,.4) 0%,rgba(20,13,8,.65) 40%,rgba(20,13,8,.9) 100%),
-    url("assets/tavern-sunset-small.jpg") 75% 0/cover no-repeat,
+    url("assets/tavern-room-small.jpg") 14% 0/cover no-repeat,
     var(--soot)}}
+/* the painter's name, on the painting */
+.artist{position:fixed;right:14px;bottom:10px;z-index:1;font:italic 600 .95rem/1.2 Georgia,"Times New Roman",serif;letter-spacing:.04em;color:#f6e3bd;opacity:.62;text-decoration:none;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.7)}
+.artist:hover,.artist:focus-visible{opacity:1;text-decoration:underline}
+@media (max-width:1050px){.artist{position:absolute;top:10px;bottom:auto;right:12px;font-size:.85rem}}
+@media (max-width:480px){.artist{writing-mode:vertical-rl;top:12px;right:8px}}
 /* Text that sits right on the painting gets a soft shadow to stay readable. */
 .intro,.notes,footer{text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.6)}
 a{color:var(--candle)}
@@ -140,7 +143,7 @@ dialog::backdrop{background:rgba(10,6,3,.72)}
 </style>
 <script src="firebase-config.js"></script>
 <script src="account.js"></script>
-<meta name="version" content="1.47.0">
+<meta name="version" content="1.48.0">
 <script src="feedback.js"></script>
 </head>
 <body>
@@ -151,10 +154,12 @@ dialog::backdrop{background:rgba(10,6,3,.72)}
   </div></div>
 </header>
 
+<a class="artist" href="https://pixabay.com/users/fantasy_games_archives-16890996/?utm_source=link-attribution&amp;utm_medium=referral&amp;utm_campaign=image&amp;utm_content=7762708" target="_blank" rel="noopener" title="Painting by Radosław Sałaga, on Pixabay">Radosław Sałaga</a>
 <main class="wrap">
   <p class="intro">Pull up a chair. Everything here runs in your browser and is free to use with your group.</p>
 
   <section class="ledger" id="ledger" aria-label="Your account" hidden></section>
+  <p id="backSheet" hidden style="text-align:center;margin:14px 0"><a href="tools/character-sheet/?game=join" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#e0b25a;color:#2a1d14;font-weight:700;text-decoration:none">← Back to your character sheet, to join the game</a></p>
 
   <section class="menu" aria-labelledby="menuTitle">
     <h2 id="menuTitle">On the menu tonight</h2>
@@ -184,13 +189,13 @@ dialog::backdrop{background:rgba(10,6,3,.72)}
 
 <script>
 /* To add a tool: put its folder in tools/ and add one entry here. */
-const SITE_VERSION="1.47.0";
+const SITE_VERSION="1.48.0";
 const TOOLS=[
-  {name:"Character Sheet",who:"For players",href:"tools/character-sheet/",cta:"Open the character sheet",version:"1.49.0",
+  {name:"Character Sheet",who:"For players",href:"tools/character-sheet/",cta:"Open the character sheet",version:"1.50.0",
    desc:"An interactive 2024 character sheet: a step-by-step character creator with point buy, click any bonus to roll, a list of what is left to choose with links to it, a turn helper for fights, range, cover and throwing rules on attacks, species from every 5e book, multiclassing, subclasses, prepared spells with the 2024 rules, feats, magic items, level up, session notes in folders, PDF import and a printable PDF with checkboxes."},
-  {name:"DM Combat Tracker",who:"For the Dungeon Master",href:"tools/combat-tracker/",cta:"Open the combat tracker",version:"1.24.0",
+  {name:"DM Combat Tracker",who:"For the Dungeon Master",href:"tools/combat-tracker/",cta:"Open the combat tracker",version:"1.25.0",
    desc:"Run a fight from start to finish: initiative order, the SRD bestiary with clickable stat blocks, monster attacks and saving throws in one click, for one or for all, your saved party and the encounter difficulty. A Social page keeps your NPCs: attitude toward each player, what they want and know, Influence checks and what was said."},
-  {name:"Game Table",who:"For the Dungeon Master and the table",href:"tools/game-table/",cta:"Open the game table",version:"1.11.0",
+  {name:"Game Table",who:"For the Dungeon Master and the table",href:"tools/game-table/",cta:"Open the game table",version:"1.12.0",
    desc:"Put any map picture on the table with a grid, tokens, fog of war, doors, lights, traps, objects, distances and areas of effect. Twelve ready-made maps are included. Use the fight of the Combat Tracker, with Hit Points, conditions and turns linked both ways, or play with the table alone. Your players watch on a TV, or join from their own device with a code and move their own token, with their character sheet linked to the fight."},
   {name:"More tools are on the way",who:"",soon:true,
    desc:"New tools for the table will show up here."}
@@ -286,6 +291,9 @@ document.getElementById("siteVer").textContent="Site version "+SITE_VERSION;
   });
   dlg.addEventListener("cancel",e=>{if(view==="code")e.preventDefault()});
   T.onChange(renderLedger);
+  // sent here by the character sheet to sign in: the way back stays in view
+  const back=()=>{let t=0;try{t=Number(sessionStorage.getItem("tavern-back"))||0}catch(e){}document.getElementById("backSheet").hidden=!(T.user()&&Date.now()-t<36e5)};T.ready.then(back);T.onChange(back);
+  document.getElementById("backSheet").addEventListener("click",()=>{try{sessionStorage.removeItem("tavern-back")}catch(e){}});
   T.ready.then(renderLedger);
 })();
 </script>

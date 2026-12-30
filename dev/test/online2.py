@@ -51,7 +51,7 @@ async def main():
         await D.click("[data-act=players]"); await D.click("[data-act=gOk]"); await D.click("[data-act=close]"); ok("connected",await wait(A,"()=>document.getElementById('glState').textContent==='Connected'")); ok("token with 30 HP",await wait(D,"()=>{const c=creatures().find(c=>c.name==='Cara');return c&&c.hp===30}"))
         await D.evaluate("()=>hp(creatures().find(c=>c.name==='Cara').id,12,'dmg')"); ok("DM's damage rolls the concentration save on the sheet",await wait(A,"()=>S.hp===18&&log.some(l=>/Concentration save/.test(l.label))")); await A.wait_for_timeout(300); await A.screenshot(path="/tmp/on12.png")
         await A.evaluate("()=>{const b=document.getElementById('hpAmt');b.value=4;document.querySelector('[data-act=heal]').click()}"); ok("healing on the sheet shows on the table",await wait(D,"()=>creatures().find(c=>c.name==='Cara').hp===22"))
-        await A.evaluate("()=>openChar(Object.keys(roster.list).find(k=>k!==roster.cur))"); await A.wait_for_timeout(900); ok("another character: not linked, nothing sent",[await A.evaluate("()=>document.getElementById('glTag').hidden"),await D.evaluate("()=>creatures().find(c=>c.name==='Cara').hp")],[True,22])
+        await A.evaluate("()=>openChar(Object.keys(roster.list).find(k=>k!==roster.cur))"); await A.wait_for_timeout(900); ok("another character: not linked, nothing sent",[await A.evaluate("()=>!/Connected/.test(document.getElementById('glState').hidden?'':document.getElementById('glState').textContent)"),await D.evaluate("()=>creatures().find(c=>c.name==='Cara').hp")],[True,22])
         ok("errors",D.errs+A.errs+P[0].errs+P[1].errs,[]); ok("refused",await D.evaluate("()=>window.__deny||[]"),[])
         print(sum(R),"/",len(R)); await br.close()
     finally: sv.kill()

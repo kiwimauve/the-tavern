@@ -35,6 +35,8 @@
         .then(function () { var L = read().filter(function (r) { return r.g !== d.g && !(c.cid && r.cid === c.cid); }), r = { g: d.g, n: d.n, dm: d.u, cid: c.cid || "", name: c.name, at: Date.now() }; L.unshift(r); return write(L).then(function () { return r; }); })
         .catch(function (e) { throw net(e); });
     },
+    // another character in the same game: the DM's tool sees it in what the sheet sends (cid) and does not have to accept again
+    swap: function (g, c) { return write(read().filter(function (r) { return r.g === g || r.cid !== c.cid; }).map(function (r) { return r.g === g ? Object.assign({}, r, { cid: c.cid, name: c.name }) : r; })); },
     drop: function (g) { return write(read().filter(function (r) { return r.g !== g; })); },
     leave: function (g) {
       var u = me(), soft = function () {};

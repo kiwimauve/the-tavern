@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.49.0">
+<meta name="version" content="1.50.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -218,7 +218,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a
 .spell .nm{font-weight:700}
 .spell .ds{grid-column:1/-1;font-size:.86rem;line-height:1.4}
 .spell .ds b{color:var(--muted);font-weight:700}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:8}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .modal[hidden]{display:none}
 .seBtn{width:100%;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;justify-content:space-between;text-align:left}.seBtn span{font-size:.85rem;color:var(--muted)}
 .rollAsk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rollAsk .cdslot{justify-content:center;text-align:center;min-height:56px;padding:8px 4px;font-size:.95rem}
@@ -399,7 +399,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 #log li.crit b{color:var(--good)}#log li.fumble b{color:var(--bad)}
 #log li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:3px}
 
-#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100% - 32px));background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:9}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100% - 32px));background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:11}
 #toast[hidden]{display:none}
 /* every window: the close button stays in the top right corner, even when the window scrolls */
 .modal .panel>header{position:sticky;top:-14px;z-index:3;margin:-14px -14px 0;padding:14px 14px 8px;background:var(--surface);border-radius:var(--r) var(--r) 0 0;flex-wrap:nowrap;align-items:flex-start}.modal .panel>header>:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -420,7 +420,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 <script src="../../feedback.js"></script>
 <script src="../../game-link.js"></script>
 <script src="../../effects-link.js"></script>
-<style>html.embed #tavernDock,html.embed #tavernHome{display:none!important}#glBox a{text-decoration:none}#glTag{cursor:pointer;border-color:var(--accent);color:var(--accent);background:none;font:inherit;font-size:.75rem;border-radius:99px;padding:2px 9px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.phone #glTag{max-width:44px;padding:2px 6px}</style>
+<style>#glTag.call{background:var(--accent);color:var(--accent-ink);font-weight:700}html.embed #tavernDock,html.embed #tavernHome{display:none!important}#glBox a{text-decoration:none}#glTag{cursor:pointer;border-color:var(--accent);color:var(--accent);background:none;font:inherit;font-size:.75rem;border-radius:99px;padding:2px 9px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.phone #glTag{max-width:78px;padding:2px 7px}</style>
 </head>
 <body>
 
@@ -784,7 +784,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.49.0";
+const APP_VERSION="1.50.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -7190,11 +7190,11 @@ goScan(document.body);new MutationObserver(M=>M.forEach(m=>m.addedNodes.forEach(
    games/<id>/members/<me> = what the DM sees ("c" is the text of glSnap), games/<id>/sync/<me> = what the DM changed. sv = the last change of the DM this sheet has taken (no clocks compared between devices). */
 const GLK=window.GameLink,glq=new URLSearchParams(location.search);
 if(glq.get("embed")==="1")document.documentElement.classList.add("embed");
-const gl={rec:null,st:"",un:[],sent:"",sv:0,fk:0,ini:null,por:"",porS:"",t:0,err:""};
+const gl={rec:null,st:"",un:[],sent:"",sv:0,fk:0,svr:[],cb:null,ini:null,por:"",porS:"",t:0,err:""};
 const glDead=()=>num(S.hp)<=0&&num(S.deathF)>=3;
 const glSig=o=>JSON.stringify([o.hp,o.temp,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0].concat(o.dead?[1]:[]));
 const glPas=()=>({ins:10+skillBonus("insight"),inv:10+skillBonus("investigation"),ib:initTotal()});
-function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),...glPas(),dv:glDv(),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,dead:glDead(),ini:gl.ini,sv:gl.sv,eff:glEff(),fk:gl.fk,def:glDef()}}
+function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),...glPas(),dv:glDv(),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,dead:glDead(),ini:gl.ini,sv:gl.sv,eff:glEff(),fk:gl.fk,svr:gl.svr,cid:roster.cur,def:glDef()}}
 function glDv(){let t=String(S.traits||"");try{t+=" "+(raceData()||{p:[]}).p.join(" ")}catch(e){}S.effects.forEach(e=>{if(e.on!==false&&/^Darkvision/i.test(e.name||""))t+=" Darkvision 150"});return Math.max(0,...(t.match(/Darkvision (\d+)/gi)||[]).map(x=>num(x.replace(/\D+/,""))))}
 function glPor(){const p=/^data:image\//.test(S.portrait||"")?S.portrait:"";if(p===gl.porS)return Promise.resolve(gl.por);gl.porS=p;if(!p)return Promise.resolve(gl.por="");return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=c.height=160;const q=Math.min(i.naturalWidth,i.naturalHeight),x=c.getContext("2d");x.fillStyle="#2a231b";x.fillRect(0,0,160,160);x.drawImage(i,(i.naturalWidth-q)/2,Math.max(0,(i.naturalHeight-q)*.2),q,q,0,0,160,160);r(gl.por=c.toDataURL("image/jpeg",.82))};i.onerror=()=>r(gl.por="");i.src=p})}
 const glP=k=>"games/"+gl.rec.g+"/"+k+"/"+GLK.me().uid;
@@ -7207,12 +7207,33 @@ function glApply(o){const b=num(S.hp)+num(S.hpTemp),h0=num(S.hp),held=concMine()
 function glDef(){const d=defenses(),dc=S.classes.map((c,i)=>{try{const a=castAbil(c);return a?8+pb()+mod(a):0}catch(e){return 0}}),o={sv:ABILS.map(([k])=>saveBonus(k)),r:Object.keys(d.res),i:Object.keys(d.imm),v:Object.keys(d.vul)},sd=effFx().saveDie.map(x=>String(x.d)).filter(x=>/^[+-]?\d*d\d+$/.test(x.replace(/−/g,"-")));if(sd.length)o.sd=sd;if(cl("rogue")>=7||cl("monk")>=7)o.ev=1;const m=Math.max(0,...dc.filter(isFinite));if(m)o.dc=m;return o}
 /* active effects: the DM sees the temporary ones, and may add or remove some (effects-link.js) */
 function glEff(){return S.effects.filter(e=>!e.perm&&e.on!==false).slice(-12).map(e=>{const o={i:e.id,n:String(e.name||"Effect").slice(0,32)};if(e.end)o.e=e.end;else if(["round","min","hour"].includes(e.du)&&num(e.left)>0)o.l=num(e.left);if(e.conc)o.c=1;if(fromOther(e))o.b=String(e.by||"").trim().slice(0,24)||"someone else";return o})}
+/* ---- the DM asks for a saving throw. What is waiting is kept on this device, so a reload does not lose it ---- */
+const svKey=()=>"tavern-ask-"+(gl.rec?gl.rec.g+"-"+gl.rec.cid:"");
+const svAsks=()=>{try{return (JSON.parse(localStorage.getItem(svKey())||"[]")||[]).filter(x=>Date.now()-x.k<18e5&&!gl.svr.some(a=>a.k===x.k))}catch(e){return []}},svPut=Q=>{try{localStorage.setItem(svKey(),JSON.stringify(Q))}catch(e){}};
+let svNow=null;
+function svShow(){const Q=gl.rec?svAsks():[],x=Q[0];let d=$("svAsk");if(!x){if(d&&!d.hidden){d.hidden=true;setTimeout(glDraw,0)}return}if(!d){d=document.createElement("div");d.id="svAsk";d.className="modal";document.body.appendChild(d)}
+  const C=(x.c||[]).join(" and ");d.innerHTML=`<div class="panel" role="alertdialog" aria-labelledby="svAskT"><header><h2 id="svAskT">${esc(abName(x.ab))} saving throw</h2><button class="btn-ghost" data-act="svLater" aria-label="Later" title="Later: the button Save asked, at the top, brings it back">✕</button></header><p style="margin:0">${x.src&&x.src!=="the DM"?"<b>"+esc(x.src)+"</b>. ":"Your DM asks for a save. "}${C?"On a failure: <b>"+esc(C)+"</b>.":""}</p><button class="btn-accent" data-act="svGo" data-v="norm" style="min-height:56px;font-size:1.15rem;font-weight:800">Roll ${fmt(saveBonus(x.ab))}</button><div class="row"><button data-act="svGo" data-v="adv" style="flex:1">With Advantage</button><button data-act="svGo" data-v="dis" style="flex:1">With Disadvantage</button></div><div class="muted" style="font-size:.85rem">Your conditions and effects count by themselves. The result goes to your DM${Q.length>1?". "+(Q.length-1)+" more after this one":""}.</div></div>`;
+  d.hidden=false;try{if(window.parent!==window&&parent.gtAsk)parent.gtAsk()}catch(e){}try{if(navigator.vibrate)navigator.vibrate([120,80,120])}catch(e){}setTimeout(()=>{const b=d.querySelector(".btn-accent");if(b&&!d.hidden)b.focus()},0)}
+ACT.svLater=()=>{$("svAsk").hidden=true;glDraw()};
+ACT.svGo=v=>{const x=svAsks()[0];if(!x){svShow();return}$("svAsk").hidden=true;svNow=x;const m0=mode;mode=v;let r;try{r=ACT.saveRoll(x.ab)}finally{mode=m0}if(svNow&&r&&r.fail)svAns(x,0,true)};
+function svAns(x,t,fail){svNow=null;const ok=!fail&&t>=num(x.dc);gl.svr=gl.svr.concat({k:x.k,ok:ok?1:0,t}).slice(-6);svPut(svAsks());log.unshift({label:(ok?"Success":"Failure")+(x.src?" against "+x.src:""),det:"DC "+x.dc+(!ok&&(x.c||[]).length?" · "+x.c.join(", "):""),total:"",t:Date.now(),cls:ok?"":"fumble"});setTimeout(()=>{toast(ok?"Success":"Failure",(x.src?x.src+" · ":"")+"DC "+x.dc+(ok?"":(x.c||[]).length?" · "+x.c.join(", "):""),t||"",ok?"":"fumble");svShow()},900);glLater()}
+/* ---- in combat or not: when this sheet is in a game, the DM's tracker decides ---- */
+const glDm=()=>gl.st==="on"&&!!gl.rec,glBattle=()=>!!(gl.cb&&gl.cb.on);
+let glHelp=null; // answer to "use the turn helper?", given before the DM started the fight
+function glCb(cb){const was=glBattle(),t0=gl.cb&&gl.cb.t?gl.cb.r:0;gl.cb=cb;const on=!!cb.on,key=gl.rec.g+"|"+gl.rec.cid+"|"+cb.r;
+  if(on&&!was){const w=glHelp||{always:"on",never:"never"}[tmMode()]||"";glHelp=null;if(w==="on")_nf("on");else if(w==="off"){_nf(null);fight="off"}else if(w==="never"){clkFight=true}else{$("initDlgV").textContent=cb.i==null?"–":cb.i;$("initRemember").checked=false;$("initDlg").hidden=false}toast("Combat!","Your DM started the fight","")}
+  else if(!on&&was){glHelp=null;$("initDlg").hidden=true;_nf(null);clkFight=false;toast("The fight is over","Your DM ended it","")}
+  if(on&&cb.t&&cb.r!==t0){let done="";try{done=localStorage.getItem("tavern-turn")||"";localStorage.setItem("tavern-turn",key)}catch(e){}
+    if(done!==key){if(fight==="on"){if(T)end();round=Math.max(0,num(cb.r)-1);begin()}toast("Your turn!","Round "+cb.r+(fight==="on"?"":". Your DM is waiting for you"),"")}}
+  clkSync();glDraw();renderEffects();refresh()}
 /* the DM asks for an initiative roll */
 function glAsk(){let d=$("iniAsk");if(!d){d=document.createElement("div");d.id="iniAsk";d.className="modal";document.body.appendChild(d)}
   d.innerHTML=`<div class="panel" role="alertdialog" aria-labelledby="iniAskT"><header><h2 id="iniAskT">Roll initiative!</h2><button class="btn-ghost" data-act="iniAskNo" aria-label="Close">✕</button></header><p style="margin:0">Your DM asks ${esc(S.name||"you")} to roll initiative.</p><button class="btn-accent" data-act="iniAskGo" style="min-height:56px;font-size:1.15rem;font-weight:800">⚔ Roll ${fmt(initTotal())}</button><div class="muted" style="font-size:.85rem">The result goes to your DM by itself. If you close this, the Initiative button of your sheet sends it too.</div></div>`;
   d.hidden=false;try{if(window.parent!==window&&parent.gtAsk)parent.gtAsk()}catch(e){}try{if(navigator.vibrate)navigator.vibrate([120,80,120])}catch(e){}setTimeout(()=>{const b=d.querySelector(".btn-accent");if(b&&!d.hidden)b.focus()},0)}
 ACT.iniAskNo=()=>{$("iniAsk").hidden=true};ACT.iniAskGo=()=>{$("iniAsk").hidden=true;ACT.init()};
 function glFx(L){const add=[],off=[];L.forEach(x=>{const k=num(x&&x.k);if(k<=gl.fk)return;gl.fk=k;if(x.ini){if(Date.now()-k<18e5)glAsk();return}
+    if(x.svx){svPut(svAsks().filter(a=>a.k!==x.svx));svShow();return}
+    if(x.sv){if(Date.now()-k<18e5){const Q=svAsks();Q.push({k,...x.sv});svPut(Q);svShow()}return}
     if(x.del){const e=S.effects.find(q=>q.id===x.del);if(e){off.push(e.name||"Effect");clkGone([e])}return}
     const a=x.add,n=String(a&&a.n||"").trim().slice(0,32);if(!n)return;const nm=n.toLowerCase(),p=Object.values(EFFP).find(q=>q.t&&q.n.toLowerCase()===nm),old=S.effects.find(q=>!q.perm&&String(q.name||"").toLowerCase()===nm);
     if(old&&old.conc&&!fromOther(old)&&old.on!==false)return; // their own spell: already there, and they keep their Concentration
@@ -7220,26 +7241,47 @@ function glFx(L){const add=[],off=[];L.forEach(x=>{const k=num(x&&x.k);if(k<=gl.
     S.effects=S.effects.filter(q=>q!==old);S.effects.push({id:uid(),name:n,perm:false,on:true,du,q,clk:du!=="none",left:effRounds(du,q),conc:!!a.c,note:p&&p.note||"",fx:JSON.parse(JSON.stringify(p&&p.fx||{})),src:"other",by:String(a.b||"").trim().slice(0,24)||"your DM"});add.push(n)});
   if(!add.length&&!off.length)return;S.example=false;clkSync();renderEffects();refresh();save();const tx=[add.length?"Added: "+add.join(", "):"",off.length?"Ended: "+off.join(", "):""].filter(Boolean).join(" · ");log.unshift({label:"Active effects, from your DM",det:tx,total:"",t:Date.now(),cls:""});toast("Active effects, from your DM",tx,"")}
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,num(v)));
-function glOff(){gl.un.forEach(f=>f());gl.un=[];clearTimeout(gl.t);Object.assign(gl,{rec:null,st:"",sent:"",sv:0,fk:0,err:"",porUp:false,porS:"",por:""})}
+function glOff(){gl.un.forEach(f=>f());gl.un=[];clearTimeout(gl.t);Object.assign(gl,{rec:null,st:"",sent:"",sv:0,fk:0,svr:[],cb:null,ini:null,err:"",porUp:false,porS:"",por:""})}
 function glOn(){const me=GLK&&GLK.me(),r=me&&GLK.mine().find(x=>x.cid&&x.cid===roster.cur);if(r&&gl.rec&&gl.rec.g===r.g&&gl.rec.cid===r.cid){glDraw();return}glOff();if(!r){glDraw();return}gl.rec=r;gl.st="wait";let first=true;
   const bad=e=>{if(gl.rec!==r)return;gl.err=GLK.net(e).message;gl.st="err";glDraw()};
-  gl.un.push(Tavern.games.watch("games/"+r.g+"/members/"+me.uid,d=>{if(gl.rec!==r)return;if(!d){if(first&&!navigator.onLine)return;glOff();GLK.drop(r.g);toast("Online game","You are no longer in “"+r.n+"”","");return}if(first)try{const c0=JSON.parse(d.c);gl.sv=num(c0.sv);gl.fk=num(c0.fk)}catch(e){}first=false;const on=d.ok===true;if(on&&gl.st!=="on"){gl.st="on";
-      gl.un.push(Tavern.games.watch("games/"+r.g+"/sync/"+me.uid,q=>{if(gl.rec!==r)return;let o=null;try{o=q&&JSON.parse(q.json)}catch(e){}if(o&&num(o.v)>gl.sv){gl.sv=num(o.v);glApply(o)}if(o&&Array.isArray(o.fx))glFx(o.fx);glLater()},bad))}
-    else if(!on)gl.st="wait";glDraw()},bad));glDraw()}
+  gl.un.push(Tavern.games.watch("games/"+r.g+"/members/"+me.uid,d=>{if(gl.rec!==r)return;if(!d){if(first&&!navigator.onLine)return;glOff();GLK.drop(r.g);toast("Online game","You are no longer in “"+r.n+"”","");return}if(first)try{const c0=JSON.parse(d.c);gl.sv=num(c0.sv);gl.fk=num(c0.fk);gl.svr=Array.isArray(c0.svr)?c0.svr:[]}catch(e){}const asked=!first||gl.st==="wait"&&d.ok!==true,was=gl.st;first=false;const on=d.ok===true;if(on&&gl.st!=="on"){if(was==="wait"&&asked){toast("You are in “"+r.n+"”","Your DM accepted "+(S.name||"your character"),"");if(!glEmb()){const x=$("toast").querySelector('[data-act="closeToast"]');if(x)x.insertAdjacentHTML("beforebegin",`<a class="btnlike" href="../game-table/?game=${esc(r.g)}">Open the map</a>`)}}gl.st="on";
+      gl.un.push(Tavern.games.watch("games/"+r.g+"/sync/"+me.uid,q=>{if(gl.rec!==r)return;let o=null;try{o=q&&JSON.parse(q.json)}catch(e){}if(o&&num(o.v)>gl.sv){gl.sv=num(o.v);glApply(o)}if(o&&Array.isArray(o.fx))glFx(o.fx);if(o&&o.cb)glCb(o.cb);glLater()},bad))}
+    else if(!on)gl.st="wait";glDraw();if(on)svShow()},bad));glDraw()}
 /* ?join=CODE: the invitation of the Combat Tracker. The code waits here while the player signs in or creates the character */
 const glJ=()=>{try{return sessionStorage.getItem("tavern-join")||""}catch(e){return ""}};
-function glDraw(){const b=$("glBox"),t=$("glTag"),s=$("glState");if(!b)return;const me=GLK&&GLK.me(),r=gl.rec,q=x=>"“"+esc(x)+"”";t.hidden=!r;if(r){t.textContent="🎲 "+r.n;t.title=gl.st==="on"?"Connected to "+r.n:"Not connected yet: "+r.n;t.style.opacity=gl.st==="on"?1:.6}
-  s.hidden=!r;s.textContent=gl.st==="on"?"Connected":gl.st==="wait"?"Waiting for the DM":"Not connected";s.className="tag"+(gl.st==="on"?" ok":"");
-  const h=!me?`<div class="muted">Link this sheet with your DM's Combat Tracker and map: your AC, Hit Points, conditions and initiative follow. You need a Tavern account for that.${glJ()?" Then come back here and use the code "+esc(glJ())+".":""}</div><div><a class="btnlike" href="../../">Sign in on the home page</a></div>`
-    :r?`<div>${gl.st==="on"?esc(S.name||"This character")+" is in "+q(r.n)+", with DM "+esc(r.dm)+". Your Hit Points, conditions, active effects and initiative rolls go to the DM, and the DM's changes come here.":gl.st==="wait"?q(r.n)+": your DM, "+esc(r.dm)+", has to accept you.":esc(gl.err)}</div><div class="row"><a class="btnlike btn-accent" href="../game-table/?game=${esc(r.g)}"${document.documentElement.classList.contains("embed")?" hidden":""}>Open the map</a><button data-act="glLeave" class="btn-ghost">Leave this game</button></div>`
-    :S.example?`<div class="muted">Create your character first, then join your DM's game here${glJ()?" with the code "+esc(glJ()):""}.</div>`
-    :`<div class="muted">Link this sheet with your DM's Combat Tracker and map: your AC, Hit Points, conditions and initiative follow. Ask your DM for the code of the game.</div><div class="row"><input id="glCode" value="${esc(glJ())}" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="Game code" aria-label="Game code" style="width:150px;text-transform:uppercase;letter-spacing:.08em"><button data-act="glJoin" class="btn-accent">Join with ${esc(S.name||"this character")}</button></div>`;
-  if(b._h!==h&&document.activeElement!==$("glCode")){b._h=h;b.innerHTML=h}}
-ACT.glShow=()=>{const t=document.querySelector('[data-tab="notes"]');if(t&&t.getAttribute("aria-selected")!=="true")t.click();setTimeout(()=>{const p=$("glPanel"),y=p.getBoundingClientRect().top+scrollY-innerHeight*.35;scrollTo(0,Math.max(0,y))},180)};
-ACT.glJoin=async()=>{const i=$("glCode");if(!i)return;if(saveT)saveNow();try{const d=await GLK.find(i.value);await GLK.ask(d,{cid:roster.cur,name:(S.name||"").trim()||"Unnamed character",snap:glSnap(),por:await glPor()});i.blur();try{sessionStorage.removeItem("tavern-join")}catch(e){}glOn();toast("Online game","Your DM, "+d.u+", now has to accept you","")}catch(e){toast("Online game",GLK.net(e).message,"","fumble")}};
+const glEmb=()=>document.documentElement.classList.contains("embed");
+/* the game this player is in with another character, if any */
+const glElse=()=>GLK&&GLK.me()&&!gl.rec&&GLK.mine().find(x=>x.cid&&x.cid!==roster.cur)||null;
+const glChars=()=>Object.entries(roster.list).filter(([k,x])=>x&&!x.example&&k!==roster.cur);
+/* change character without leaving the game: open it (or make it with the wizard), then it takes the place of the other one */
+let glWant="",glNoElse=false;
+async function glSwap(g){const r=GLK.mine().find(x=>x.g===g);glWant="";if(!r||S.example)return;if(saveT)saveNow();const o=r.name;gl.sent="";await GLK.swap(g,{cid:roster.cur,name:(S.name||"").trim()||"Unnamed character"});glOn();toast("“"+r.n+"”",(S.name||"This character")+" now plays instead of "+o+". Your DM is told","")}
+/* what the window "Online game" says: sign in, create a character, join with a code, wait, or play */
+function glHtml(){const me=GLK&&GLK.me(),r=gl.rec,q=x=>"“"+esc(x)+"”",L=Object.entries(roster.list).filter(([k,x])=>x&&!x.example);
+  if(!me)return `<p style="margin:0">To join your DM's game, sign in to your Tavern account (a username and a password, no email).</p><div><a class="btnlike btn-accent" data-glback href="../../">Sign in on the home page</a></div><div class="muted">Then come back here${glJ()?". The code "+esc(glJ())+" is kept":""}.</div>`;
+  if(r)return `<p style="margin:0">${gl.st==="on"?"<b>"+esc(S.name||"This character")+"</b> is in "+q(r.n)+", with DM "+esc(r.dm)+". Your Hit Points, conditions, active effects and initiative rolls go to the DM, and the DM's changes come here.":gl.st==="wait"?q(r.n)+": your DM, "+esc(r.dm)+", has to accept you. You can close this window.":esc(gl.err)}</p><div class="row">${glEmb()?`<button data-act="glMap" class="btn-accent">Back to the map</button>`:`<a class="btnlike btn-accent" href="../game-table/?game=${esc(r.g)}">Open the map</a>`}<button data-act="glLeave" class="btn-ghost">Leave this game</button></div>${gl.st==="on"?`<label class="f">Change character<select id="glSw"><option value="">Keep ${esc(S.name||"this character")}</option>${glChars().map(([k,x])=>`<option value="${esc(k)}">${esc(x.name||"Unnamed character")}</option>`).join("")}<option value="+">+ Create one with the wizard…</option></select></label><div class="muted" style="font-size:.85rem">You stay in the game: the other character takes the place of ${esc(S.name||"this one")}, and your DM is told.</div>`:""}`;
+  const E_=glNoElse?null:glElse();if(E_&&!S.example)return `<p style="margin:0">You are in ${q(E_.n)} with <b>${esc(E_.name)}</b>. Do you want to play <b>${esc(S.name||"this character")}</b> there instead?</p><button data-act="glSwap" data-v="${esc(E_.g)}" class="btn-accent" style="min-height:46px;font-weight:800">Play ${esc(S.name||"this character")} in ${q(E_.n)}</button><div class="row">${roster.list[E_.cid]?`<button data-act="glBackTo" data-v="${esc(E_.cid)}">Go back to ${esc(E_.name)}</button>`:""}<button data-act="glOther" class="btn-ghost">Join another game</button></div>`;
+  if(S.example)return `<p style="margin:0">This is the example character. Create yours, or open one, then join the game${glJ()?" with the code "+esc(glJ()):""}.</p><div class="row"><button data-act="glNew" class="btn-accent">Create a character</button></div>${L.length?`<label class="f">Or play with<select id="glChar"><option value="">Choose…</option>${L.map(([k,x])=>`<option value="${esc(k)}">${esc(x.name||"Unnamed character")}</option>`).join("")}</select></label>`:""}`;
+  return `<p style="margin:0">Type the code your DM gave you. Your sheet is then linked with the DM's Combat Tracker and map.</p>${L.length>1?`<label class="f">Character<select id="glChar">${L.map(([k,x])=>`<option value="${esc(k)}"${k===roster.cur?" selected":""}>${esc(k===roster.cur&&S.name||x.name||"Unnamed character")}</option>`).join("")}</select></label>`:""}<label class="f">Game code<input id="glCode" value="${esc(glJ())}" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="ABC123" aria-label="Game code" style="text-transform:uppercase;letter-spacing:.12em;font-size:1.2rem"></label><div id="glMsg" role="status" style="color:var(--bad)"></div><button data-act="glJoin" class="btn-accent" style="min-height:46px;font-weight:800">Join with ${esc(S.name||"this character")}</button>`}
+function glDraw(){const b=$("glBox"),t=$("glTag"),s=$("glState");if(!b)return;const r=gl.rec,on=gl.st==="on",ph=document.documentElement.classList.contains("phone");
+  t.hidden=!GLK;const wS=r&&$("svAsk")&&$("svAsk").hidden&&!svNow&&svAsks().length;t.textContent=wS?"🎲 Save asked":r?(glBattle()?"⚔ ":"🎲 ")+r.n:glElse()&&!S.example&&!ph?"🎲 Play in "+glElse().n+"?":"🎲 Join"+(ph?"":" a game");t.title=r&&glBattle()?"In combat, says your DM: "+r.n:r?(on?"Connected to ":"Not connected yet: ")+r.n:"Join your DM's game with a code";t.style.opacity=r&&!on?.6:1;t.classList.toggle("call",!r&&!!glJ());
+  s.hidden=!r;s.textContent=on?glBattle()?"Connected · in combat":"Connected":gl.st==="wait"?"Waiting for the DM":"Not connected";s.className="tag"+(on?" ok":"");
+  const h=`<div class="muted">${r?esc(r.n)+", DM "+esc(r.dm):"Link this sheet with your DM's Combat Tracker and map."}</div><div><button data-act="glShow"${r?"":' class="btn-accent"'}>${r?"See the game":"Join a game"}</button></div>`;if(b._h!==h){b._h=h;b.innerHTML=h}
+  const d=$("glDlg");if(d&&!d.hidden){const x=glHtml(),B=$("glDlgB");if(B._h!==x&&!(document.activeElement&&document.activeElement.id==="glCode")){B._h=x;B.innerHTML=x}}}
+ACT.glShow=()=>{let d=$("glDlg");if(!d){d=document.createElement("div");d.id="glDlg";d.className="modal";d.innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-labelledby="glDlgT"><header><h2 id="glDlgT">Online game</h2><button class="btn-ghost" data-act="glHide" aria-label="Close">✕</button></header><div id="glDlgB" class="col" style="gap:10px"></div></div>`;document.body.appendChild(d);
+    d.addEventListener("click",e=>{if(e.target===d)d.hidden=true;if(e.target.closest("[data-glback]"))try{sessionStorage.setItem("tavern-back",String(Date.now()))}catch(x){}});d.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();d.hidden=true}else if(e.key==="Enter"&&e.target.id==="glCode"){e.preventDefault();ACT.glJoin()}});
+    d.addEventListener("change",e=>{if(e.target.id==="glSw"){const v=e.target.value,g=gl.rec&&gl.rec.g;if(!v||!g)return;if(v==="+"){glWant=g;ACT.glNew();return}openChar(v);glSwap(g);return}if(e.target.id!=="glChar"||!e.target.value)return;const c=$("glCode");if(c&&c.value)try{sessionStorage.setItem("tavern-join",GLK.normCode(c.value))}catch(x){}openChar(e.target.value);glDraw()})}
+  d.hidden=false;$("glDlgB")._h="";glDraw();setTimeout(()=>{const f=$("glCode")||d.querySelector("#glDlgB button,#glDlgB a");if(f&&!d.hidden)f.focus()},0)};
+ACT.glSwap=g=>{glSwap(g)};ACT.glBackTo=c=>{openChar(c);glDraw()};ACT.glOther=()=>{glNoElse=true;$("glDlgB")._h="";glDraw()};
+ACT.glHide=()=>{glNoElse=false;const d=$("glDlg");if(d)d.hidden=true};
+ACT.glMap=()=>{ACT.glHide();try{if(parent!==window&&parent.gtBack)parent.gtBack()}catch(e){}};
+ACT.glNew=()=>{ACT.glHide();wzOpen()};
+ACT.glJoin=async()=>{const i=$("glCode");if(!i)return;const mg=$("glMsg");mg.textContent="";if(saveT)saveNow();try{const d=await GLK.find(i.value);await GLK.ask(d,{cid:roster.cur,name:(S.name||"").trim()||"Unnamed character",snap:glSnap(),por:await glPor()});i.blur();try{sessionStorage.removeItem("tavern-join")}catch(e){}glOn()}catch(e){mg.textContent=GLK.net(e).message;i.focus()}};
 ACT.glLeave=async()=>{const r=gl.rec;if(!r)return;glOff();await GLK.leave(r.g);glDraw();toast("Online game","You left “"+r.n+"”. Your character stays as it is.","")};
 {const _sn=saveNow;saveNow=function(){_sn();if(gl.rec&&gl.rec.cid!==roster.cur)glOn();else{glLater();glDraw()}};const _oc=openChar;openChar=function(id){_oc(id);glOn()};
-  const _rr=rollD20;rollD20=function(l,...a){const x=_rr(l,...a);if(/^Initiative/.test(l)&&x){gl.ini={t:x.total,at:Date.now(),q:gl.fk};if($("iniAsk"))$("iniAsk").hidden=true;glLater()}return x}}
+  // the wizard has just made the character that was wanted for the game
+  const _wc=wzCreate;wzCreate=function(){const c0=roster.cur;_wc.apply(this,arguments);if(glWant&&roster.cur!==c0&&!S.example)glSwap(glWant)};const _wx=ACT.wzClose;ACT.wzClose=(...a)=>{glWant="";return _wx(...a)};
+  const _rr=rollD20;rollD20=function(l,...a){const x=_rr(l,...a);if(svNow&&/saving throw$/.test(l)&&x)svAns(svNow,x.total);if(/^Initiative/.test(l)&&x){gl.ini={t:x.total,at:Date.now(),q:gl.fk};if($("iniAsk"))$("iniAsk").hidden=true;glLater()}return x}}
 if(GLK){GLK.onChange(glOn);GLK.ready.then(()=>{if(!GLK.me()){glDraw();return}GLK.load().then(()=>glOn(),()=>glOn())});if(Tavern.onChange)Tavern.onChange(()=>glOn())}
 /* the numbers of each character for the Combat Tracker of this browser */
 const STK=RKEY+":st";let stT=0,stL="";
@@ -7247,10 +7289,17 @@ function stPut(){clearTimeout(stT);stT=setTimeout(()=>{if(S.example||!roster.cur
 {const _r=refresh;refresh=function(){const x=_r.apply(this,arguments);stPut();return x}}stPut();
 /* the same character open in another tab: take what was saved there, unless this one is in use */
 window.addEventListener("storage",e=>{if(e.key!==ck(roster.cur)||!e.newValue||saveT||document.hasFocus())return;try{S=normalize(JSON.parse(e.newValue));const r=JSON.parse(lsGet(RKEY)||"null");if(r&&r.list)roster.list=r.list;syncSubSpells();renderLists();refresh()}catch(x){}});
-if(glq.get("join")&&GLK){try{sessionStorage.setItem("tavern-join",GLK.normCode(glq.get("join")).slice(0,6))}catch(e){}history.replaceState(null,"",location.pathname);GLK.ready.then(()=>setTimeout(()=>{glDraw();ACT.glShow()},300))}
+{const _g=ACT.glShow;ACT.glShow=()=>{if(gl.rec&&svAsks().length){svShow();glDraw();return}_g()}}
+if(glq.get("join")&&GLK){try{sessionStorage.setItem("tavern-join",GLK.normCode(glq.get("join")).slice(0,6))}catch(e){}history.replaceState(null,"",location.pathname);GLK.ready.then(()=>setTimeout(()=>ACT.glShow(),300))}
+if(glq.get("game")==="join"&&GLK){history.replaceState(null,"",location.pathname);GLK.ready.then(()=>setTimeout(()=>ACT.glShow(),300))}
 /* ?char=<id>: the Game Table opens the character that plays */
 {const c=glq.get("char"),go=()=>{if(c&&roster.list[c]&&roster.cur!==c)openChar(c)};if(c){go();const _cp=cloudPull;let done=false;cloudPull=async function(){await _cp();if(!done){done=true;go()}}}}
 glDraw();
+/* a linked sheet: rolling initiative or a rest does not start or end the fight, the DM's tracker does */
+const _nf=newFight;
+newFight=function(f){if(!glDm()||!gl.cb){_nf(f);return}if(f){if(glBattle())_nf(f);else glHelp=f}else if(!glBattle())_nf(null)};
+{const _no=ACT.initNo;ACT.initNo=(...a)=>{const w=glDm()&&gl.cb&&!glBattle();_no(...a);if(w){glHelp="off";fight=null}else if(glDm()&&glBattle()){_nf(null);fight="off"}};
+  const _ef=ACT.turnEndFight;ACT.turnEndFight=(...a)=>{if(glDm()&&glBattle()){toast("Your DM ends the fight","The turn helper follows the DM's tracker. Hide it with ✕","");return}return _ef(...a)}}
 // Rolling initiative: ask whether to use the turn helper for this fight.
 const _init=ACT.init;
 ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
@@ -7314,7 +7363,7 @@ const _clkRender=renderEffects;
 renderEffects=function(){clkSync();_clkRender.apply(this,arguments);if(!clkPaused())(S.effects||[]).forEach(e=>{const t=clkTimed(e)&&e.on!==false&&$("efftag-"+e.id);if(!t)return;
   t.insertAdjacentHTML("afterend",`<button class="btn-ghost" data-act="clkHold" data-v="${esc(e.id)}" aria-label="${e.end?"Pause":"Start"} the timer" title="${e.end?"Pause":"Start"} the timer">${e.end?"Pause":"Start"}</button>`)});clkNote()};
 const _clkInit=ACT.init;
-ACT.init=(...a)=>{const r=_clkInit(...a);if(tmMode()==="never"){clkFight=true;renderEffects()}return r};
+ACT.init=(...a)=>{const r=_clkInit(...a);if(tmMode()==="never"&&!(glDm()&&gl.cb&&!glBattle())){clkFight=true;renderEffects()}return r};
 /* roll mode "Ask": the question comes before anything is spent */
 {const W=(k,t,h,when)=>{const f=ACT[k];ACT[k]=(...a)=>mode!=="ask"||when&&!when(...a)?f(...a):rollLater(t(...a),h?()=>h(...a):null,()=>f(...a))};
   const ck=()=>evTxt(condEv("check")),sk=k=>SKILLS.find(s=>s[0]===k)[1],pet=v=>{const [id,i]=v.split("|"),p=petById(id),x=p&&petAtks(p)[Number(i)];return p?petName(p)+(x?": "+x.n:""):"Attack"};
@@ -7393,7 +7442,7 @@ ACT.fold=k=>{const h=document.querySelector(`.foldH[data-v="${k}"]`);foldOpen[k]
 let tabWas="";
 function tabFit(){const H=document.documentElement,C=H.classList,w=window.innerWidth,open=document.body.classList.contains("turnOpen"),m=phoneOn()?"phone":tabOn()?"tablet":C.contains("wide")?"wide":"midd";
   const side=m==="tablet"&&w>=1000,three=m==="tablet"&&w-(open&&side?400:0)>=1000;
-  [["phone",m==="phone"],["tablet",m==="tablet"],["midd",m==="midd"],["tabSide",side],["tab3",three]].forEach(([k,v])=>{if(C.contains(k)!==v)C.toggle(k,v)});
+  [["phone",m==="phone"],["tablet",m==="tablet"],["midd",m==="midd"],["tabSide",side],["tab3",three]].forEach(([k,v])=>{if(C.contains(k)!==v){C.toggle(k,v);if(k==="phone")setTimeout(()=>{if(typeof todoDraw==="function")todoDraw()},0)}});
   if(m==="phone"||m==="tablet")C.remove("wide");
   tabPlace({phone:1,tablet:three?3:2,wide:4,midd:0}[m]);
   if(m==="phone"||m==="tablet"){const c4=$("playCol4");if(c4)c4.remove()}
