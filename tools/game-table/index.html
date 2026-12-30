@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.9.0">
+<meta name="version" content="1.10.0">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@ h1,h2,h3{font-family:var(--display);margin:0}h1{font-size:1.15rem;white-space:no
 #trk{grid-column:2;grid-row:3;width:0;overflow:hidden;border-left:0;background:var(--bg);display:flex;flex-direction:column;position:relative}
 #trk iframe{border:0;flex:1;width:430px;min-height:0;background:var(--bg)}
 #trk .th{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;background:var(--sunk);border-bottom:1px solid var(--line);width:430px}
-#trk .th{gap:8px}#trkInBtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#trk .th b{margin-right:auto}html:not(.remote) #trkBtn::after{content:" \2197";content:" \2197" / ""}
+.tpc{width:26px;height:26px;border-radius:50%;vertical-align:-8px;margin-right:6px}#trk .th{gap:8px}#trkInBtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#trk .th b{margin-right:auto}html:not(.remote) #trkBtn::after{content:" \2197";content:" \2197" / ""}
 #app.trkOn #trk{width:430px;border-left:1px solid var(--line)}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:12px;width:min(560px,100%)}
@@ -110,6 +110,8 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 <script src="../../account.js"></script>
 <script src="../../feedback.js"></script>
 <script src="../../game-link.js"></script>
+<script src="../../effects-link.js"></script>
+<script src="../../token-pics.js"></script>
 </head>
 <body>
 <div id="app">
@@ -144,7 +146,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 <a href="../../" id="tavernHome" aria-label="Back to The Tavern home page" title="Back to The Tavern" style="position:fixed;right:10px;bottom:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2a1d14;color:#f0c46a;border:1px solid #a07c45;font:700 13px/1.2 Georgia,serif;text-decoration:none;opacity:.88">&#8962; The Tavern</a>
 <script>
 "use strict";
-const APP_VERSION="1.9.0";
+const APP_VERSION="1.10.0";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -203,7 +205,7 @@ function newMap(o){const s=o.w/o.cols,m={id:uid(),name:o.name,img:o.img||"",w:o.
 /* ---------- creatures: the Combat Tracker's fight, then the table's own tokens ---------- */
 let TRK=null,trk=null; // TRK: the tracker's functions, trk: its last state
 const linked=()=>st.link&&trk&&trk.list.length>0;
-const ownC=c=>({id:c.id,name:c.name,kind:c.kind,ref:"",init:c.init??null,hp:c.hp,max:c.max,temp:c.temp||0,ac:c.ac??null,pp:c.pp??null,conc:!!c.conc,dead:!!c.dead,exh:0,conds:CONDS.filter(k=>c.cond&&c.cond[k]),size:c.size||"Medium",speed:c.speed||0,own:true});
+const ownC=c=>({id:c.id,name:c.name,kind:c.kind,ref:"",init:c.init??null,hp:c.hp,max:c.max,temp:c.temp||0,ac:c.ac??null,pp:c.pp??null,conc:!!c.conc,dead:!!c.dead,eff:c.eff||[],efl:c.efl||"",fxq:c.fxq||[],exh:0,conds:CONDS.filter(k=>c.cond&&c.cond[k]),size:c.size||"Medium",speed:c.speed||0,own:true});
 function creatures(){const m=M();if(!m)return [];const o=m.own.map(ownC),byI=(a,b)=>(b.init??-99)-(a.init??-99);return linked()?trk.list.concat(o):o.sort(byI)}
 const getC=id=>creatures().find(c=>c.id===id)||null;
 const turnNow=()=>{const m=M();return linked()?{r:trk.round,id:trk.cur}:m?{r:m.turn.r,id:m.turn.r?m.turn.id:null}:{r:0,id:null}};
@@ -213,7 +215,9 @@ const baseName=c=>(c.ref||c.name).toLowerCase();
 /* the portrait of a character sheet kept in this browser, by name */
 let sheets=[];
 function readSheets(){sheets=[];try{const r=JSON.parse(localStorage.getItem("dnd-2024-roster-v1")||"null");Object.keys(r&&r.list||{}).forEach(k=>{try{const s=JSON.parse(localStorage.getItem("dnd-2024-sheet-v2:"+k)||"null");if(s&&s.name&&!s.example)sheets.push({cid:k,name:String(s.name),por:/^data:image\//.test(s.portrait||"")?s.portrait:"",dv:Math.max(0,...(String(s.traits||"").match(/Darkvision (\d+)/gi)||[]).map(x=>num(x.replace(/\D+/,"")))),hp:num(s.hp),max:num(s.hpMax),sum:r.list[k].sum||""})}catch(e){}})}catch(e){}}
-function picOf(c){const b=baseName(c);if(pics[b])return "p:"+b;if(c.kind==="pc"){const s=small["s:"+b]||sheets.find(x=>x.por&&x.name.toLowerCase()===b);if(s)return "s:"+b}return ART[c.ref||c.name]?"a:"+ART[c.ref||c.name]:""}
+/* for the players: the name of a monster must not be read in the key of its picture */
+function pubPic(c){const k=picOf(c);if(c.kind!=="mon"||st.names||k.slice(0,2)!=="p:")return k;let h=7;for(const x of k)h=(h*31+x.charCodeAt(0))>>>0;const a="p:#"+h.toString(36),u=pics[k.slice(2)];if(small[a]!==u){small[a]=u;setTimeout(tellPics,0)}return a}
+function picOf(c){const b=baseName(c),k=TokenPic.find(c,pics);if(k)return "p:"+k;if(c.kind==="pc"){const s=small["s:"+b]||sheets.find(x=>x.por&&x.name.toLowerCase()===b);if(s)return "s:"+b}return ART[c.ref||c.name]?"a:"+ART[c.ref||c.name]:""}
 const small={}; // small square copies, shown on the tokens and sent to the players' window
 function picImg(k){if(!k)return null;if(k[0]==="a")return loadImg(k,"../character-sheet/beasts/"+k.slice(2)+".webp");const n=k.slice(2);if(k[0]==="p")return pics[n]||small[k]?loadImg(k+(pics[n]||"").length,pics[n]||small[k]):null;
   if(small[k])return loadImg("m"+k,small[k]);if(PV)return null;const s=sheets.find(x=>x.name.toLowerCase()===n);if(!s)return null;const i=loadImg("raw"+k,s.por);if(i.ok){small[k]=square(i,160);tellPics();return loadImg("m"+k,small[k])}return null}
@@ -283,7 +287,7 @@ function gridDraw(m,x0,y0,w,h,strong){const s=m.g.s*cam.z;if(s<5)return;const mo
 function areaDraw(a,on){const s=(isP()?pS.map:M()).g.s*cam.z,L=a.ft/5*s,[x,y]=scr(a.x,a.y);cx.save();cx.fillStyle=cx.strokeStyle=a.c;cx.globalAlpha=.26;cellsOf(a).forEach(([c,r])=>{const [u,v]=scr(c,r);cx.fillRect(u,v,s+.5,s+.5)});
   cx.globalAlpha=.95;cx.lineWidth=on?3.5:2;if(on)cx.setLineDash([9,5]);cx.beginPath();if(a.k==="sphere")cx.arc(x,y,L,0,7);else if(a.k==="cube")cx.rect(x-L/2,y-L/2,L,L);else{cx.translate(x,y);cx.rotate(a.a);if(a.k==="cone"){cx.moveTo(0,0);cx.lineTo(L,-L/2);cx.lineTo(L,L/2);cx.closePath()}else cx.rect(0,-s/2,L,s);cx.rotate(-a.a);cx.translate(-x,-y)}cx.stroke();cx.setLineDash([]);
   if(!isP()){cx.globalAlpha=1;cx.beginPath();cx.arc(x,y,9,0,7);cx.fill();cx.lineWidth=2.5;cx.strokeStyle="#fff";cx.stroke()}cx.restore()}
-function tokOf(c,P){const m=M(),t=m.tok[c.id],tn=turnNow(),nm=/\s(\d+)$/.exec(c.name),hp=c.max>0;const o={id:c.id,x:t.x,y:t.y,sz:szOf(c),kind:c.kind,pic:picOf(c),num:nm?nm[1]:"",name:P&&c.kind==="mon"&&!st.names?"":c.name,st:hpSt(c),conds:c.conds,conc:c.conc,cur:tn.id===c.id,ini:c.name};
+function tokOf(c,P){const m=M(),t=m.tok[c.id],tn=turnNow(),nm=/\s(\d+)$/.exec(c.name),hp=c.max>0;const o={id:c.id,x:t.x,y:t.y,sz:szOf(c),kind:c.kind,pic:P?pubPic(c):picOf(c),num:nm?nm[1]:"",name:P&&c.kind==="mon"&&!st.names?"":c.name,st:hpSt(c),conds:c.conds,conc:c.conc,cur:tn.id===c.id,ini:c.name,...(P?{}:{fx:FXL.view(c).length})};
   if(P){if(t.nr)o.nr=1;if(!o.name)o.ini="?";if(c.kind==="mon"&&!st.names)o.num="";o.hpv=c.kind==="pc"&&hp?[c.hp,c.max]:null;if(c.kind!=="pc"&&o.st==="low")o.st="mid"}else{o.hpv=hp?[c.hp,c.max]:null;o.sel=c.id===sel;o.hid=!!t.h&&c.kind!=="pc"}return o}
 function tokDraw(t){const P=isP(),s=(P?pS.map:M()).g.s*cam.z,z=t.sz*s,[x,y]=scr(t.x,t.y),r=Math.max(5,z/2*.94),X=x+z/2,Y=y+z/2;if(X<-z||Y<-z||X>W+z||Y>H+z)return;const dead=t.st==="dead",down=dead||t.st==="down";cx.save();if(t.hid)cx.globalAlpha=.55;
   if(t.cur){cx.beginPath();cx.arc(X,Y,r+Math.max(3,s*.09),0,7);cx.fillStyle="rgba(255,214,120,.85)";cx.fill()}
@@ -296,7 +300,7 @@ function tokDraw(t){const P=isP(),s=(P?pS.map:M()).g.s*cam.z,z=t.sz*s,[x,y]=scr(
   if(t.sel){cx.strokeStyle="#7fe3d1";cx.lineWidth=3;cx.setLineDash([7,5]);cx.beginPath();cx.arc(X,Y,r+5,0,7);cx.stroke();cx.setLineDash([])}
   if(z>=22&&!down){if(t.hpv){const f=clamp(t.hpv[0]/t.hpv[1],0,1),bw=r*1.5,bh=Math.max(4,r*.17),by=Y+r*.78;cx.fillStyle="rgba(0,0,0,.75)";cx.fillRect(X-bw/2-1,by-1,bw+2,bh+2);cx.fillStyle=t.st==="low"?"#e0574a":t.st==="mid"?"#e0b25a":"#57b56b";cx.fillRect(X-bw/2,by,bw*f,bh)}else if(P&&t.st==="mid"){cx.fillStyle="#c0392b";cx.beginPath();cx.arc(X-r*.7,Y+r*.7,Math.max(4,r*.2),0,7);cx.fill()}}
   if(z>=26){const bg=(a,b,txt,col,ink)=>{const q=Math.max(7,r*.3);cx.beginPath();cx.arc(a,b,q,0,7);cx.fillStyle=col;cx.fill();cx.lineWidth=1.5;cx.strokeStyle="rgba(0,0,0,.6)";cx.stroke();cx.fillStyle=ink;cx.font=`700 ${q*1.15}px ${FONT}`;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(txt,a,b+q*.06)};
-    if(t.num)bg(X+r*.72,Y+r*.55,t.num,"#f4ead6","#24170c");const C=t.conds.slice(0,4),e=t.conds.length;C.forEach((k,i)=>{const an=-2.6+i*.62;bg(X+Math.cos(an)*r*.95,Y+Math.sin(an)*r*.95,i===3&&e>4?"+"+(e-3):CAB[k],"#7b3fa0","#fff")});if(t.conc)bg(X-r*.95,Y+r*.15,"C","#2c6fb0","#fff")}
+    if(t.num)bg(X+r*.72,Y+r*.55,t.num,"#f4ead6","#24170c");const C=t.conds.slice(0,4),e=t.conds.length;C.forEach((k,i)=>{const an=-2.6+i*.62;bg(X+Math.cos(an)*r*.95,Y+Math.sin(an)*r*.95,i===3&&e>4?"+"+(e-3):CAB[k],"#7b3fa0","#fff")});if(t.conc)bg(X-r*.95,Y+r*.15,"C","#2c6fb0","#fff");if(t.fx)bg(X+r*.95,Y+r*.05,"✦"+(t.fx>1?t.fx:""),"#2f7d4f","#fff")}
   if(t.name&&(z>=44||t.sel||t.cur)){const fs=clamp(z*.2,11,17);cx.font=`700 ${fs}px ${FONT}`;let tx=t.name;const mw=t.sel||t.cur?260:Math.max(z*1.25,56);while(tx.length>4&&cx.measureText(tx).width>mw)tx=tx.replace(/…$/,"").slice(0,-1).trimEnd()+"…";const tw=cx.measureText(tx).width,ty=Y+r+fs*.95;cx.fillStyle="rgba(15,12,9,.72)";cx.beginPath();if(cx.roundRect)cx.roundRect(X-tw/2-5,ty-fs*.72,tw+10,fs*1.42,5);else cx.rect(X-tw/2-5,ty-fs*.72,tw+10,fs*1.42);cx.fill();cx.fillStyle="#fff";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(tx,X,ty+.5)}
   cx.restore()}
 function measDraw(q){const [a,b]=scr(q.ax,q.ay),[c,d]=scr(q.bx,q.by);cx.save();cx.lineCap="round";cx.strokeStyle="rgba(0,0,0,.65)";cx.lineWidth=7;cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.stroke();cx.strokeStyle=q.over?"#ff8a7a":"#ffe08a";cx.lineWidth=3.5;cx.stroke();[[a,b],[c,d]].forEach(([u,v])=>{cx.beginPath();cx.arc(u,v,5,0,7);cx.fillStyle=cx.strokeStyle;cx.fill()});
@@ -410,6 +414,7 @@ function hp(id,n,how){const c=getC(id);n=Math.max(0,Math.floor(num(n)));if(!c||!
 function cond(id,k){const c=getC(id);if(!c)return;if(!c.own)TRK.cond(id,k);else{undoPush();const o=M().own.find(q=>q.id===id);o.cond=o.cond||{};o.cond[k]=!o.cond[k];save()}drawUi()}
 function nextTurn(back){const m=M();if(linked()){const w=TRK.act(back?"prev":"next");pull();if(w)twDo(()=>TRK.act(back?"prev":"next"),true);const id=turnNow().id;sel=id&&m&&m.tok[id]?id:null;selArea=null;save();drawUi();if(sel)focusOn(sel);return}
   if(!m)return;const L=creatures().filter(c=>c.kind!=="obj"),I=L.filter(c=>c.init!=null),O=I.length?I:L;if(!O.length)return;let i=O.findIndex(c=>c.id===m.turn.id);if(!m.turn.r){m.turn={r:1,id:O[0].id}}else{let n=O.length;do{i+=back?-1:1;if(i>=O.length){i=0;m.turn.r++}if(i<0){if(m.turn.r<=1){i=0;break}i=O.length-1;m.turn.r--}}while(--n>0&&(O[i].dead||O[i].kind!=="pc"&&O[i].max>0&&O[i].hp<=0));m.turn.id=O[i].id}
+  if(!back){const o=m.own.find(c=>c.id===m.turn.id),z=o?FXL.tick(o):[];if(z.length)toast(o.name+". Ended: "+z.join(", "))}
   sel=m.tok[m.turn.id]?m.turn.id:null;save();drawUi();if(sel)focusOn(sel)}
 
 /* ---------- the Combat Tracker, in a hidden frame (its window: app11.js) ---------- */
@@ -454,10 +459,17 @@ function cardDraw(m){const k=$("card");if(m&&!sel&&!selArea&&(stuffCard(k,m)||en
   setHTML(k,`<div class="col" style="gap:8px"><header><div style="min-width:0"><h2 style="overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</h2><div class="muted small">${[KIND[c.kind],c.dead?"☠ dead":"",c.ac!=null?"AC "+c.ac:"",c.pp!=null?"👁 "+c.pp:"",c.speed?"Speed "+c.speed+" ft":"",mv?mv+" ft moved this turn":""].filter(Boolean).join(" · ")}</div></div><button class="btn-ghost" data-act="desel" aria-label="Close">✕</button></header>
     ${c.max>0?`<div class="row" style="flex-wrap:nowrap"><b style="font-size:1.15rem;white-space:nowrap">${c.hp}${c.temp?` <span class="muted small">+${c.temp}</span>`:""} / ${c.max}</b><span class="hpb" style="flex:1"><i class="${p<=25?"low":p<=50?"mid":""}" style="width:${p}%"></i></span></div><div class="hpr"><input id="hpN" type="number" inputmode="numeric" min="0" placeholder="HP" aria-label="Hit Points">${bt("hp","dmg","Damage",undefined,'class="btn-bad"')}${bt("hp","heal","Heal")}${bt("hp","temp","Temp")}</div>`:""}
     ${c.conds.length&&!condOpen?`<div class="chips">${c.conds.map(q=>bt("cond",q,esc(q)+" ✕")).join("")}</div>`:""}
+    ${!condOpen&&FXL.view(c).length?`<div class="chips">${FXL.view(c).map(x=>`<button data-act="fx" title="${esc(FXL.tip(x)||"Active effect")}">✦ ${esc(x.n)}${FXL.span(x)}</button>`).join("")}</div>`:""}
     ${condOpen?`<div class="chips">${CONDS.map(q=>bt("cond",q,q,c.conds.includes(q))).join("")}</div>`:""}
-    <div class="row">${c.kind!=="obj"?bt("conds","",condOpen?"Done":"Conditions"):""}${t?(c.kind!=="pc"?bt("eye","",t.h?"Show to players":"Hide from players"):""):bt("chip",c.id,"Put on the map")}${!c.own&&c.kind==="mon"?bt("trkTurn","","Attacks"):""}${c.dead?bt("undead","","Not dead"):""}${bt("more","","More…")}</div></div>`)}
+    <div class="row">${c.kind!=="obj"?bt("conds","",condOpen?"Done":"Conditions")+bt("fx","","Effects"):""}${t?(c.kind!=="pc"?bt("eye","",t.h?"Show to players":"Hide from players"):""):bt("chip",c.id,"Put on the map")}${!c.own&&c.kind==="mon"?bt("trkTurn","","Attacks"):""}${c.dead?bt("undead","","Not dead"):""}${bt("more","","More…")}</div></div>`)}
 
 /* ---------- windows ---------- */
+/* active effects of the selected creature: on the player's sheet when it is linked, else in the tracker or on the token */
+let fxFor=null;
+const fxHtml=c=>FXL.form(c,creatures().filter(q=>q.id!==c.id&&q.kind!=="obj").map(q=>q.name),(k,v)=>`data-act="${k==="add"?"fxAdd":"fxDel"}" data-v="${esc(v)}"`);
+function fxDlg(){const c=getC(sel);if(!c)return;fxFor=c.id;open_("Active effects: "+esc(c.name),`<div id="fxBox" class="col" style="gap:10px"></div>`);fxDraw()}
+function fxDraw(){const b=$("fxBox"),c=b&&getC(fxFor);if(c)setHTML(b,fxHtml(c))}
+function fxDo(how,v){const c=getC(fxFor);if(!c)return;if(c.own){const o=M().own.find(q=>q.id===c.id);undoPush();FXL[how](o,v);save()}else{TRK.eff(c.id,how,v);pull()}$("fxBox")._h="";fxDraw();drawUi();if(typeof gTick==="function")gTick()}
 let dlgFrom=null;
 function open_(t,h){if($("dlg").hidden)dlgFrom=document.activeElement;$("dlgP").innerHTML=`<header><h2 id="dlgT">${t}</h2><button class="btn-ghost" data-act="close" aria-label="Close">✕</button></header>${h}`;$("dlg").hidden=false;const f=$("dlgP").querySelector("button,input");if(f)f.focus()}
 function close_(){$("dlg").hidden=true;if(dlgFrom&&dlgFrom.isConnected)dlgFrom.focus();dlgFrom=null}
@@ -466,16 +478,18 @@ function mapsDlg(){open_("Maps",`<div class="row"><label class="btn btn-accent">
   st.maps.forEach(async m=>{if(thumbs[m.id]||!m.img||m.lib)return;const u=await kGet("img:"+m.img);if(!u)return;const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=144;c.height=100;const s=Math.max(144/i.naturalWidth,100/i.naturalHeight);c.getContext("2d").drawImage(i,(144-i.naturalWidth*s)/2,(100-i.naturalHeight*s)/2,i.naturalWidth*s,i.naturalHeight*s);thumbs[m.id]=c.toDataURL("image/jpeg",.7);const r=$("dlgP").querySelector(`[data-mn="${m.id}"]`);if(r){const h=r.closest(".mapRow").firstElementChild,n=new Image();n.alt="";n.src=thumbs[m.id];h.replaceWith(n)}};i.src=u})}
 function blankDlg(){open_("Empty grid",`<div class="row" style="flex-wrap:nowrap"><label class="f">Squares across<input id="bW" type="number" inputmode="numeric" value="30" min="4" max="100"></label><label class="f">Squares down<input id="bH" type="number" inputmode="numeric" value="20" min="4" max="100"></label></div><div class="row" role="radiogroup" aria-label="Ground">${[["#55624a","Grass"],["#5d554a","Stone"],["#a08a62","Sand"],["#6a4b32","Wood"],["#8fa3ad","Snow"]].map(([c,n],i)=>`<label class="chk" style="align-items:center"><input type="radio" name="bG" value="${c}"${i?"":" checked"}><span class="row" style="gap:6px"><i style="width:22px;height:22px;border-radius:5px;background:${c};display:inline-block"></i>${n}</span></label>`).join("")}</div><button class="btn-accent" data-act="blankGo">Create the map</button>`)}
 let addK="mon";
-function addDlg(){readSheets();const have=new Set(creatures().map(c=>c.name.toLowerCase())),S=sheets.filter(s=>!have.has(s.name.toLowerCase())),npcL=st.link&&TRK&&TRK.npcs?TRK.npcs().filter(n=>!have.has(n.name.toLowerCase())).slice(0,16):[];
-  open_("Add a token",`${S.length?`<div class="col" style="gap:6px"><span class="muted small">Characters from the character sheet on this device</span><div class="chips">${S.map(s=>`<button data-act="addSheet" data-v="${esc(s.name)}">+ ${esc(s.name)}</button>`).join("")}</div></div>`:""}${npcL.length?`<div class="col" style="gap:6px"><span class="muted small">NPCs from the Tracker</span><div class="chips">${npcL.map(n=>`<button data-act="addNpc" data-v="${esc(n.name)}" title="${esc([n.role,n.place].filter(Boolean).join(", "))}">+ ${esc(n.name)}</button>`).join("")}</div></div>`:""}<div class="seg" role="group" aria-label="Kind" style="align-self:flex-start">${[["pc","Player"],["mon","Monster"],["npc","NPC"],["obj","Object"]].map(([k,n])=>`<button data-act="addK" data-v="${k}" aria-pressed="${addK===k}">${n}</button>`).join("")}</div>
+let addP="";
+function addDlg(){readSheets();const have=new Set(creatures().map(c=>c.name.toLowerCase())),S=sheets.filter(s=>!have.has(s.name.toLowerCase())),npcL=st.link&&TRK&&TRK.npcs?TRK.npcs().filter(n=>!have.has(n.name.toLowerCase())).slice(0,60):[];
+  open_("Add a token",`${S.length?`<div class="col" style="gap:6px"><span class="muted small">Characters from the character sheet on this device</span><div class="chips">${S.map(s=>`<button data-act="addSheet" data-v="${esc(s.name)}">+ ${esc(s.name)}</button>`).join("")}</div></div>`:""}${npcL.length?`<div class="col" style="gap:6px"><span class="muted small">NPCs from the Tracker</span><div class="chips">${npcL.map(n=>`<button data-act="addNpc" data-v="${esc(n.name)}" title="${esc([n.role,n.place].filter(Boolean).join(", "))}">${pics[n.name.toLowerCase()]?`<img class="tpc" src="${esc(pics[n.name.toLowerCase()])}" alt="">`:""}+ ${esc(n.name)}</button>`).join("")}</div></div>`:""}<div class="seg" role="group" aria-label="Kind" style="align-self:flex-start">${[["pc","Player"],["mon","Monster"],["npc","NPC"],["obj","Object"]].map(([k,n])=>`<button data-act="addK" data-v="${k}" aria-pressed="${addK===k}">${n}</button>`).join("")}</div>
   <div class="row" style="flex-wrap:nowrap"><label class="f" style="flex:2">Name<input id="nName" maxlength="40" placeholder="${addK==="obj"?"Chest":addK==="npc"?"Innkeeper":addK==="pc"?"Mektor":"Goblin"}"></label><label class="f" style="flex:1.2">Size<select id="nSize">${Object.keys(SIZES).map(z=>`<option${z==="Medium"?" selected":""}>${z}</option>`).join("")}</select></label></div>
   ${addK==="obj"?"":`<div class="row" style="flex-wrap:nowrap"><label class="f">Hit Points<input id="nHp" type="number" inputmode="numeric" min="0" placeholder="–"></label><label class="f">Initiative<input id="nIn" type="number" placeholder="–"></label><label class="f">How many<input id="nN" type="number" inputmode="numeric" min="1" max="12" value="1"></label></div>`}
+  <div class="row">${bt("addPic","",addP?`<img class="tpc" src="${esc(addP)}" alt="">Change the picture`:"Token picture")}</div>
   <button class="btn-accent" data-act="addGo">Add to the map</button><div class="muted small">${st.link?"These tokens live on this map only. For a monster with its attacks, or a player of your saved party, use the Tracker.":"These tokens live on this map only."}</div>`)}
 function addOwn(o,n){const m=M();if(!m){toast("Add a map first");return false}undoPush();let last;const [x,y]=o.kind==="pc"&&pcSpot()||mid();for(let i=0;i<n;i++){const c=Object.assign({id:uid(),name:n>1?o.name+" "+(i+1):o.name,kind:o.kind,size:o.size||"Medium",hp:o.hp||0,max:o.max||o.hp||0,temp:0,init:o.init??null,cond:{}},{});m.own.push(c);place(ownC(c),x,y);last=c}sel=n===1?last.id:null;selArea=null;if(tool!=="move")tool="move";save();drawUi();return true}
 function moreDlg(){const m=M(),c=getC(sel);if(!c)return;const t=m.tok[c.id],own=c.own&&m.own.find(q=>q.id===c.id),nz=Object.keys(SIZES).find(z=>SIZES[z]===(t&&t.sz)&&t&&t.sz)||c.size;
   open_(esc(c.name),`${own?`<div class="row" style="flex-wrap:nowrap"><label class="f" style="flex:2">Name<input id="oName" value="${esc(own.name)}" maxlength="40"></label><label class="f">Max HP<input id="oMax" type="number" min="0" value="${own.max||""}"></label><label class="f">Initiative<input id="oIn" type="number" value="${own.init??""}"></label></div>`:""}
   <label class="f">Size on the map<select id="oSize">${Object.keys(SIZES).map(z=>`<option${z===nz?" selected":""}>${z}</option>`).join("")}</select></label>${envMore(c,t)}
-  <div class="row"><label class="btn">Choose a picture<input type="file" accept="image/*" data-file="tok"></label>${pics[baseName(c)]?bt("picDel","","Remove the picture"):""}</div>
+  <div class="row">${bt("pic","",pics[TokenPic.find(c,pics)]?"Change the picture":"Token picture")}</div>
   <div class="row">${t?bt("off","","Take off the map"):""}${own?bt("ownDel","","Delete this token",undefined,'class="btn-bad"'):""}</div>`)}
 function playersDlg(){const two=!!chan&&!!window.open;open_("Players",`<div id="gBox" class="col" style="gap:8px"></div><h3 style="border-top:1px solid var(--line);padding-top:10px">On this device</h3><div class="muted">They see the revealed map, the tokens you haven't hidden and their own Hit Points. They never see a monster's Hit Points, only a red dot when it is Bloodied.</div>
   <div class="col">${two?`<button class="btn-accent" data-act="pOpen">Open a second window for the big screen</button><div class="muted small">Drag that window to your TV or your second screen, then press Full screen. It follows this one live, on the same device.</div>`:""}<button data-act="here">Show the players' view here</button><div class="muted small">For a tablet or a phone that is mirrored to a TV.</div>${pWin&&!prepping()?`<button data-act="pCam">Center their screen on what I see</button>`:""}</div>
@@ -495,9 +509,11 @@ const ACT={
   desel(){sel=selArea=selE=linkO=trapQ=null;drawUi()},next(){nextTurn()},placeAll(){placeAll()},showAll(){undoPush();Object.values(M().tok).forEach(t=>delete t.h);save();drawUi()},
   chip(v){const m=M(),c=getC(v);if(!m||!c){toast("Add a map first");return}selArea=null;if(tool!=="move")tool="move";if(!m.tok[v]){undoPush();const [x,y]=c.kind==="pc"&&pcSpot()||mid();const t=place(c,x,y);sel=v;save();if(t.h)toast(c.name+" is hidden from your players for now")}else sel=sel===v?null:v;drawUi();if(sel)focusOn(v)},
   hp(how){const i=$("hpN"),n=i.value;if(!num(n)){i.focus();return}i.value="";i.blur();hp(sel,n,how)},undead(){const c=getC(sel);if(!c)return;if(c.own){undoPush();delete M().own.find(q=>q.id===sel).dead;save()}else setC(c,{dead:false});drawUi();tellP()},hpUndo(){if(!lastHp)return;if(lastHp.own)undo();else{TRK.hpUndo(lastHp.x);pull();drawUi();tellP()}lastHp=null;$("toast").hidden=true},
+  fx(){fxDlg()},fxAdd(){const x=FXL.read();if(x)fxDo("add",x)},fxDel(v){fxDo("del",v)},
   cond(k){cond(sel,k)},conds(){condOpen=!condOpen;drawUi()},eye(){undoPush();const t=M().tok[sel];if(t.h)delete t.h;else t.h=true;save();drawUi()},more(){moreDlg()},
   trkTurn(){const id=sel;twDo(()=>TRK.act("turnWin",id))},off(){undoPush();delete M().tok[sel];close_();save();drawUi()},ownDel(){undoPush();const m=M();m.own=m.own.filter(c=>c.id!==sel);delete m.tok[sel];if(m.turn.id===sel)m.turn={r:0,id:null};sel=null;close_();save();drawUi()},
-  picDel(){delete pics[baseName(getC(sel))];picsSave();close_();drawUi()},
+  pic(){const c=getC(sel);if(!c)return;const k=TokenPic.key(c),f=TokenPic.find(c,pics);TokenPic.open({title:"Token: "+c.name.replace(/\s+\d+$/,""),cur:pics[f]||"",pick:u=>{if(u)pics[k]=u;else delete pics[f];picsSave();close_();drawUi()}})},
+  addPic(){const v=["nName","nSize","nHp","nIn","nN"].map(k=>$(k)&&$(k).value);TokenPic.open({title:"Token picture",cur:addP,pick:u=>{addP=u||"";addDlg();["nName","nSize","nHp","nIn","nN"].forEach((k,i)=>{if($(k)&&v[i]!=null)$(k).value=v[i]})}})},
   aK(v){ao.k=v;drawUi()},aFt(v){ao.ft=num(v);drawUi()},aC(v){ao.c=num(v);drawUi()},aDel(){undoPush();const m=M();m.areas=m.areas.filter(a=>a.id!==selArea);selArea=null;save();drawUi()},aTurn(v){const a=M().areas.find(q=>q.id===selArea);undoPush();a.a+=num(v)*Math.PI/12;save();drawUi()},
   aHit(v){const [id,k]=v.split("|"),n=Math.floor(num($("aDmg").value)*(k==="half"?.5:1));if(!n){$("aDmg").focus();return}hp(id,n,"dmg")},
   aAll(){const n=Math.floor(num($("aDmg").value));if(!n){$("aDmg").focus();return}const T=inIt(M().areas.find(q=>q.id===selArea)).filter(c=>c.max>0&&c.hp>0);T.forEach(c=>hp(c.id,n,"dmg"));if(T.length>1)toast(n+" damage to "+T.length+" creatures")},
@@ -507,7 +523,7 @@ const ACT={
   gN(v){const m=M();gridCols(m.w/m.g.s+num(v))},gTone(){const g=M().g;g.tone=g.tone==="light"?"dark":"light";save();drawUi()},gBox(v){go.n=go.n===num(v)?0:num(v);drawUi()},
   mapOpen(v){openMap(v)},blank(){blankDlg()},blankGo(){const w=clamp(Math.round(num($("bW").value)),4,100),h=clamp(Math.round(num($("bH").value)),4,100),c=document.querySelector("[name=bG]:checked").value;newMap({name:"Empty grid",w:w*70,h:h*70,cols:w,bg:c})},
   mapDel(v){const m=st.maps.find(x=>x.id===v);if(delMap!==v){delMap=v;toast("Delete “"+m.name+"” with its tokens and fog? Press ✕ again");setTimeout(()=>delMap=null,5000);return}delMap=null;st.maps=st.maps.filter(x=>x.id!==v);if(m.img)kDel("img:"+m.img);kDel("fog:"+v);cloudDel(m);UND=UND.filter(u=>u.id!==v);if(st.live===v){st.live=st.maps.length?"-":"";LF=null;LS.k=""}if(st.cur===v){if(st.maps[0])openMap(st.maps[0].id);else{st.cur="";sel=selArea=null;fogLoad();fit()}}save();mapsDlg();drawUi()},
-  addK(v){addK=v;const n=$("nName").value;addDlg();$("nName").value=n},addGo(){const h=$("nHp")?Math.floor(num($("nHp").value)):0,i=$("nIn")&&$("nIn").value!==""?num($("nIn").value):null;if(addOwn({name:$("nName").value.trim()||KIND[addK],kind:addK,size:$("nSize").value,hp:h,max:h,init:i},$("nN")?clamp(Math.floor(num($("nN").value))||1,1,12):1))close_()},
+  addK(v){addK=v;const n=$("nName").value;addDlg();$("nName").value=n},addGo(){const nm=$("nName").value.trim();if(addP&&nm){pics[TokenPic.key({name:nm})]=addP;picsSave()}else if(addP){toast("Give it a name: the picture goes with it");$("nName").focus();return}addP="";const h=$("nHp")?Math.floor(num($("nHp").value)):0,i=$("nIn")&&$("nIn").value!==""?num($("nIn").value):null;if(addOwn({name:$("nName").value.trim()||KIND[addK],kind:addK,size:$("nSize").value,hp:h,max:h,init:i},$("nN")?clamp(Math.floor(num($("nN").value))||1,1,12):1))close_()},
   addSheet(v){const s=sheets.find(x=>x.name===v);if(s&&addOwn({name:s.name,kind:"pc",hp:s.hp||s.max,max:s.max||s.hp},1))close_()},
   addNpc(v){if(addOwn({name:v,kind:"npc"},1))close_()},
   pOpen(){const w=window.open("?view=players","tavernPlayers","width=1100,height=750");if(!w)toast("Your browser blocked the window. Allow pop-ups for this site, or show the players' view here");else{pWin=w;close_()}},here(){close_();setHere(!here)},pCam(){tellCam();close_()},
@@ -515,9 +531,12 @@ const ACT={
   fb(){close_();const b=[...document.querySelectorAll("#tavernDock button")][0];if(b)b.click()}
 };
 function gridCols(n){const m=M();n=clamp(n,2,200);const s=m.w/n;regrid(m,s,m.g.ox*s/m.g.s,m.g.oy*s/m.g.s);save();drawUi()}
-function picsSave(){st.picsV=Date.now();kSet("pics",pics);cloudQ("pics");save();tellPics()}
+function picsSave(){LS.k="";st.picsV=Date.now();kSet("pics",pics);cloudQ("pics");save();tellPics();setTimeout(TokenPic.told,300)}
+/* pictures chosen in the Combat Tracker */
+async function picsIn(){if(PV||RM)return;const o=await TokenPic.takeIn();if(!o)return;Object.keys(o).forEach(k=>{if(o[k])pics[k]=o[k];else delete pics[k]});picsSave();drawUi()}
+TokenPic.onIn=()=>{picsIn()};
 document.addEventListener("click",e=>{if(e.target===$("dlg")){close_();return}const b=e.target.closest("[data-act]");if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b.dataset.v)});
-document.addEventListener("change",async e=>{const t=e.target,k=t.dataset.file;if(k){const f=t.files[0];t.value="";if(!f)return;if(k==="tok"){const c=getC(sel);try{const [i,u]=await readUrl(f);pics[baseName(c)]=square(i,160);URL.revokeObjectURL(u);picsSave();close_();drawUi()}catch(x){toast("This browser can't read that picture. Try a JPG or a PNG.")}}else addMapFile(f,k==="new"?null:st.maps.find(m=>m.id===k));return}
+document.addEventListener("change",async e=>{const t=e.target,k=t.dataset.file;if(k){const f=t.files[0];t.value="";if(!f)return;addMapFile(f,k==="new"?null:st.maps.find(m=>m.id===k));return}
   if(t.id==="encPick"){TRK.pick(t.value);if(M())M().enc=t.value;pull();sel=null;drawUi();tellP()}
   else if(t.id==="aFt"){ao.ft=clamp(Math.round(num(t.value)/5)*5,5,500);drawUi()}else if(t.id==="gN"){if(num(t.value)>=2)gridCols(num(t.value))}else if(t.id==="gShow"){M().g.show=t.checked;save();drawUi()}
   else if(t.dataset.mn){const m=st.maps.find(x=>x.id===t.dataset.mn);if(m){m.name=t.value.trim()||m.name;save();drawUi()}}
@@ -568,8 +587,9 @@ function gLock(){if(!navigator.locks||ON.rel)return;ON.rel=()=>{};navigator.lock
 function gUp(){gAdopt();if(PV||RM||ON.up||!st.game||!GL||!GL.me())return;ON.up=true;ON.err="";const g=st.game.g;
   ON.un.push(GM().watchList(gp("members"),L=>{if(!st.game||st.game.g!==g)return;const seen=new Set();L.forEach(({id,data})=>{seen.add(id);let c={};try{c=JSON.parse(data.c)}catch(e){}const m=ON.mem[id]||(ON.mem[id]={first:true});const fresh=m.c===undefined;Object.assign(m,{ok:data.ok,who:data.who,user:data.user,c,raw:data.c});
       if(data.p&&c.name){const k="s:"+c.name.toLowerCase();if(small[k]!==data.p){small[k]=data.p;delete IMG["m"+k];tellPics()}}if(fresh&&!data.ok&&!($("gBox")&&!$("dlg").hidden))toast(c.name+" ("+data.user+") wants to join","players","See")});
-    Object.keys(ON.mem).forEach(k=>{if(!seen.has(k))delete ON.mem[k]});gSync();gDraw();gTick();drawUi()},gErr));
+    Object.keys(ON.mem).forEach(k=>{if(!seen.has(k))delete ON.mem[k]});gFree(Object.keys(ON.mem).filter(k=>ON.mem[k].ok).map(k=>g+"/"+k));gSync();gDraw();gTick();drawUi()},gErr));
   ON.un.push(GM().watchList(gp("moves"),L=>L.forEach(({id,data})=>gMove(id,data)),gErr));gTick();gFog()}
+function gFree(ok){if(TRK&&TRK.effFree)TRK.effFree(ok);st.maps.forEach(m=>(m.own||[]).forEach(c=>{if(c.efl&&!ok.includes(c.efl))FXL.free(c)}));if(TRK)pull()}
 function gDown(){ON.un.forEach(f=>f());if(ON.rel)ON.rel();Object.assign(ON,{up:false,un:[],mem:{},scene:"",fogV:"",pics:"",err:""})}
 /* the creature of a player in the fight that is open, by its name */
 const gC=m=>m&&m.ok&&m.who?inLive(()=>creatures()).find(c=>c.kind==="pc"&&c.name.toLowerCase()===m.who)||null:null;
@@ -577,19 +597,21 @@ function gTick(){if(!ON.up)return;if(M()){if(!ON.rel)gLock()}else if(ON.rel)ON.r
 async function gPub(){if(!ON.up||drag&&drag.k!=="pan"){if(ON.up)gTick();return}if(ON.busy){ON.again=true;return}const s=scene(),lm=liveM()||M();ON.busy=true;const g=st.game.g;try{
     if(s){delete s.meas;s.diag=st.diag;s.own={};Object.keys(ON.mem).forEach(u=>{const c=gC(ON.mem[u]);if(c&&lm.tok[c.id])s.own[u]=c.id});
       const m=lm;if(m.img&&!m.lib){let e=(st.game.imgs=st.game.imgs||[]).find(x=>x.id===m.img);if(!e){const u=await kGet("img:"+m.img)||await cloudImg(m);if(u){const n=Math.ceil(u.length/CHUNK);for(let i=0;i<n;i++)await GM().set(gp("pub/img-"+m.img+"-"+i),{json:u.slice(i*CHUNK,(i+1)*CHUNK),updated:Date.now()});if(!st.game||st.game.g!==g)return;e={id:m.img,n};st.game.imgs.push(e);while(st.game.imgs.length>4){const o=st.game.imgs.shift();for(let i=0;i<o.n;i++)GM().del(gp("pub/img-"+o.id+"-"+i)).catch(()=>{})}save()}}if(e)s.map.n=e.n}
-      const P={};s.tokens.forEach(t=>{const k=t.pic;if(!k||k[0]==="a")return;const v=k[0]==="p"?pics[k.slice(2)]:small[k];if(v)P[k]=v});const pj=JSON.stringify(P);if(pj!==ON.pics&&pj.length<880000){await jset(gp("pub/pics"),P);ON.pics=pj}}
+      const P={};s.tokens.forEach(t=>{const k=t.pic;if(!k||k[0]==="a")return;const v=k[0]==="p"?pics[k.slice(2)]||small[k]:small[k];if(v)P[k]=v});const pj=JSON.stringify(P);if(pj!==ON.pics&&pj.length<880000){await jset(gp("pub/pics"),P);ON.pics=pj}}
     const j=JSON.stringify(s);if(j!==ON.scene){await jset(gp("pub/scene"),s);ON.scene=j}ON.err=""}catch(e){gErr(e);clearTimeout(ON.t2);ON.t2=setTimeout(gTick,15000)}finally{ON.busy=false;if(ON.again){ON.again=false;gTick()}}}
 let gfT=0;function gFog(){if(!ON.up)return;clearTimeout(gfT);gfT=setTimeout(async()=>{if(!ON.up||prepping()&&!liveM())return;const q=inLive(()=>{const m=M();return !m||fogFor!==m.id||m.fogOn&&!fogBits?null:[m,m.fogOn?fogC.toDataURL("image/png"):""]});if(!q)return;const [m,d]=q,k=m.id+d;if(k===ON.fogV)return;try{await jset(gp("pub/fog"),{t:"fog",id:m.id,d});ON.fogV=k}catch(e){gErr(e)}},700)}
 /* a player's sheet and its creature: "last" is what both sides had. When both changed, the DM's change wins. */
-function setC(c,o){if(!c.own){TRK.set(c.id,o);pull()}else{const q=M().own.find(x=>x.id===c.id);["hp","max","temp","ac","pp","init"].forEach(k=>{if(o[k]!=null)q[k]=o[k]});if(o.dead!=null)q.dead=!!o.dead;if(q.hp>0)delete q.dead;if(o.conds){q.cond={};o.conds.forEach(k=>q.cond[k]=true)}save()}}
+function setC(c,o){if(!c.own){TRK.set(c.id,o);pull()}else{const q=M().own.find(x=>x.id===c.id);["hp","max","temp","ac","pp","init"].forEach(k=>{if(o[k]!=null)q[k]=o[k]});["eff","efl","fxq","fxk"].forEach(k=>{if(o[k]!==undefined)q[k]=o[k]});if(o.dead!=null)q.dead=!!o.dead;if(q.hp>0)delete q.dead;if(o.conds){q.cond={};o.conds.forEach(k=>q.cond[k]=true)}save()}}
 const mSig=c=>csig({hp:c.hp,temp:c.temp,conds:c.conds,exh:c.exh,dead:c.dead});
 function gSync(){if(!ON.up||gSync.in)return;if(liveM()){withLive(gSync);return}gSync.in=true;try{const G=st.game;G.sy=G.sy||{};Object.keys(ON.mem).forEach(u=>{const m=ON.mem[u],c0=gC(m),s=m.c;if(!c0||s.hp==null)return;const seen=num(s.sv)>=num(G.sy[u]);let c=c0;
     const sheetSig=csig(s),x={};if(s.max!==c.max)x.max=s.max;if(s.ac!=null&&s.ac!==c.ac)x.ac=s.ac;if(m.raw!==m.did){if(s.pp!=null&&s.pp!==c.pp)x.pp=s.pp;if(!c.own&&s.ib!=null)Object.assign(x,{initB:s.ib,ins:s.ins,inv:s.inv})}if(!!s.conc!==!!c.conc)x.conc=!!s.conc;
-    if(s.ini&&s.ini.at>num((G.ini=G.ini||{})[u])){G.ini[u]=s.ini.at;if(!m.first||Date.now()-s.ini.at<6e5){if(c.init==null||!turnNow().r){x.init=s.ini.t;toast(c.name+" rolled "+s.ini.t+" for initiative")}}}
+    const fc={eff:c.eff,efl:c.efl,fxq:c.fxq.slice()};if(FXL.take(fc,s,G.g+"/"+u)){Object.assign(x,{eff:fc.eff,efl:fc.efl,fxq:fc.fxq});if(fc.fxk)x.fxk=fc.fxk}const fx=fc.fxq,ft=FXL.top(fc),fs=G.fs=G.fs||{},send=o=>{fs[u]=ft;save();jset(gp("sync/"+u),fx.length?{...o,fx}:o).catch(gErr)};
+    if(s.ini&&s.ini.at>num((G.ini=G.ini||{})[u])){G.ini[u]=s.ini.at;if(!m.first||Date.now()-s.ini.at<6e5){if(FXL.iniOk(c,s.ini)&&(c.init==null||!turnNow().r)){x.init=s.ini.t;toast(c.name+" rolled "+s.ini.t+" for initiative")}}}
     const mine=mSig(c),take=()=>{Object.assign(x,{hp:s.hp,temp:s.temp,dead:!!s.dead,conds:s.conds.filter(k=>k!=="Exhaustion"),exh:s.exh});m.last=sheetSig};
     if(m.id!==c.id){m.id=c.id;if(G.last&&G.last[u]&&!seen){const L=JSON.parse(G.last[u]);Object.assign(x,{hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4]});m.last=G.last[u]}else if(m.base&&mine!==m.base){m.last=m.base;gTick()}/* hurt before the player's answer came back: the DM's change stays */else if(mine!==sheetSig)take();else m.last=mine;m.base=null}
-    else if(mine!==m.last){m.last=mine;const v=Math.max(Date.now(),num(G.sy[u])+1);G.sy[u]=v;(G.last=G.last||{})[u]=mine;save();jset(gp("sync/"+u),{v,hp:c.hp,temp:c.temp||0,conds:c.conds.filter(k=>k!=="Exhaustion"),exh:c.exh||0,dead:!!c.dead}).catch(gErr)}
+    else if(mine!==m.last){m.last=mine;const v=Math.max(Date.now(),num(G.sy[u])+1);G.sy[u]=v;(G.last=G.last||{})[u]=mine;send({v,hp:c.hp,temp:c.temp||0,conds:c.conds.filter(k=>k!=="Exhaustion"),exh:c.exh||0,dead:!!c.dead})}
     else if(sheetSig!==m.last&&seen)take();
+    if(ft>num(fs[u])||m.first&&ft){const l=(G.last||{})[u],L=l?JSON.parse(l):[s.hp,s.temp,s.conds,s.exh];send({v:l?num(G.sy[u]):0,hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4]})}
     m.did=m.raw;m.first=false;if(Object.keys(x).length)setC(c,x)})}finally{gSync.in=false}}
 function gMove(u,d){const G=st.game;if(!G)return;if(liveM()){withLive(()=>gMove(u,d));drawUi();return}G.mv=G.mv||{};if(!(d.at>num(G.mv[u])))return;G.mv[u]=d.at;if(String(d.m).startsWith("door:")){gDoor(u,d.m.slice(5));save();return}if(String(d.m).startsWith("obj:")){gObj(u,d.m.slice(4));save();return}const m=M(),c=gC(ON.mem[u]);if(!c||!m||d.m!==m.id){save();return}const t=m.tok[c.id];if(!t)return;const z=szOf(c),x=clamp(snapTo(num(d.x),z),-1,Math.ceil(m.w/m.g.s)),y=clamp(snapTo(num(d.y),z),-1,Math.ceil(m.h/m.g.s));
   if(x!==t.x||y!==t.y){undoPush();const f={x:t.x,y:t.y},ft=moveFt(c,f,{x,y}),tn=turnNow();t.x=x;t.y=y;setTimeout(()=>{inLive(()=>trapStep(c,f,{x,y}));if(trapQ)drawUi()},0);if(tn.id===c.id){const k=tn.r+":"+c.id;m.mv={k,ft:(m.mv&&m.mv.k===k?m.mv.ft:0)+ft}}}ON.scene="";save();drawUi()}
@@ -609,8 +631,8 @@ Object.assign(ACT,{
   async gCopy(){const t="Join “"+st.game.n+"” on The Tavern: "+invite()+" (code "+st.game.code+")";try{if(navigator.share&&/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);toast("Invitation copied. Paste it in a message to your players")}catch(e){if(e&&e.name==="AbortError")return;toast("Give your players this code: "+st.game.code)}},
   async gNew(){const o=st.game.code;try{st.game.code=await gCode();GM().del("codes/"+o).catch(()=>{});save();gShare({g:st.game.g,code:st.game.code,n:st.game.n})}catch(e){gErr(e)}gDraw()},
   async gOk(u){const m=ON.mem[u];if(!m)return;const who=m.c.name.toLowerCase().slice(0,80);if(!inLive(()=>creatures()).some(c=>c.kind==="pc"&&c.name.toLowerCase()===who))inLive(()=>{gAdd(m);const c=creatures().find(c=>c.kind==="pc"&&c.name.toLowerCase()===who);if(c)m.base=mSig(c)});drawUi();try{await GM().update(gp("members/"+u),{ok:true,who})}catch(e){gErr(e)}},
-  async gNo(u){try{await GM().del(gp("members/"+u));GM().del(gp("moves/"+u)).catch(()=>{});GM().del(gp("sync/"+u)).catch(()=>{});["mv","sy","last","ini"].forEach(k=>{if(st.game[k])delete st.game[k][u]});save()}catch(e){gErr(e)}},
-  async gEnd(){if(!ACT.gEnd.ask){ACT.gEnd.ask=true;toast("End “"+st.game.n+"” for everyone? Press again to confirm. Your maps and fights stay");setTimeout(()=>ACT.gEnd.ask=false,5000);return}ACT.gEnd.ask=false;const G=st.game;gDown();st.game=null;save();gShare({g:G.g,end:true});gDraw();try{await GM().end(G.g,G.code)}catch(e){}},
+  async gNo(u){try{await GM().del(gp("members/"+u));GM().del(gp("moves/"+u)).catch(()=>{});GM().del(gp("sync/"+u)).catch(()=>{});["mv","sy","last","ini","fs"].forEach(k=>{if(st.game[k])delete st.game[k][u]});save()}catch(e){gErr(e)}},
+  async gEnd(){if(!ACT.gEnd.ask){ACT.gEnd.ask=true;toast("End “"+st.game.n+"” for everyone? Press again to confirm. Your maps and fights stay");setTimeout(()=>ACT.gEnd.ask=false,5000);return}ACT.gEnd.ask=false;const G=st.game;gDown();st.game=null;gFree([]);save();gShare({g:G.g,end:true});gDraw();try{await GM().end(G.g,G.code)}catch(e){}},
   join(){joinDlg("")},async joinGo(){const i=$("jCode"),b=document.querySelector("[data-act=joinGo]");$("jErr").textContent="";b.disabled=true;try{const d=await GL.find(i.value),v=(document.querySelector("[name=jC]:checked")||{}).value,s=v?sheets.find(x=>x.cid===v):null,n=s?s.name:$("jName").value.trim().slice(0,40);if(!n){$("jErr").textContent="Choose a character or type a name.";b.disabled=false;return}
       const por=s&&s.por?await new Promise(r=>{const m=new Image();m.onload=()=>r(square(m,160));m.onerror=()=>r("");m.src=s.por}):"";const rec=await GL.ask(d,{cid:s?s.cid:"",name:n,snap:{name:n},por});close_();rmEnter(rec)}catch(e){$("jErr").textContent=GL.net(e).message;b.disabled=false}},
   enter(g){const r=GL.mine().find(x=>x.g===g);if(r){close_();rmEnter(r)}},rmHome(){close_();rmExit()},async rmLeave(){const r=RM&&RM.rec;close_();rmExit();if(r){await GL.leave(r.g);toast("You left “"+r.n+"”")}},rmMe(){const t=rmMine();if(t)rmFocus(t);else toast("Your token isn't on the map yet")},rmTool(v){tool=v;meas=null;drawUi();paint()}
@@ -636,7 +658,7 @@ function rmEnter(rec){if(RM)rmExit(true);gDown();trkDrop();sel=selArea=meas=null
     rmUi()},bad));
   sizeCv();rmUi();wake()}
 function rmExit(quiet){const R=RM;if(!R)return;R.un.forEach(f=>f());RM=null;pS=null;meas=null;tool="move";if(frame)frame.remove();frame=null;trkOpen(false);try{localStorage.removeItem("dnd-2024-table-v1:mode")}catch(e){}document.documentElement.classList.remove("remote");$("trkT").textContent="Combat Tracker";$("trkBtn").textContent="Tracker";if(quiet)return;
-  boot().then(()=>{camMine=false;W=0;sizeCv();fogLoad();pBarDraw();["tools","empty"].forEach(k=>$(k)._h="");drawUi();trkLoad();wake();if(CL.on)gUp();else cloudInit().then(gUp)})}
+  boot().then(()=>{camMine=false;W=0;sizeCv();fogLoad();pBarDraw();["tools","empty"].forEach(k=>$(k)._h="");drawUi();trkLoad();wake();if(CL.on)picsIn().then(gUp);else cloudInit().then(picsIn).then(gUp)})}
 function rmUi(){rmWant();const R=RM,r=R.rec,on=R.st==="on"&&pS;$("mapBtn").textContent=r.n+" ▾";$("trkBtn").hidden=!r.cid;$("trkBtn").textContent="Sheet";$("strip").hidden=true;$("card").hidden=$("opt").hidden=true;$("zoom").hidden=$("tools").hidden=!on;$("empty").hidden=!!on;
   if(!on)setHTML($("empty"),`<div class="panel" style="text-align:center;align-items:center;max-width:420px"><h2>${esc(r.n)}</h2><p style="margin:0">${R.err?esc(R.err):R.st==="on"?"Your DM hasn't put a map on the table yet.":"Waiting for "+esc(r.dm)+", your DM, to accept "+esc(r.name)+"."}</p><p class="muted small" style="margin:0">${R.st==="on"?"":"This page opens the map by itself once it's done."}</p><div class="row" style="justify-content:center">${bt("rmHome","","Back to my own table")}${bt("rmLeave","","Leave this game")}</div></div>`);
   setHTML($("tools"),[["move","Move"],["measure","Measure"]].map(([k,n])=>`<button data-act="rmTool" data-v="${k}" aria-pressed="${tool===k}"${tool===k?' class="on"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join("")+`<button data-act="rmMe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>My token</button>`);pBarDraw();paint()}
@@ -655,6 +677,9 @@ async function rmBoot(){const q=new URLSearchParams(location.search),code=GL?GL.
   if(code)setTimeout(()=>{if(!GL.me()){joinDlg(code);return}GL.find(code).then(d=>{const r=GL.mine().find(x=>x.g===d.g);if(r)rmEnter(r);else joinDlg(code)},()=>joinDlg(code))},0);return false}
 {const _m=ACT.maps;ACT.maps=()=>RM?rmDlg():_m();const _t=ACT.trk;ACT.trk=()=>{if(!RM){_t();return}trkOpen(!$("app").classList.contains("trkOn"))}}
 if(GL&&window.Tavern&&Tavern.onChange)Tavern.onChange(()=>{gDraw()});
+
+/* the player's sheet, in its panel, has a question from the DM: bring the panel over the map */
+window.gtAsk=()=>{if(RM&&frame&&!$("app").classList.contains("trkOn"))trkOpen(true)};
 /* ---------- the scene: walls, doors, lights, and what the party can see ----------
    m.env = {w:[{id,a,b}], d:[{id,a,b,open,lock,secret,tried}], l:[{id,x,y,k,b,d,c,off}], amb:"bright"|"dim"|"dark", auto}. Points are in squares, like the tokens; light radiuses in feet (b bright, d bright + dim).
    Walls and closed doors stop sight and light. With "auto", the fog goes away where a player's token can see. */
@@ -1046,7 +1071,7 @@ function twUi(){const b=$("trkBtn"),t=RM?"Open your character sheet":twOn()?"Sho
 new ResizeObserver(sizeCv).observe($("stage"));
 (async()=>{$("ver").textContent="v"+APP_VERSION;
   if(PV){document.documentElement.classList.add("players");document.title="Game Table: players' view";sizeCv();pBarDraw();wake();const hi=()=>{if(chan&&!pS)chan.postMessage({t:"hello"})};hi();setInterval(hi,1500);if(!chan)$("pOrder").textContent="This browser can't open a second view";return}
-  await boot();readSheets();sizeCv();if(await rmBoot())return;liveBoot();fogLoad();drawUi();trkLoad();tellP();await cloudInit();gUp()})();
+  await boot();readSheets();sizeCv();if(await rmBoot())return;liveBoot();fogLoad();drawUi();trkLoad();tellP();await cloudInit();await picsIn();gUp()})();
 </script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.9.0">
+<meta name="version" content="1.10.0">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@ h1,h2,h3{font-family:var(--display);margin:0}h1{font-size:1.15rem;white-space:no
 #trk{grid-column:2;grid-row:3;width:0;overflow:hidden;border-left:0;background:var(--bg);display:flex;flex-direction:column;position:relative}
 #trk iframe{border:0;flex:1;width:430px;min-height:0;background:var(--bg)}
 #trk .th{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;background:var(--sunk);border-bottom:1px solid var(--line);width:430px}
-#trk .th{gap:8px}#trkInBtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#trk .th b{margin-right:auto}html:not(.remote) #trkBtn::after{content:" \2197";content:" \2197" / ""}
+.tpc{width:26px;height:26px;border-radius:50%;vertical-align:-8px;margin-right:6px}#trk .th{gap:8px}#trkInBtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#trk .th b{margin-right:auto}html:not(.remote) #trkBtn::after{content:" \2197";content:" \2197" / ""}
 #app.trkOn #trk{width:430px;border-left:1px solid var(--line)}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:12px;width:min(560px,100%)}
@@ -110,6 +110,8 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 <script src="../../account.js"></script>
 <script src="../../feedback.js"></script>
 <script src="../../game-link.js"></script>
+<script src="../../effects-link.js"></script>
+<script src="../../token-pics.js"></script>
 </head>
 <body>
 <div id="app">

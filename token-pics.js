@@ -1,0 +1,43 @@
+/* The Tavern — token pictures, chosen in the Combat Tracker or in the Game Table.
+   A picture belongs to a name in lower case: a monster of the bestiary, a custom creature or an NPC ("p:" + name in the Game Table).
+   The Game Table keeps them (IndexedDB "tavern-table", key "pics", and the account). The tracker leaves its changes under "picsIn"
+   ({name: picture, or null to remove}); the table takes them when it opens, or at once when it is open (BroadcastChannel "tavern-pics"). */
+(function () {
+  "use strict";
+  var ART = ["skeleton", "ghoul", "revenant", "soulless", "ghost", "ae-mummy", "flesh-golem", "fire-guardian", "war-harbinger", "jinn", "cave-imp", "sylph", "naiad", "shyde", "nibbler", "yeti", "ae-chimera", "gryphon", "wyvern", "fire-dragon", "kraken", "water-serpent", "ae-attack-dog", "ae-blue-unicorn", "ae-dove-spirit", "ae-giant-toad", "ae-herrera-saurus", "ae-horse", "ae-ice-owl", "ae-lunar-bug", "ae-lynx", "ae-mantis", "ae-ram", "ae-sabrecat", "ae-seal", "ae-snapper", "ae-snow-beast", "ae-snow-owl", "ae-stymphallian", "ae-tamed-lizard", "ae-timber-wolf2", "ae-toad", "ae-tortoise", "ae-triceratops-horridus", "ae-white-gorilla", "ant-giant", "ant-queen", "bat", "bat-dread", "bat-red", "bear", "bear-alt", "big-icemonax", "black-stallion", "caribe", "caribe-hunter", "crab", "crocodile", "cuttlefish", "dragonfly", "falcon", "falcon-elder", "giant-mudcrawler", "giant-rat", "giant-spider", "great-horse", "horse", "jumpcat", "jumping-spider", "nightmare", "piglet", "polar-bear", "raven", "redtail-cat", "roc", "scarab", "scorpion", "scorpion-elder", "scorpion-rock", "scuttler", "seahorse", "small-icemonax", "stoat", "tritail-cat", "white-horse", "wolf-chewing", "wolf-dark", "wolf-red", "woodland-boar"];
+  var BASE = new URL("tools/character-sheet/beasts/", document.currentScript.src).href, cache = {}, ready = null, subs = [], ch = null;
+  try { ch = new BroadcastChannel("tavern-pics"); } catch (e) {}
+  // one short connection each time, so the account can be signed out (the database is then deleted)
+  function kv(mode, f) { return new Promise(function (res, rej) { var r; try { r = indexedDB.open("tavern-table", 1); } catch (e) { rej(e); return; }
+    r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onerror = r.onblocked = function () { rej(r.error); };
+    r.onsuccess = function () { var d = r.result, out = {}; try { var t = d.transaction("kv", mode); f(t.objectStore("kv"), out); t.oncomplete = function () { d.close(); res(out); }; t.onerror = t.onabort = function () { d.close(); rej(t.error); }; } catch (e) { d.close(); rej(e); } }; }); }
+  function load() { return kv("readonly", function (s, o) { var a = s.get("pics"), b = s.get("picsIn"); a.onsuccess = function () { o.a = a.result; }; b.onsuccess = function () { o.b = b.result; }; }).then(function (o) { cache = Object.assign({}, o.a || {}, o.b || {}); tell(); }, function () {}); }
+  function tell() { subs.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); }
+  // several at once: {name: picture or null}
+  function put(o) { Object.assign(cache, o); tell(); return kv("readwrite", function (s) { var g = s.get("picsIn"); g.onsuccess = function () { s.put(Object.assign(g.result || {}, o), "picsIn"); }; }).then(function () { if (ch) ch.postMessage("in"); return true; }, function () { return false; }); }
+  // for the Game Table: what is waiting, taken out
+  function takeIn() { return kv("readwrite", function (s, o) { var g = s.get("picsIn"); g.onsuccess = function () { if (g.result) { o.b = g.result; s.delete("picsIn"); } }; }).then(function (o) { return o.b || null; }, function () { return null; }); }
+  if (ch) ch.onmessage = function (e) { if (e.data === "out") load(); else if (e.data === "in" && T.onIn) T.onIn(); else if (e.data === "in") load(); };
+  // the name a creature's picture goes by: its own when it has one ("Marta"), else its monster ("Goblin Warrior 2" → "goblin warrior")
+  var own = function (c) { return String(c.name || "").trim().replace(/\s+\d+$/, "").toLowerCase(); }, ref = function (c) { return String(c.ref || "").toLowerCase(); };
+  function key(c) { return own(c) || ref(c); }
+  function find(c, P) { var a = own(c), b = ref(c); P = P || cache; return a && P[a] ? a : b && P[b] ? b : ""; }
+  function square(i, n) { var c = document.createElement("canvas"); c.width = c.height = n; var w = i.naturalWidth, h = i.naturalHeight, s = Math.min(w, h), x = c.getContext("2d"); x.fillStyle = "#2a231b"; x.fillRect(0, 0, n, n); x.drawImage(i, (w - s) / 2, Math.max(0, (h - s) * .2), s, s, 0, 0, n, n); return c.toDataURL("image/jpeg", .82); }
+  function read(url) { return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { try { res(square(i, 160)); } catch (e) { rej(e); } }; i.onerror = rej; i.src = url; }); }
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var box = null, back = null;
+  function close() { if (box) box.hidden = true; if (back && back.focus) back.focus(); back = null; }
+  /* o = {title, cur: picture now or "", note, pick(picture or null)} */
+  function open(o) {
+    if (!box) { box = document.createElement("div"); box.className = "modal tpM"; document.body.appendChild(box); box.addEventListener("click", function (e) { if (e.target === box) close(); }); document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) { e.stopImmediatePropagation(); close(); } }, true); }
+    back = document.activeElement;
+    box.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-labelledby="tpT"><header><h2 id="tpT">' + esc(o.title) + '</h2><button class="btn-ghost" data-tp="x" aria-label="Close">✕</button></header><div class="tpH">' + (o.cur ? '<img src="' + esc(o.cur) + '" alt="Picture now">' : "") + '<label class="btn btn-accent tpB">Choose a picture<input type="file" accept="image/*"></label>' + (o.cur ? '<button data-tp="del">Remove the picture</button>' : "") + '</div><div class="tpN" role="status">' + esc(o.note || "Best with a square picture: the token is a circle.") + '</div><div class="tpN"><b>Or a ready-made one</b></div><div class="tpG">'
+      + ART.map(function (a) { return '<button data-tp="art" data-v="' + a + '" aria-label="' + a.replace(/^ae-/, "").replace(/-/g, " ") + '"><img loading="lazy" src="' + BASE + a + '.webp" alt=""></button>'; }).join("") + '</div><div class="tpN">Pictures: Battle for Wesnoth and Archaic Era, <a href="' + BASE + 'CREDITS.txt" target="_blank" rel="noopener">credits</a>.</div></div>';
+    box.hidden = false; var done = function (u) { close(); o.pick(u); }, bad = function () { box.querySelector("[role=status]").textContent = "This browser can't read that picture. Try a JPG or a PNG."; };
+    box.querySelector("input").onchange = function (e) { var f = e.target.files[0]; if (!f) return; var u = URL.createObjectURL(f); read(u).then(function (d) { URL.revokeObjectURL(u); done(d); }, bad); };
+    box.onclick = function (e) { var b = e.target.closest("[data-tp]"); if (!b) return; if (b.dataset.tp === "x") close(); else if (b.dataset.tp === "del") done(null); else read(BASE + b.dataset.v + ".webp").then(done, bad); };
+    box.querySelector("[data-tp=x]").focus();
+  }
+  var st = document.createElement("style"); st.textContent = ".tpM{z-index:90}.tpM .panel{display:flex;flex-direction:column;gap:10px}.tpM input[type=file]{position:absolute;opacity:0;width:1px;height:1px}.tpH{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tpH img{width:64px;height:64px;border-radius:50%}.tpB{position:relative;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:700}.tpB:focus-within{outline:2px solid var(--brass,var(--ink));outline-offset:2px}.tpN{font-size:.85rem;color:var(--muted)}.tpN a{color:inherit}.tpG{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;max-height:42vh;overflow:auto}.tpG button{padding:0;border-radius:50%;aspect-ratio:1;overflow:hidden;background:#2a231b;min-height:0;min-width:0}.tpG img{width:100%;height:100%;object-fit:cover;display:block}"; document.head.appendChild(st);
+  var T = window.TokenPic = { all: function () { return cache; }, get: function (k) { return cache[k] || ""; }, put: put, takeIn: takeIn, load: load, told: function () { if (ch) ch.postMessage("out"); }, onChange: function (f) { subs.push(f); }, key: key, find: find, open: open, onIn: null };
+})();

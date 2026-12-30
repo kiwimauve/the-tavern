@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION="1.9.0";
+const APP_VERSION="1.10.0";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -58,7 +58,7 @@ function newMap(o){const s=o.w/o.cols,m={id:uid(),name:o.name,img:o.img||"",w:o.
 /* ---------- creatures: the Combat Tracker's fight, then the table's own tokens ---------- */
 let TRK=null,trk=null; // TRK: the tracker's functions, trk: its last state
 const linked=()=>st.link&&trk&&trk.list.length>0;
-const ownC=c=>({id:c.id,name:c.name,kind:c.kind,ref:"",init:c.init??null,hp:c.hp,max:c.max,temp:c.temp||0,ac:c.ac??null,pp:c.pp??null,conc:!!c.conc,dead:!!c.dead,exh:0,conds:CONDS.filter(k=>c.cond&&c.cond[k]),size:c.size||"Medium",speed:c.speed||0,own:true});
+const ownC=c=>({id:c.id,name:c.name,kind:c.kind,ref:"",init:c.init??null,hp:c.hp,max:c.max,temp:c.temp||0,ac:c.ac??null,pp:c.pp??null,conc:!!c.conc,dead:!!c.dead,eff:c.eff||[],efl:c.efl||"",fxq:c.fxq||[],exh:0,conds:CONDS.filter(k=>c.cond&&c.cond[k]),size:c.size||"Medium",speed:c.speed||0,own:true});
 function creatures(){const m=M();if(!m)return [];const o=m.own.map(ownC),byI=(a,b)=>(b.init??-99)-(a.init??-99);return linked()?trk.list.concat(o):o.sort(byI)}
 const getC=id=>creatures().find(c=>c.id===id)||null;
 const turnNow=()=>{const m=M();return linked()?{r:trk.round,id:trk.cur}:m?{r:m.turn.r,id:m.turn.r?m.turn.id:null}:{r:0,id:null}};
@@ -68,7 +68,9 @@ const baseName=c=>(c.ref||c.name).toLowerCase();
 /* the portrait of a character sheet kept in this browser, by name */
 let sheets=[];
 function readSheets(){sheets=[];try{const r=JSON.parse(localStorage.getItem("dnd-2024-roster-v1")||"null");Object.keys(r&&r.list||{}).forEach(k=>{try{const s=JSON.parse(localStorage.getItem("dnd-2024-sheet-v2:"+k)||"null");if(s&&s.name&&!s.example)sheets.push({cid:k,name:String(s.name),por:/^data:image\//.test(s.portrait||"")?s.portrait:"",dv:Math.max(0,...(String(s.traits||"").match(/Darkvision (\d+)/gi)||[]).map(x=>num(x.replace(/\D+/,"")))),hp:num(s.hp),max:num(s.hpMax),sum:r.list[k].sum||""})}catch(e){}})}catch(e){}}
-function picOf(c){const b=baseName(c);if(pics[b])return "p:"+b;if(c.kind==="pc"){const s=small["s:"+b]||sheets.find(x=>x.por&&x.name.toLowerCase()===b);if(s)return "s:"+b}return ART[c.ref||c.name]?"a:"+ART[c.ref||c.name]:""}
+/* for the players: the name of a monster must not be read in the key of its picture */
+function pubPic(c){const k=picOf(c);if(c.kind!=="mon"||st.names||k.slice(0,2)!=="p:")return k;let h=7;for(const x of k)h=(h*31+x.charCodeAt(0))>>>0;const a="p:#"+h.toString(36),u=pics[k.slice(2)];if(small[a]!==u){small[a]=u;setTimeout(tellPics,0)}return a}
+function picOf(c){const b=baseName(c),k=TokenPic.find(c,pics);if(k)return "p:"+k;if(c.kind==="pc"){const s=small["s:"+b]||sheets.find(x=>x.por&&x.name.toLowerCase()===b);if(s)return "s:"+b}return ART[c.ref||c.name]?"a:"+ART[c.ref||c.name]:""}
 const small={}; // small square copies, shown on the tokens and sent to the players' window
 function picImg(k){if(!k)return null;if(k[0]==="a")return loadImg(k,"../character-sheet/beasts/"+k.slice(2)+".webp");const n=k.slice(2);if(k[0]==="p")return pics[n]||small[k]?loadImg(k+(pics[n]||"").length,pics[n]||small[k]):null;
   if(small[k])return loadImg("m"+k,small[k]);if(PV)return null;const s=sheets.find(x=>x.name.toLowerCase()===n);if(!s)return null;const i=loadImg("raw"+k,s.por);if(i.ok){small[k]=square(i,160);tellPics();return loadImg("m"+k,small[k])}return null}
@@ -138,7 +140,7 @@ function gridDraw(m,x0,y0,w,h,strong){const s=m.g.s*cam.z;if(s<5)return;const mo
 function areaDraw(a,on){const s=(isP()?pS.map:M()).g.s*cam.z,L=a.ft/5*s,[x,y]=scr(a.x,a.y);cx.save();cx.fillStyle=cx.strokeStyle=a.c;cx.globalAlpha=.26;cellsOf(a).forEach(([c,r])=>{const [u,v]=scr(c,r);cx.fillRect(u,v,s+.5,s+.5)});
   cx.globalAlpha=.95;cx.lineWidth=on?3.5:2;if(on)cx.setLineDash([9,5]);cx.beginPath();if(a.k==="sphere")cx.arc(x,y,L,0,7);else if(a.k==="cube")cx.rect(x-L/2,y-L/2,L,L);else{cx.translate(x,y);cx.rotate(a.a);if(a.k==="cone"){cx.moveTo(0,0);cx.lineTo(L,-L/2);cx.lineTo(L,L/2);cx.closePath()}else cx.rect(0,-s/2,L,s);cx.rotate(-a.a);cx.translate(-x,-y)}cx.stroke();cx.setLineDash([]);
   if(!isP()){cx.globalAlpha=1;cx.beginPath();cx.arc(x,y,9,0,7);cx.fill();cx.lineWidth=2.5;cx.strokeStyle="#fff";cx.stroke()}cx.restore()}
-function tokOf(c,P){const m=M(),t=m.tok[c.id],tn=turnNow(),nm=/\s(\d+)$/.exec(c.name),hp=c.max>0;const o={id:c.id,x:t.x,y:t.y,sz:szOf(c),kind:c.kind,pic:picOf(c),num:nm?nm[1]:"",name:P&&c.kind==="mon"&&!st.names?"":c.name,st:hpSt(c),conds:c.conds,conc:c.conc,cur:tn.id===c.id,ini:c.name};
+function tokOf(c,P){const m=M(),t=m.tok[c.id],tn=turnNow(),nm=/\s(\d+)$/.exec(c.name),hp=c.max>0;const o={id:c.id,x:t.x,y:t.y,sz:szOf(c),kind:c.kind,pic:P?pubPic(c):picOf(c),num:nm?nm[1]:"",name:P&&c.kind==="mon"&&!st.names?"":c.name,st:hpSt(c),conds:c.conds,conc:c.conc,cur:tn.id===c.id,ini:c.name,...(P?{}:{fx:FXL.view(c).length})};
   if(P){if(t.nr)o.nr=1;if(!o.name)o.ini="?";if(c.kind==="mon"&&!st.names)o.num="";o.hpv=c.kind==="pc"&&hp?[c.hp,c.max]:null;if(c.kind!=="pc"&&o.st==="low")o.st="mid"}else{o.hpv=hp?[c.hp,c.max]:null;o.sel=c.id===sel;o.hid=!!t.h&&c.kind!=="pc"}return o}
 function tokDraw(t){const P=isP(),s=(P?pS.map:M()).g.s*cam.z,z=t.sz*s,[x,y]=scr(t.x,t.y),r=Math.max(5,z/2*.94),X=x+z/2,Y=y+z/2;if(X<-z||Y<-z||X>W+z||Y>H+z)return;const dead=t.st==="dead",down=dead||t.st==="down";cx.save();if(t.hid)cx.globalAlpha=.55;
   if(t.cur){cx.beginPath();cx.arc(X,Y,r+Math.max(3,s*.09),0,7);cx.fillStyle="rgba(255,214,120,.85)";cx.fill()}
@@ -151,7 +153,7 @@ function tokDraw(t){const P=isP(),s=(P?pS.map:M()).g.s*cam.z,z=t.sz*s,[x,y]=scr(
   if(t.sel){cx.strokeStyle="#7fe3d1";cx.lineWidth=3;cx.setLineDash([7,5]);cx.beginPath();cx.arc(X,Y,r+5,0,7);cx.stroke();cx.setLineDash([])}
   if(z>=22&&!down){if(t.hpv){const f=clamp(t.hpv[0]/t.hpv[1],0,1),bw=r*1.5,bh=Math.max(4,r*.17),by=Y+r*.78;cx.fillStyle="rgba(0,0,0,.75)";cx.fillRect(X-bw/2-1,by-1,bw+2,bh+2);cx.fillStyle=t.st==="low"?"#e0574a":t.st==="mid"?"#e0b25a":"#57b56b";cx.fillRect(X-bw/2,by,bw*f,bh)}else if(P&&t.st==="mid"){cx.fillStyle="#c0392b";cx.beginPath();cx.arc(X-r*.7,Y+r*.7,Math.max(4,r*.2),0,7);cx.fill()}}
   if(z>=26){const bg=(a,b,txt,col,ink)=>{const q=Math.max(7,r*.3);cx.beginPath();cx.arc(a,b,q,0,7);cx.fillStyle=col;cx.fill();cx.lineWidth=1.5;cx.strokeStyle="rgba(0,0,0,.6)";cx.stroke();cx.fillStyle=ink;cx.font=`700 ${q*1.15}px ${FONT}`;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(txt,a,b+q*.06)};
-    if(t.num)bg(X+r*.72,Y+r*.55,t.num,"#f4ead6","#24170c");const C=t.conds.slice(0,4),e=t.conds.length;C.forEach((k,i)=>{const an=-2.6+i*.62;bg(X+Math.cos(an)*r*.95,Y+Math.sin(an)*r*.95,i===3&&e>4?"+"+(e-3):CAB[k],"#7b3fa0","#fff")});if(t.conc)bg(X-r*.95,Y+r*.15,"C","#2c6fb0","#fff")}
+    if(t.num)bg(X+r*.72,Y+r*.55,t.num,"#f4ead6","#24170c");const C=t.conds.slice(0,4),e=t.conds.length;C.forEach((k,i)=>{const an=-2.6+i*.62;bg(X+Math.cos(an)*r*.95,Y+Math.sin(an)*r*.95,i===3&&e>4?"+"+(e-3):CAB[k],"#7b3fa0","#fff")});if(t.conc)bg(X-r*.95,Y+r*.15,"C","#2c6fb0","#fff");if(t.fx)bg(X+r*.95,Y+r*.05,"✦"+(t.fx>1?t.fx:""),"#2f7d4f","#fff")}
   if(t.name&&(z>=44||t.sel||t.cur)){const fs=clamp(z*.2,11,17);cx.font=`700 ${fs}px ${FONT}`;let tx=t.name;const mw=t.sel||t.cur?260:Math.max(z*1.25,56);while(tx.length>4&&cx.measureText(tx).width>mw)tx=tx.replace(/…$/,"").slice(0,-1).trimEnd()+"…";const tw=cx.measureText(tx).width,ty=Y+r+fs*.95;cx.fillStyle="rgba(15,12,9,.72)";cx.beginPath();if(cx.roundRect)cx.roundRect(X-tw/2-5,ty-fs*.72,tw+10,fs*1.42,5);else cx.rect(X-tw/2-5,ty-fs*.72,tw+10,fs*1.42);cx.fill();cx.fillStyle="#fff";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(tx,X,ty+.5)}
   cx.restore()}
 function measDraw(q){const [a,b]=scr(q.ax,q.ay),[c,d]=scr(q.bx,q.by);cx.save();cx.lineCap="round";cx.strokeStyle="rgba(0,0,0,.65)";cx.lineWidth=7;cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.stroke();cx.strokeStyle=q.over?"#ff8a7a":"#ffe08a";cx.lineWidth=3.5;cx.stroke();[[a,b],[c,d]].forEach(([u,v])=>{cx.beginPath();cx.arc(u,v,5,0,7);cx.fillStyle=cx.strokeStyle;cx.fill()});

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.47.0">
+<meta name="version" content="1.48.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -419,6 +419,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 <script src="../../account.js"></script>
 <script src="../../feedback.js"></script>
 <script src="../../game-link.js"></script>
+<script src="../../effects-link.js"></script>
 <style>html.embed #tavernDock,html.embed #tavernHome{display:none!important}#glBox a{text-decoration:none}#glTag{cursor:pointer;border-color:var(--accent);color:var(--accent);background:none;font:inherit;font-size:.75rem;border-radius:99px;padding:2px 9px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.phone #glTag{max-width:44px;padding:2px 6px}</style>
 </head>
 <body>
@@ -783,7 +784,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.47.0";
+const APP_VERSION="1.48.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -7189,11 +7190,11 @@ goScan(document.body);new MutationObserver(M=>M.forEach(m=>m.addedNodes.forEach(
    games/<id>/members/<me> = what the DM sees ("c" is the text of glSnap), games/<id>/sync/<me> = what the DM changed. sv = the last change of the DM this sheet has taken (no clocks compared between devices). */
 const GLK=window.GameLink,glq=new URLSearchParams(location.search);
 if(glq.get("embed")==="1")document.documentElement.classList.add("embed");
-const gl={rec:null,st:"",un:[],sent:"",sv:0,ini:null,por:"",porS:"",t:0,err:""};
+const gl={rec:null,st:"",un:[],sent:"",sv:0,fk:0,ini:null,por:"",porS:"",t:0,err:""};
 const glDead=()=>num(S.hp)<=0&&num(S.deathF)>=3;
 const glSig=o=>JSON.stringify([o.hp,o.temp,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0].concat(o.dead?[1]:[]));
 const glPas=()=>({ins:10+skillBonus("insight"),inv:10+skillBonus("investigation"),ib:initTotal()});
-function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),...glPas(),dv:glDv(),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,dead:glDead(),ini:gl.ini,sv:gl.sv}}
+function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),...glPas(),dv:glDv(),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,dead:glDead(),ini:gl.ini,sv:gl.sv,eff:glEff(),fk:gl.fk}}
 function glDv(){let t=String(S.traits||"");try{t+=" "+(raceData()||{p:[]}).p.join(" ")}catch(e){}S.effects.forEach(e=>{if(e.on!==false&&/^Darkvision/i.test(e.name||""))t+=" Darkvision 150"});return Math.max(0,...(t.match(/Darkvision (\d+)/gi)||[]).map(x=>num(x.replace(/\D+/,""))))}
 function glPor(){const p=/^data:image\//.test(S.portrait||"")?S.portrait:"";if(p===gl.porS)return Promise.resolve(gl.por);gl.porS=p;if(!p)return Promise.resolve(gl.por="");return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=c.height=160;const q=Math.min(i.naturalWidth,i.naturalHeight),x=c.getContext("2d");x.fillStyle="#2a231b";x.fillRect(0,0,160,160);x.drawImage(i,(i.naturalWidth-q)/2,Math.max(0,(i.naturalHeight-q)*.2),q,q,0,0,160,160);r(gl.por=c.toDataURL("image/jpeg",.82))};i.onerror=()=>r(gl.por="");i.src=p})}
 const glP=k=>"games/"+gl.rec.g+"/"+k+"/"+GLK.me().uid;
@@ -7202,19 +7203,33 @@ function glLater(){if(gl.st!=="on")return;clearTimeout(gl.t);gl.t=setTimeout(glP
 function glApply(o){const b=num(S.hp)+num(S.hpTemp),h0=num(S.hp),held=concMine(),was=glSnap();if(glSig(o)===glSig(was))return;S.hp=clampN(o.hp,0,hpMax());S.hpTemp=Math.max(0,num(o.temp));CONDS.forEach(([k,n])=>{const on=o.conds.includes(n);if(!!S.conditions[k]!==on)S.conditions[k]=on});S.exhaustion=clampN(o.exh||0,0,6);if(S.hp>0){S.deathS=0;S.deathF=0}else if(o.dead&&!was.dead){S.deathS=0;S.deathF=3}else if(!o.dead&&was.dead)S.deathF=0;
   const d=num(S.hp)+num(S.hpTemp)-b,add=o.conds.filter(k=>!was.conds.includes(k)&&k!=="Exhaustion"),off=was.conds.filter(k=>!o.conds.includes(k)),tx=[d?(d>0?"+":"−")+Math.abs(d)+" HP":"",add.join(", "),off.length?"no longer "+off.join(", "):"",num(o.exh)!==was.exh?"Exhaustion "+num(o.exh):"",o.dead&&!was.dead?"instant death":!o.dead&&was.dead?"no longer dead":""].filter(Boolean).join(" · ");
   refresh();save();log.unshift({label:"From your DM",det:tx,total:"",t:Date.now(),cls:""});toast("From your DM",tx+" · now "+num(S.hp)+" / "+hpMax()+" HP","",o.dead&&!was.dead?"fumble":"");if(d<0)concHit(-d,held);refresh()}
+/* active effects: the DM sees the temporary ones, and may add or remove some (effects-link.js) */
+function glEff(){return S.effects.filter(e=>!e.perm&&e.on!==false).slice(-12).map(e=>{const o={i:e.id,n:String(e.name||"Effect").slice(0,32)};if(e.end)o.e=e.end;else if(["round","min","hour"].includes(e.du)&&num(e.left)>0)o.l=num(e.left);if(e.conc)o.c=1;if(fromOther(e))o.b=String(e.by||"").trim().slice(0,24)||"someone else";return o})}
+/* the DM asks for an initiative roll */
+function glAsk(){let d=$("iniAsk");if(!d){d=document.createElement("div");d.id="iniAsk";d.className="modal";document.body.appendChild(d)}
+  d.innerHTML=`<div class="panel" role="alertdialog" aria-labelledby="iniAskT"><header><h2 id="iniAskT">Roll initiative!</h2><button class="btn-ghost" data-act="iniAskNo" aria-label="Close">✕</button></header><p style="margin:0">Your DM asks ${esc(S.name||"you")} to roll initiative.</p><button class="btn-accent" data-act="iniAskGo" style="min-height:56px;font-size:1.15rem;font-weight:800">⚔ Roll ${fmt(initTotal())}</button><div class="muted" style="font-size:.85rem">The result goes to your DM by itself. If you close this, the Initiative button of your sheet sends it too.</div></div>`;
+  d.hidden=false;try{if(window.parent!==window&&parent.gtAsk)parent.gtAsk()}catch(e){}try{if(navigator.vibrate)navigator.vibrate([120,80,120])}catch(e){}setTimeout(()=>{const b=d.querySelector(".btn-accent");if(b&&!d.hidden)b.focus()},0)}
+ACT.iniAskNo=()=>{$("iniAsk").hidden=true};ACT.iniAskGo=()=>{$("iniAsk").hidden=true;ACT.init()};
+function glFx(L){const add=[],off=[];L.forEach(x=>{const k=num(x&&x.k);if(k<=gl.fk)return;gl.fk=k;if(x.ini){if(Date.now()-k<18e5)glAsk();return}
+    if(x.del){const e=S.effects.find(q=>q.id===x.del);if(e){off.push(e.name||"Effect");clkGone([e])}return}
+    const a=x.add,n=String(a&&a.n||"").trim().slice(0,32);if(!n)return;const nm=n.toLowerCase(),p=Object.values(EFFP).find(q=>q.t&&q.n.toLowerCase()===nm),old=S.effects.find(q=>!q.perm&&String(q.name||"").toLowerCase()===nm);
+    if(old&&old.conc&&!fromOther(old)&&old.on!==false)return; // their own spell: already there, and they keep their Concentration
+    const du=["round","min","hour"].includes(a.du)?a.du:"none",q=Math.max(1,Math.min(14400,num(a.q)||1));
+    S.effects=S.effects.filter(q=>q!==old);S.effects.push({id:uid(),name:n,perm:false,on:true,du,q,clk:du!=="none",left:effRounds(du,q),conc:!!a.c,note:p&&p.note||"",fx:JSON.parse(JSON.stringify(p&&p.fx||{})),src:"other",by:String(a.b||"").trim().slice(0,24)||"your DM"});add.push(n)});
+  if(!add.length&&!off.length)return;S.example=false;clkSync();renderEffects();refresh();save();const tx=[add.length?"Added: "+add.join(", "):"",off.length?"Ended: "+off.join(", "):""].filter(Boolean).join(" · ");log.unshift({label:"Active effects, from your DM",det:tx,total:"",t:Date.now(),cls:""});toast("Active effects, from your DM",tx,"")}
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,num(v)));
-function glOff(){gl.un.forEach(f=>f());gl.un=[];clearTimeout(gl.t);Object.assign(gl,{rec:null,st:"",sent:"",sv:0,err:"",porUp:false,porS:"",por:""})}
+function glOff(){gl.un.forEach(f=>f());gl.un=[];clearTimeout(gl.t);Object.assign(gl,{rec:null,st:"",sent:"",sv:0,fk:0,err:"",porUp:false,porS:"",por:""})}
 function glOn(){const me=GLK&&GLK.me(),r=me&&GLK.mine().find(x=>x.cid&&x.cid===roster.cur);if(r&&gl.rec&&gl.rec.g===r.g&&gl.rec.cid===r.cid){glDraw();return}glOff();if(!r){glDraw();return}gl.rec=r;gl.st="wait";let first=true;
   const bad=e=>{if(gl.rec!==r)return;gl.err=GLK.net(e).message;gl.st="err";glDraw()};
-  gl.un.push(Tavern.games.watch("games/"+r.g+"/members/"+me.uid,d=>{if(gl.rec!==r)return;if(!d){if(first&&!navigator.onLine)return;glOff();GLK.drop(r.g);toast("Online game","You are no longer in “"+r.n+"”","");return}if(first)try{gl.sv=num(JSON.parse(d.c).sv)}catch(e){}first=false;const on=d.ok===true;if(on&&gl.st!=="on"){gl.st="on";
-      gl.un.push(Tavern.games.watch("games/"+r.g+"/sync/"+me.uid,q=>{if(gl.rec!==r)return;let o=null;try{o=q&&JSON.parse(q.json)}catch(e){}if(o&&num(o.v)>gl.sv){gl.sv=num(o.v);glApply(o)}glLater()},bad))}
+  gl.un.push(Tavern.games.watch("games/"+r.g+"/members/"+me.uid,d=>{if(gl.rec!==r)return;if(!d){if(first&&!navigator.onLine)return;glOff();GLK.drop(r.g);toast("Online game","You are no longer in “"+r.n+"”","");return}if(first)try{const c0=JSON.parse(d.c);gl.sv=num(c0.sv);gl.fk=num(c0.fk)}catch(e){}first=false;const on=d.ok===true;if(on&&gl.st!=="on"){gl.st="on";
+      gl.un.push(Tavern.games.watch("games/"+r.g+"/sync/"+me.uid,q=>{if(gl.rec!==r)return;let o=null;try{o=q&&JSON.parse(q.json)}catch(e){}if(o&&num(o.v)>gl.sv){gl.sv=num(o.v);glApply(o)}if(o&&Array.isArray(o.fx))glFx(o.fx);glLater()},bad))}
     else if(!on)gl.st="wait";glDraw()},bad));glDraw()}
 /* ?join=CODE: the invitation of the Combat Tracker. The code waits here while the player signs in or creates the character */
 const glJ=()=>{try{return sessionStorage.getItem("tavern-join")||""}catch(e){return ""}};
 function glDraw(){const b=$("glBox"),t=$("glTag"),s=$("glState");if(!b)return;const me=GLK&&GLK.me(),r=gl.rec,q=x=>"“"+esc(x)+"”";t.hidden=!r;if(r){t.textContent="🎲 "+r.n;t.title=gl.st==="on"?"Connected to "+r.n:"Not connected yet: "+r.n;t.style.opacity=gl.st==="on"?1:.6}
   s.hidden=!r;s.textContent=gl.st==="on"?"Connected":gl.st==="wait"?"Waiting for the DM":"Not connected";s.className="tag"+(gl.st==="on"?" ok":"");
   const h=!me?`<div class="muted">Link this sheet with your DM's Combat Tracker and map: your AC, Hit Points, conditions and initiative follow. You need a Tavern account for that.${glJ()?" Then come back here and use the code "+esc(glJ())+".":""}</div><div><a class="btnlike" href="../../">Sign in on the home page</a></div>`
-    :r?`<div>${gl.st==="on"?esc(S.name||"This character")+" is in "+q(r.n)+", with DM "+esc(r.dm)+". Your Hit Points, conditions and initiative rolls go to the DM, and the DM's changes come here.":gl.st==="wait"?q(r.n)+": your DM, "+esc(r.dm)+", has to accept you.":esc(gl.err)}</div><div class="row"><a class="btnlike btn-accent" href="../game-table/?game=${esc(r.g)}"${document.documentElement.classList.contains("embed")?" hidden":""}>Open the map</a><button data-act="glLeave" class="btn-ghost">Leave this game</button></div>`
+    :r?`<div>${gl.st==="on"?esc(S.name||"This character")+" is in "+q(r.n)+", with DM "+esc(r.dm)+". Your Hit Points, conditions, active effects and initiative rolls go to the DM, and the DM's changes come here.":gl.st==="wait"?q(r.n)+": your DM, "+esc(r.dm)+", has to accept you.":esc(gl.err)}</div><div class="row"><a class="btnlike btn-accent" href="../game-table/?game=${esc(r.g)}"${document.documentElement.classList.contains("embed")?" hidden":""}>Open the map</a><button data-act="glLeave" class="btn-ghost">Leave this game</button></div>`
     :S.example?`<div class="muted">Create your character first, then join your DM's game here${glJ()?" with the code "+esc(glJ()):""}.</div>`
     :`<div class="muted">Link this sheet with your DM's Combat Tracker and map: your AC, Hit Points, conditions and initiative follow. Ask your DM for the code of the game.</div><div class="row"><input id="glCode" value="${esc(glJ())}" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="Game code" aria-label="Game code" style="width:150px;text-transform:uppercase;letter-spacing:.08em"><button data-act="glJoin" class="btn-accent">Join with ${esc(S.name||"this character")}</button></div>`;
   if(b._h!==h&&document.activeElement!==$("glCode")){b._h=h;b.innerHTML=h}}
@@ -7222,7 +7237,7 @@ ACT.glShow=()=>{const t=document.querySelector('[data-tab="notes"]');if(t&&t.get
 ACT.glJoin=async()=>{const i=$("glCode");if(!i)return;if(saveT)saveNow();try{const d=await GLK.find(i.value);await GLK.ask(d,{cid:roster.cur,name:(S.name||"").trim()||"Unnamed character",snap:glSnap(),por:await glPor()});i.blur();try{sessionStorage.removeItem("tavern-join")}catch(e){}glOn();toast("Online game","Your DM, "+d.u+", now has to accept you","")}catch(e){toast("Online game",GLK.net(e).message,"","fumble")}};
 ACT.glLeave=async()=>{const r=gl.rec;if(!r)return;glOff();await GLK.leave(r.g);glDraw();toast("Online game","You left “"+r.n+"”. Your character stays as it is.","")};
 {const _sn=saveNow;saveNow=function(){_sn();if(gl.rec&&gl.rec.cid!==roster.cur)glOn();else{glLater();glDraw()}};const _oc=openChar;openChar=function(id){_oc(id);glOn()};
-  const _rr=rollD20;rollD20=function(l,...a){const x=_rr(l,...a);if(/^Initiative/.test(l)&&x){gl.ini={t:x.total,at:Date.now()};glLater()}return x}}
+  const _rr=rollD20;rollD20=function(l,...a){const x=_rr(l,...a);if(/^Initiative/.test(l)&&x){gl.ini={t:x.total,at:Date.now(),q:gl.fk};if($("iniAsk"))$("iniAsk").hidden=true;glLater()}return x}}
 if(GLK){GLK.onChange(glOn);GLK.ready.then(()=>{if(!GLK.me()){glDraw();return}GLK.load().then(()=>glOn(),()=>glOn())});if(Tavern.onChange)Tavern.onChange(()=>glOn())}
 /* the numbers of each character for the Combat Tracker of this browser */
 const STK=RKEY+":st";let stT=0,stL="";
