@@ -1,7 +1,7 @@
 // A small Firestore stand-in that evaluates the real firestore.rules file. POST {op,p,d,u}; GET /ver for changes.
 const http=require("http"),fs=require("fs");
 String.prototype.size=function(){return this.length};String.prototype.matches=function(r){return new RegExp("^(?:"+r+")$").test(this)};
-Array.prototype.size=function(){return this.length};Array.prototype.hasOnly=function(L){return this.every(x=>L.includes(x))};Array.prototype.toList=function(){return this};
+Array.prototype.size=function(){return this.length};Array.prototype.hasOnly=function(L){return this.every(x=>L.includes(x))};/* no toList(): a Set of the real rules has none */
 const W=o=>o===null||typeof o!=="object"||Array.isArray(o)?o:new Proxy(o,{get(t,k){if(typeof k==="symbol")return t[k];if(k==="keys")return ()=>Object.keys(t);if(k==="get")return (a,b)=>a in t?W(t[a]):b;if(k==="size")return ()=>Object.keys(t).length;if(k==="__raw")return t;
   if(k==="diff")return b=>({affectedKeys:()=>{const r=b.__raw;return [...new Set([...Object.keys(t),...Object.keys(r)])].filter(q=>JSON.stringify(t[q])!==JSON.stringify(r[q]))}});if(!(k in t))throw new Error("missing "+k);return W(t[k])}});
 const T=(v,t)=>t==="string"?typeof v==="string":t==="int"?Number.isInteger(v):t==="number"?typeof v==="number":t==="bool"?typeof v==="boolean":(()=>{throw new Error("type "+t)})();

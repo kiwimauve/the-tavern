@@ -159,19 +159,34 @@ service cloud.firestore {
     }
 
     // Anonymous daily counters: stats/<YYYY-MM-DD>. Anyone can add 1 to one counter at a time; only the owner can read.
-    // To count a new tool's visits, add 'v_<tool_folder_with_underscores>' to this list.
+    // To count a new tool's visits, add 'v_<tool_folder_with_underscores>' to this list and to the plusOne() lines below.
     function statKeys() { return ['browsers', 'members', 'signins', 'signups', 'feedback', 'v_home', 'v_character_sheet', 'v_combat_tracker', 'v_game_table']; }
     match /stats/{day} {
+      function plusOne(k) { return request.resource.data.get(k, 0) == resource.data.get(k, 0) + 1; }
       allow read: if isAdmin();
       allow create: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.keys().size() == 1
         && request.resource.data.keys().hasOnly(statKeys())
         && request.resource.data[request.resource.data.keys()[0]] == 1;
+      // exactly one counter changes, and it goes up by 1 (a Set has no toList() in rules, so each counter is checked by name)
       allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(statKeys())
-        && request.resource.data[request.resource.data.diff(resource.data).affectedKeys().toList()[0]]
-           == resource.data.get(request.resource.data.diff(resource.data).affectedKeys().toList()[0], 0) + 1;
+        && (plusOne('browsers')
+          || plusOne('members')
+          || plusOne('signins')
+          || plusOne('signups')
+          || plusOne('feedback')
+          || plusOne('v_home')
+          || plusOne('v_character_sheet')
+          || plusOne('v_combat_tracker')
+          || plusOne('v_game_table'));
       allow delete: if false;
+    }
+
+    // Tells the owner page which rules are published: rules/2 can be read (it is empty) once this version is in place.
+    match /rules/{v} {
+      allow read: if v == '2';
+      allow write: if false;
     }
 
     // Everything else is closed.

@@ -319,7 +319,7 @@
     return Promise.all(o.joined.map(function (r) { return B.del("games/" + r.g + "/moves/" + uid).catch(soft).then(function () { return B.del("games/" + r.g + "/members/" + uid).catch(soft); }); }))
       .then(function () { return o.mine && o.mine.g ? endGame(o.mine.g, o.mine.code) : null; });
   }
-  var inGames = function (fn) { return function (p) { var a = arguments; if (!/^(games|codes)\//.test(p)) return Promise.reject(new Error("path")); return need().then(function () { return B[fn].apply(null, a); }).catch(function (e) { throw mapErr(e); }); }; };
+  var inGames = function (fn) { return function (p) { var a = arguments; if (!/^(games|codes|rules)\//.test(p)) return Promise.reject(new Error("path")); return need().then(function () { return B[fn].apply(null, a); }).catch(function (e) { throw mapErr(e); }); }; };
   api.games = {
     get: inGames("get"), set: inGames("set"), update: inGames("update"), del: inGames("del"), end: endGame,
     watch: function (p, cb, bad) { return B ? B.watch(p, cb, function (e) { if (bad) bad(mapErr(e)); }) : function () {}; },

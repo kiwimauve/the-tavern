@@ -1,8 +1,13 @@
-THE TAVERN: ADDITIONAL BEASTS (beasts-more.json)
+THE TAVERN: ADDITIONAL BEASTS (beasts-more.json) AND CIRCLE OF THE FOREST KINGDOM
 
 The creature statistics in the file beasts-more.json are Open Game Content, used under the Open Game License
 version 1.0a (below). They come from the books named in section 15, through the Open5e project
 (https://open5e.com). They were converted to a compact format and the wording of attacks was adapted.
+
+The druid subclass "Circle of the Forest Kingdom" in the character sheet (its features and spell lists) is also Open
+Game Content, from the Forest Kingdom Campaign Compendium 5e named in section 15. Its wording was shortened and its
+level 2 features were moved to level 3.
+
 Nothing else on this site is designated as Open Game Content by this notice. The Tavern is not affiliated
 with, or endorsed by, the publishers of these books.
 
@@ -29,5 +34,6 @@ Creature Codex. © 2018 Open Design LLC; Authors Wolfgang Baur, Dan Dillon, Rich
 Tome of Beasts 2. Copyright 2020 Open Design LLC; Authors Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, Mike Welham.
 Tome of Beasts 3. ©2022 Open Design LLC. All rights reserved.
 Level Up: Advanced 5th Edition Monstrous Menagerie. Copyright 2021, EN Publishing.
+Forest Kingdom Campaign Compendium 5e © 2017, Legendary Games; Lead Designer Jason Nelson. Authors: Clinton J. Boomer, Benjamin Bruck, Matt Goodall, Tim Hitchcock, N. Jolly, Julian Neale, Jason Nelson, Thomas J. Phillips, Alistair J. Rigg, David N. Ross, Neil Spicer, Todd Stewart, Russ Taylor, Michael D. Welham, Linda Zayas-Palmer.
 The Tavern: additional beasts (beasts-more.json). Copyright 2026, The Tavern.
 END OF LICENSE
