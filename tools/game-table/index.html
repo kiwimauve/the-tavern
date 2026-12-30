@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.5.0">
+<meta name="version" content="1.6.0">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -76,6 +76,7 @@ h1,h2,h3{font-family:var(--display);margin:0}h1{font-size:1.15rem;white-space:no
 #trk{grid-column:2;grid-row:3;width:0;overflow:hidden;border-left:0;background:var(--bg);display:flex;flex-direction:column;position:relative}
 #trk iframe{border:0;flex:1;width:430px;min-height:0;background:var(--bg)}
 #trk .th{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;background:var(--sunk);border-bottom:1px solid var(--line);width:430px}
+#trk .th{gap:8px}#trk .th b{margin-right:auto}#trkWinBtn{padding-left:9px;padding-right:9px}#trkWinBtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #app.trkOn #trk{width:430px;border-left:1px solid var(--line)}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:12px;width:min(560px,100%)}
@@ -98,7 +99,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 @media (max-width:999px){#trk{position:fixed;inset:0;z-index:40;width:100%!important;border:0!important;visibility:hidden;pointer-events:none}#app.trkOn #trk{visibility:visible;pointer-events:auto}#trk iframe,#trk .th{width:100%}#trk .th{padding:8px 10px}#trk .th button{min-height:42px}}
 @media (min-width:1000px){#trk{visibility:hidden}#app.trkOn #trk{visibility:visible}}
 @media (max-width:760px){
-  html.remote #pOrder{max-width:calc(100% - 76px);left:10px;transform:none;padding:5px 8px;gap:4px}html.remote #pOrder span{font-size:.85rem;padding:3px 7px}.lg{display:none}.bar{padding:6px 8px;gap:6px}.bar h1,.bar #ver,.bar #cloud{display:none}.bar button{padding:7px 9px}.bar #mapBtn{flex:1 1 60px;max-width:none;text-align:left}.bar .sp{display:none}
+  html.remote #pOrder{max-width:calc(100% - 76px);left:10px;transform:none;padding:5px 8px;gap:4px}html.remote #pOrder span{font-size:.85rem;padding:3px 7px}.lg{display:none}.bar{padding:6px 8px;gap:6px}.bar h1,.bar #ver,.bar #cloud,.bar #trkWinBtn{display:none}.bar button{padding:7px 9px}.bar #mapBtn{flex:1 1 60px;max-width:none;text-align:left}.bar .sp{display:none}
   #strip{padding:5px 8px;gap:6px}#encPick{max-width:104px;padding:6px 4px}
   #tools{left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));flex-direction:row;justify-content:space-between;gap:0}#tools button{min-width:0;flex:1;padding:5px 1px;font-size:.64rem}
   #prep{left:8px;right:66px;max-width:none;width:auto;justify-content:flex-start;padding:7px 10px;font-size:.88rem}#dock{left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom))}.sheet{max-height:46vh}
@@ -120,6 +121,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
     <button data-act="add" title="Add a token that isn't in the Combat Tracker" aria-label="Add a token">+<span class="lg"> Token</span></button>
     <button data-act="players" title="What your players see">Players</button>
     <button data-act="trk" id="trkBtn" aria-pressed="false" title="Open the Combat Tracker beside the map">Tracker</button>
+    <button data-act="trkWin" id="trkWinBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="display:block"><path d="M10 5H4v15h15v-6M14 4h6v6M20 4l-9 9"/></svg></button>
     <button data-act="opts" aria-label="Settings" title="Settings">⚙</button>
     <span class="tag" id="ver"></span>
   </div>
@@ -134,14 +136,14 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
     <div id="dock"><div id="dockGrip" tabindex="0" role="group" aria-label="Panel: drag to move it" title="Drag to move this panel" hidden><i></i><button id="dkF" data-act="dkFold" aria-expanded="true">Hide</button></div><div id="opt" class="sheet" hidden></div><div id="card" class="sheet" hidden></div></div>
     <div id="pBar" hidden></div>
   </div>
-  <div id="trk"><div class="th"><b id="trkT">Combat Tracker</b><button data-act="trk">Back to the map</button></div></div>
+  <div id="trk"><div class="th"><b id="trkT">Combat Tracker</b><button data-act="trkWin" id="trkWin2" title="For another screen">Own window</button><button data-act="trk">Back to the map</button></div></div>
 </div>
 <div class="modal" id="dlg" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dlgT" id="dlgP"></div></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <a href="../../" id="tavernHome" aria-label="Back to The Tavern home page" title="Back to The Tavern" style="position:fixed;right:10px;bottom:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2a1d14;color:#f0c46a;border:1px solid #a07c45;font:700 13px/1.2 Georgia,serif;text-decoration:none;opacity:.88">&#8962; The Tavern</a>
 <script>
 "use strict";
-const APP_VERSION="1.5.0";
+const APP_VERSION="1.6.0";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -313,7 +315,7 @@ function tellPics(){if(PV||RM||!chan)return;const o={...small};Object.keys(pics)
 function tellCam(){if(!chan)return;chan.postMessage({t:"cam",c:{x:cam.x+W/2/cam.z,y:cam.y+H/2/cam.z,w:W/cam.z,h:H/cam.z}})}
 let camMine=false,pFog="",pFogOk=""; // pFogOk = the map whose fog is really drawn: until then the players see black, never the whole map
 
-if(chan)chan.onmessage=e=>{const d=e.data||{};if(RM)return;if(!PV){if(d.t==="hello"){tellPics();tellFog();chan.postMessage({t:"scene",s:scene()});pWin=true}return}
+if(chan)chan.onmessage=e=>{const d=e.data||{};if(RM)return;if(!PV){if(d.t==="hello"){tellPics();tellFog();chan.postMessage({t:"scene",s:scene()});pWin=pWin||true}return}
   got(d)};
 let pHold=null; // the fog of a map that is not on their screen yet
 function pFogPut(id,i){pHold=null;pFogOk=id;if(i){fogC.width=i.naturalWidth;fogC.height=i.naturalHeight;fogX.drawImage(i,0,0)}else fogX.clearRect(0,0,fogC.width,fogC.height);paint()}
@@ -411,7 +413,7 @@ function nextTurn(back){const m=M();if(linked()){const w=TRK.act(back?"prev":"ne
 
 /* ---------- the Combat Tracker, in a frame beside the map ---------- */
 let frame=null;
-function trkLoad(){if(PV||RM||frame||!st.link)return;frame=document.createElement("iframe");frame.title="Combat Tracker";frame.src="../combat-tracker/?embed=1";frame.onload=()=>{try{TRK=frame.contentWindow.TRK;TRK.on(()=>{pull();tidyTok();drawUi();tellP()});pull();drawUi();tellP()}catch(e){console.error(e);TRK=null}};$("trk").appendChild(frame)}
+function trkLoad(){if(PV||RM||frame||!st.link)return;frame=document.createElement("iframe");frame.title="Combat Tracker";frame.src="../combat-tracker/?embed=1";const f=frame;frame.onload=()=>{if(frame!==f)return;try{TRK=frame.contentWindow.TRK;TRK.on(()=>{pull();tidyTok();drawUi();tellP()});pull();drawUi();tellP()}catch(e){console.error(e);TRK=null}};$("trk").appendChild(frame)}
 function trkDrop(){if(frame)frame.remove();frame=null;TRK=trk=null;trkOpen(false)}
 function pull(){if(TRK)trk=TRK.state(swE)}
 function tidyTok(){if(sel&&!getC(sel))sel=null}
@@ -573,11 +575,12 @@ async function gPub(){if(!ON.up||drag&&drag.k!=="pan"){if(ON.up)gTick();return}i
 let gfT=0;function gFog(){if(!ON.up)return;clearTimeout(gfT);gfT=setTimeout(async()=>{if(!ON.up||prepping()&&!liveM())return;const q=inLive(()=>{const m=M();return !m||fogFor!==m.id||m.fogOn&&!fogBits?null:[m,m.fogOn?fogC.toDataURL("image/png"):""]});if(!q)return;const [m,d]=q,k=m.id+d;if(k===ON.fogV)return;try{await jset(gp("pub/fog"),{t:"fog",id:m.id,d});ON.fogV=k}catch(e){gErr(e)}},700)}
 /* a player's sheet and its creature: "last" is what both sides had. When both changed, the DM's change wins. */
 function setC(c,o){if(!c.own){TRK.set(c.id,o);pull()}else{const q=M().own.find(x=>x.id===c.id);["hp","max","temp","ac","pp","init"].forEach(k=>{if(o[k]!=null)q[k]=o[k]});if(o.dead!=null)q.dead=!!o.dead;if(q.hp>0)delete q.dead;if(o.conds){q.cond={};o.conds.forEach(k=>q.cond[k]=true)}save()}}
+const mSig=c=>csig({hp:c.hp,temp:c.temp,conds:c.conds,exh:c.exh,dead:c.dead});
 function gSync(){if(!ON.up||gSync.in)return;if(liveM()){withLive(gSync);return}gSync.in=true;try{const G=st.game;G.sy=G.sy||{};Object.keys(ON.mem).forEach(u=>{const m=ON.mem[u],c0=gC(m),s=m.c;if(!c0||s.hp==null)return;const seen=num(s.sv)>=num(G.sy[u]);let c=c0;
     const sheetSig=csig(s),x={};if(s.max!==c.max)x.max=s.max;if(s.ac!=null&&s.ac!==c.ac)x.ac=s.ac;if(s.pp!=null&&m.raw!==m.did)x.pp=s.pp;if(!!s.conc!==!!c.conc)x.conc=!!s.conc;
     if(s.ini&&s.ini.at>num((G.ini=G.ini||{})[u])){G.ini[u]=s.ini.at;if(!m.first||Date.now()-s.ini.at<6e5){if(c.init==null||!turnNow().r){x.init=s.ini.t;toast(c.name+" rolled "+s.ini.t+" for initiative")}}}
-    const mine=csig({hp:c.hp,temp:c.temp,conds:c.conds,exh:c.exh,dead:c.dead}),take=()=>{Object.assign(x,{hp:s.hp,temp:s.temp,dead:!!s.dead,conds:s.conds.filter(k=>k!=="Exhaustion"),exh:s.exh});m.last=sheetSig};
-    if(m.id!==c.id){m.id=c.id;if(G.last&&G.last[u]&&!seen){const L=JSON.parse(G.last[u]);Object.assign(x,{hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4]});m.last=G.last[u]}else if(mine!==sheetSig)take();else m.last=mine}
+    const mine=mSig(c),take=()=>{Object.assign(x,{hp:s.hp,temp:s.temp,dead:!!s.dead,conds:s.conds.filter(k=>k!=="Exhaustion"),exh:s.exh});m.last=sheetSig};
+    if(m.id!==c.id){m.id=c.id;if(G.last&&G.last[u]&&!seen){const L=JSON.parse(G.last[u]);Object.assign(x,{hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4]});m.last=G.last[u]}else if(m.base&&mine!==m.base){m.last=m.base;gTick()}/* hurt before the player's answer came back: the DM's change stays */else if(mine!==sheetSig)take();else m.last=mine;m.base=null}
     else if(mine!==m.last){m.last=mine;const v=Math.max(Date.now(),num(G.sy[u])+1);G.sy[u]=v;(G.last=G.last||{})[u]=mine;save();jset(gp("sync/"+u),{v,hp:c.hp,temp:c.temp||0,conds:c.conds.filter(k=>k!=="Exhaustion"),exh:c.exh||0,dead:!!c.dead}).catch(gErr)}
     else if(sheetSig!==m.last&&seen)take();
     m.did=m.raw;m.first=false;if(Object.keys(x).length)setC(c,x)})}finally{gSync.in=false}}
@@ -598,7 +601,7 @@ Object.assign(ACT,{
   async gStart(){const me=GL.me(),n=($("gName").value.trim()||"Our game").slice(0,50),b=document.querySelector("[data-act=gStart]");b.disabled=true;ON.err="";const g=GM().id(20);try{await GM().set("games/"+g,{o:me.uid,n,u:me.username,at:Date.now()});st.game={g,n,code:"",imgs:[],mv:{},sy:{}};st.game.code=await gCode();save();gUp()}catch(e){st.game=null;b.disabled=false;gErr(e)}gDraw()},
   async gCopy(){const t="Join “"+st.game.n+"” on The Tavern: "+invite()+" (code "+st.game.code+")";try{if(navigator.share&&/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);toast("Invitation copied. Paste it in a message to your players")}catch(e){if(e&&e.name==="AbortError")return;toast("Give your players this code: "+st.game.code)}},
   async gNew(){const o=st.game.code;try{st.game.code=await gCode();GM().del("codes/"+o).catch(()=>{});save()}catch(e){gErr(e)}gDraw()},
-  async gOk(u){const m=ON.mem[u];if(!m)return;const who=m.c.name.toLowerCase().slice(0,80);if(!inLive(()=>creatures()).some(c=>c.kind==="pc"&&c.name.toLowerCase()===who))inLive(()=>gAdd(m));drawUi();try{await GM().update(gp("members/"+u),{ok:true,who})}catch(e){gErr(e)}},
+  async gOk(u){const m=ON.mem[u];if(!m)return;const who=m.c.name.toLowerCase().slice(0,80);if(!inLive(()=>creatures()).some(c=>c.kind==="pc"&&c.name.toLowerCase()===who))inLive(()=>{gAdd(m);const c=creatures().find(c=>c.kind==="pc"&&c.name.toLowerCase()===who);if(c)m.base=mSig(c)});drawUi();try{await GM().update(gp("members/"+u),{ok:true,who})}catch(e){gErr(e)}},
   async gNo(u){try{await GM().del(gp("members/"+u));GM().del(gp("moves/"+u)).catch(()=>{});GM().del(gp("sync/"+u)).catch(()=>{});["mv","sy","last","ini"].forEach(k=>{if(st.game[k])delete st.game[k][u]});save()}catch(e){gErr(e)}},
   async gEnd(){if(!ACT.gEnd.ask){ACT.gEnd.ask=true;toast("End “"+st.game.n+"” for everyone? Press again to confirm. Your maps and fights stay");setTimeout(()=>ACT.gEnd.ask=false,5000);return}ACT.gEnd.ask=false;const G=st.game;gDown();st.game=null;save();gDraw();try{await GM().end(G.g,G.code)}catch(e){}},
   join(){joinDlg("")},async joinGo(){const i=$("jCode"),b=document.querySelector("[data-act=joinGo]");$("jErr").textContent="";b.disabled=true;try{const d=await GL.find(i.value),v=(document.querySelector("[name=jC]:checked")||{}).value,s=v?sheets.find(x=>x.cid===v):null,n=s?s.name:$("jName").value.trim().slice(0,40);if(!n){$("jErr").textContent="Choose a character or type a name.";b.disabled=false;return}
@@ -984,6 +987,41 @@ Object.assign(ACT,{
   gNudge(v){const m=M(),[x,y]=v.split(",").map(Number),u=Math.max(1,m.g.s*.02);m.g.ox+=x*u;m.g.oy+=y*u;gridNorm(m);save();drawUi()},
   gFine(v){const m=M(),s=m.g.s*(1+num(v)*.0025);regrid(m,s,m.g.ox,m.g.oy);save();drawUi()}});
 document.addEventListener("toggle",e=>{if(e.target.id==="gFineD")go.fine=e.target.open},true);
+/* ---------- the Combat Tracker in its own window, on another screen when there is one ----------
+   While that window is open it is THE tracker: the frame beside the map is removed and the table talks to the window. */
+let tw=null,twOff=null,twReady=false,twScr=null;
+const twOn=()=>!!tw&&!tw.closed;
+const twFlush=()=>{try{if(TRK&&TRK.flush)TRK.flush()}catch(e){}};
+const twDrop=()=>{if(twOff)try{twOff()}catch(e){}tw=twOff=null;twUi()};
+// called by the tracker's window when it is ready, then every second: a reload of either page finds its way back
+window.gtTrk=w=>{if(!twReady||PV||RM||!st.link||!w.TRK||tw===w&&TRK===w.TRK)return;
+  if(!twOn()||tw===w){twFlush();if(twOff)try{twOff()}catch(e){}if(frame)frame.remove();frame=null;tw=w;TRK=w.TRK;
+    twOff=TRK.on(()=>{pull();tidyTok();drawUi();tellP()});if($("app").classList.contains("trkOn"))_twOpen(false);pull();tidyTok();drawUi();tellP();twUi()}};
+const _twOpen=trkOpen,_twLoad=trkLoad,_twOut=trkDrop;
+trkOpen=on=>{if(on&&!RM&&twOn()){try{tw.focus()}catch(e){}return}_twOpen(on)};
+trkLoad=()=>{twReady=true;if(PV||RM||!st.link)return;if(twOn()){gtTrk(tw);return}_twLoad()};
+trkDrop=()=>{if(twOff){try{twOff()}catch(e){}twOff=null}_twOut();twUi()};
+setInterval(()=>{if(tw&&tw.closed){twDrop();if(!RM&&st.link)trkLoad()}},400);
+addEventListener("pagehide",()=>{if(twOff)try{twOff()}catch(e){}tw=twOff=null});
+/* where to open it: the place it had last time, or all of another screen. Chrome and Edge ask once before they let a site see the other screens. */
+const twAsk=()=>"getScreenDetails" in window&&screen.isExtended;
+async function twScreens(){try{twScr=await getScreenDetails()}catch(e){twScr=null}return twScr}
+function twBox(){let p=null;try{p=JSON.parse(localStorage.getItem("gt-trkWin")||"null")}catch(e){}const inS=(s,x,y)=>x>=s.left-20&&x<s.left+s.width&&y>=s.top-20&&y<s.top+s.height;
+  if(p&&!(Array.isArray(p)&&p.length===4&&p.every(isFinite)&&p[2]>=300&&p[3]>=300))p=null;
+  if(twScr){const cur=twScr.currentScreen,O=twScr.screens.filter(s=>s!==cur);if(O.length){if(p&&O.some(s=>inS(s,p[0],p[1])))return p;
+    let q=null;try{if(pWin&&pWin.closed===false)q=[pWin.screenX+60,pWin.screenY+60]}catch(e){}const s=O.find(s=>!q||!inS(s,q[0],q[1]))||O[0];return [s.availLeft,s.availTop,s.availWidth,s.availHeight-40]}}
+  if(p)return p;const w=Math.min(900,screen.availWidth-80),h=Math.min(850,screen.availHeight-90);return [Math.max(0,(screen.availLeft||0)+screen.availWidth-w-30),(screen.availTop||0)+30,w,h]}
+function twShow(){twFlush();const [x,y,w,h]=twBox().map(Math.round),n=window.open("../combat-tracker/?win=1","tavernTracker",`popup=1,left=${x},top=${y},width=${w},height=${h}`);
+  if(!n){toast("Your browser didn't open the window. Try again, or allow pop-ups for this site.","trkWin","Open it");return}
+  const two=twScr&&twScr.screens.length>1;toast(two?"The tracker is in its own window, on your other screen.":matchMedia("(pointer:coarse)").matches?"The tracker is in its own tab. Both stay linked.":"The tracker is in its own window. Drag it to your other screen; it will open there next time.")}
+Object.assign(ACT,{async trkWin(){if(RM||!st.link)return;if(twOn()){const w=tw;try{w.TRK.flush()}catch(e){}w.close();return}
+  if(twAsk()&&!twScr){let s="prompt";try{s=(await navigator.permissions.query({name:"window-management"})).state}catch(e){}if(s!=="denied")await twScreens()}
+  twShow()}});
+{const _t=ACT.trk;ACT.trk=()=>{if(!RM&&twOn()){trkOpen(true);return}_t()}}
+function twUi(){const b=$("trkWinBtn"),on=twOn(),t=on?"Put the Combat Tracker back beside the map":"Open the Combat Tracker in its own window, for another screen";if(!b)return;const hide=!st.link||!!RM;if(b.hidden!==hide)b.hidden=hide;$("trkWin2").hidden=!!RM;
+  if(b.title!==t){b.title=t;b.setAttribute("aria-label",t);b.setAttribute("aria-pressed",on);$("trkBtn").title=on?"Show the Combat Tracker's window":"Open the Combat Tracker beside the map"}}
+{const _d=drawUi;drawUi=function(){const r=_d.apply(this,arguments);twUi();return r}}
+{const _r=rmUi;rmUi=function(){const r=_r.apply(this,arguments);twUi();return r}}
 /* ---------- start ---------- */
 new ResizeObserver(sizeCv).observe($("stage"));
 (async()=>{$("ver").textContent="v"+APP_VERSION;
