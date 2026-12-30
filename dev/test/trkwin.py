@@ -1,0 +1,50 @@
+import asyncio
+from playwright.async_api import async_playwright
+R=[]
+def ok(n,a,b=True): R.append(a==b); print(("ok  " if a==b else "KO  ")+n,str(a)[:260],"" if a==b else ("expected",b),flush=True)
+U="http://localhost:8765/tools/game-table/"
+async def setup(cx,errs):
+    pg=await cx.new_page(); pg.on("pageerror",lambda e:errs.append("table "+str(e)[:300])); await pg.goto(U); await pg.wait_for_timeout(1200)
+    await pg.set_input_files("#empty [data-file=new]","/home/claude/test/assets/cave 24x16.png"); await pg.wait_for_timeout(600)
+    await pg.evaluate("()=>{TRK.addPc({name:'Aria',max:22,hp:22,ac:15});TRK.addPc({name:'Borin',max:30,hp:30,ac:18});pull();drawUi();save()}"); await pg.wait_for_timeout(600); return pg
+async def pop(pg,sel="#trkWinBtn"):
+    async with pg.expect_popup() as i: await pg.click(sel)
+    w=await i.value; await w.wait_for_load_state(); await pg.wait_for_function("()=>twOn()",timeout=8000); await pg.wait_for_timeout(300); return w
+async def main():
+    async with async_playwright() as p:
+        br=await p.chromium.launch(executable_path="/usr/bin/google-chrome"); errs=[]
+        cx=await br.new_context(viewport={"width":1300,"height":800}); pg=await setup(cx,errs); ev=pg.evaluate; hp="n=>creatures().find(c=>c.name===n).hp"
+        await pg.screenshot(path="/tmp/tw1.png")
+        await pg.click("#trkBtn"); await pg.wait_for_timeout(400); await pg.screenshot(path="/tmp/tw2.png")
+        await ev("()=>{hp(creatures().find(c=>c.name==='Borin').id,2,'dmg')}") # just before opening: not saved yet
+        w=await pop(pg,"#trkWin2"); w.on("pageerror",lambda e:errs.append("win "+str(e)[:300])); await pg.screenshot(path="/tmp/tw3.png")
+        ok("frame gone, panel closed",[await pg.locator("#trk iframe").count(),await ev("()=>$('app').classList.contains('trkOn')"),await ev("()=>TRK===tw.TRK")],[0,False,True])
+        ok("last change kept",[await ev(hp,"Borin"),await w.evaluate("()=>E().list.find(c=>c.name==='Borin').hp")],[28,28])
+        ok("no home link in the window",await w.evaluate("()=>getComputedStyle($('tavernHome')).display"),"none")
+        await w.evaluate("()=>TRK.hp(E().list.find(c=>c.name==='Aria').id,5,'dmg')"); await pg.wait_for_timeout(150); ok("window → table at once",await ev(hp,"Aria"),17)
+        await ev("()=>{hp(creatures().find(c=>c.name==='Aria').id,4,'heal')}"); ok("table → window at once",await w.evaluate("()=>E().list.find(c=>c.name==='Aria').hp"),21)
+        await ev("()=>{creatures().forEach((c,i)=>setC(c,{init:20-i}))}"); await ev("()=>nextTurn()"); await pg.wait_for_timeout(200); ok("next turn from the table",[await w.evaluate("()=>E().round"),await ev("()=>turnNow().r")],[1,1]); await w.screenshot(path="/tmp/tw4.png")
+        ok("same after the 300 ms save",await ev("()=>{return new Promise(r=>setTimeout(()=>r(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('dnd-2024-dm-v1')))).encs),500)).then(e=>Object.values(e)[0].list.map(c=>c.hp))}"),[21,28])
+        await w.reload(); await pg.wait_for_timeout(1800); ok("window reloaded: linked again",[await ev("()=>TRK===tw.TRK"),await ev(hp,"Aria")],[True,21]); await w.evaluate("()=>TRK.hp(E().list.find(c=>c.name==='Aria').id,1,'dmg')"); await pg.wait_for_timeout(150); ok("still live",await ev(hp,"Aria"),20)
+        await pg.reload(); await pg.wait_for_timeout(2800); ok("table reloaded: finds the window",[await ev("()=>twOn()&&TRK===tw.TRK"),await pg.locator("#trk iframe").count()],[True,0]); await w.evaluate("()=>TRK.hp(E().list.find(c=>c.name==='Aria').id,1,'dmg')"); await pg.wait_for_timeout(150); ok("live",await ev(hp,"Aria"),19)
+        n=len(cx.pages); await pg.click("#trkBtn"); await pg.wait_for_timeout(200); ok("Tracker button shows the window, no panel",[len(cx.pages)==n,await ev("()=>$('app').classList.contains('trkOn')")],[True,False])
+        await w.evaluate("()=>{document.querySelector('[data-act=view],[data-v=social]')&&0;SOC.view('social')}"); await ev("()=>{sel=creatures()[0].id;ACT.trkTurn()}"); await pg.wait_for_timeout(200); ok("turn window opens there",await w.locator("#turnDlg").is_visible())
+        await w.evaluate("()=>TRK.hp(E().list.find(c=>c.name==='Borin').id,8,'dmg')"); await pg.click("#trkWinBtn"); await pg.wait_for_timeout(1800); ok("button again: back beside the map",[w.is_closed(),await pg.locator("#trk iframe").count(),await ev("()=>!twOn()&&TRK===frame.contentWindow.TRK"),await ev(hp,"Borin")],[True,1,True,20])
+        await pg.click("#trkBtn"); ok("panel works",await pg.locator("#trk iframe").is_visible()); await pg.click("#trk .th [data-act=trk]")
+        w=await pop(pg); await w.evaluate("()=>TRK.hp(E().list.find(c=>c.name==='Borin').id,3,'dmg')"); await w.close(run_before_unload=True); await pg.wait_for_timeout(1800); ok("window closed by hand: nothing lost",[await pg.locator("#trk iframe").count(),await ev(hp,"Borin")],[1,17])
+        w=await pop(pg); await pg.click("[data-act=opts]"); await pg.click("#oLink"); await pg.wait_for_timeout(300); ok("link off",[await ev("()=>TRK"),await pg.locator("#trkWinBtn").is_visible(),w.is_closed()],[None,False,False]); await pg.wait_for_timeout(1200); ok("stays off",await ev("()=>TRK"),None); await pg.click("#oLink"); await pg.wait_for_timeout(500); ok("link on: the window again",await ev("()=>TRK===tw.TRK&&!frame"))
+        await w.close(); await pg.close(); w2=None
+        pg=await cx.new_page(); await pg.goto("http://localhost:8765/tools/combat-tracker/"); await pg.wait_for_timeout(700); ok("tracker alone: as before",await pg.evaluate("()=>[!document.documentElement.classList.contains('embed'),E().list.length]"),[True,2]); await cx.close()
+        # browser blocks the window
+        cx=await br.new_context(viewport={"width":820,"height":1180},is_mobile=True,has_touch=True,color_scheme="dark"); pg=await setup(cx,errs); await pg.evaluate("()=>{window._o=window.open;window.open=()=>null}"); await pg.click("#trkWinBtn"); await pg.wait_for_timeout(400); ok("blocked: says so, with a button",await pg.locator("#toast [data-act=trkWin]").count(),1); ok("tracker still there",await pg.evaluate("()=>!!frame&&!!TRK")); await pg.evaluate("()=>{window.open=window._o}")
+        w=await pop(pg,"#toast [data-act=trkWin]"); await pg.screenshot(path="/tmp/tw5.png"); ok("bar fits on a tablet",await pg.evaluate("()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.bar').scrollWidth<=innerWidth"))
+        # the window is another tab, hidden
+        for x in (w,): await x.evaluate("()=>Object.defineProperty(document,'hidden',{get:()=>true})")
+        await pg.evaluate("()=>{hp(creatures()[0].id,3,'dmg')}"); await pg.wait_for_timeout(30); ok("hidden tab: saved and told at once",await pg.evaluate("()=>[creatures()[0].hp,Object.values(JSON.parse(localStorage.getItem('dnd-2024-dm-v1')).encs)[0].list.find(c=>c.id===creatures()[0].id).hp]"),[creat:=await pg.evaluate("()=>creatures()[0].hp")]*2); await cx.close()
+        cx=await br.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True); pg=await setup(cx,errs); ok("phone: not in the bar, in the panel",[await pg.locator("#trkWinBtn").is_visible()],[False]); await pg.click("#trkBtn"); await pg.wait_for_timeout(300); ok("panel button",await pg.locator("#trkWin2").is_visible()); await pg.screenshot(path="/tmp/tw6.png"); await cx.close(); await br.close()
+        # two screens
+        br=await p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--screen-info={0,0 1600x900}{1600,0 1280x720}"]); cx=await br.new_context(no_viewport=True); cd=await br.new_browser_cdp_session(); T=await cd.send("Target.getTargets"); pg=await setup(cx,errs); T=[t for t in (await cd.send("Target.getTargets"))["targetInfos"] if "game-table" in t["url"]]; await cd.send("Browser.grantPermissions",{"permissions":["windowManagement"],"origin":"http://localhost:8765","browserContextId":T[0]["browserContextId"]}); ext=await pg.evaluate("()=>[screen.isExtended,'getScreenDetails' in window]"); print("screens",ext)
+        w=await pop(pg); await pg.wait_for_timeout(500); b=await w.evaluate("()=>[screenX,screenY,outerWidth,outerHeight]"); print("window at",b,await pg.locator("#toast").inner_text()); ok("on the other screen",b[0]>=1600)
+        await w.evaluate("()=>resizeTo(700,600)"); await w.wait_for_timeout(400); await w.evaluate("()=>moveTo(1700,50)"); await w.wait_for_timeout(1300); b0=await w.evaluate("()=>[screenX,screenY,outerWidth]"); print("moved to",b0); await pg.click("#trkWinBtn"); await pg.wait_for_timeout(1500); w=await pop(pg); await pg.wait_for_timeout(400); b=await w.evaluate("()=>[screenX,screenY,outerWidth]"); print(b,await pg.evaluate("()=>localStorage.getItem('gt-trkWin')")); ok("same place next time",[b0[0]>1650 and abs(b[0]-b0[0])<30,abs(b[2]-700)<60],[True,True])
+        ok("errors",errs,[]); print(sum(R),"/",len(R)); await br.close()
+asyncio.run(main())

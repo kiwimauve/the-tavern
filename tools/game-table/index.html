@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.6.0">
+<meta name="version" content="1.7.0">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -143,7 +143,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 <a href="../../" id="tavernHome" aria-label="Back to The Tavern home page" title="Back to The Tavern" style="position:fixed;right:10px;bottom:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2a1d14;color:#f0c46a;border:1px solid #a07c45;font:700 13px/1.2 Georgia,serif;text-decoration:none;opacity:.88">&#8962; The Tavern</a>
 <script>
 "use strict";
-const APP_VERSION="1.6.0";
+const APP_VERSION="1.7.0";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -558,15 +558,21 @@ const GL=window.GameLink,GM=()=>Tavern.games,ON={up:false,un:[],mem:{},busy:fals
 const gp=k=>"games/"+st.game.g+"/"+k,jset=(p,o)=>GM().set(p,{json:JSON.stringify(o),updated:Date.now()});
 const csig=o=>JSON.stringify([o.hp,o.temp||0,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0].concat(o.dead?[1]:[]));
 const gErr=e=>{ON.err=GL.net(e).message;gDraw()};
-function gUp(){if(PV||RM||ON.up||!st.game||!GL||!GL.me())return;ON.up=true;ON.err="";const g=st.game.g;
+/* the game is the same as the one of the Combat Tracker: shared in this browser, and only one page at a time links the sheets (this one, when it is open) */
+const GK="dnd-2024-table-v1:game";
+function gShare(x){const me=GL&&GL.me();if(me)try{localStorage.setItem(GK,JSON.stringify(Object.assign({uid:me.uid,at:Date.now()},x)))}catch(e){}}
+function gAdopt(){const me=GL&&GL.me();if(PV||RM||!me)return;let k=null;try{k=JSON.parse(localStorage.getItem(GK)||"null")}catch(e){}const G=st.game;if(k&&k.uid===me.uid){if(k.end){if(G&&G.g===k.g){gDown();st.game=null;save();gDraw()}return}if(!G){st.game={g:k.g,n:k.n,code:k.code,imgs:[],mv:{},sy:{}};save();return}if(G.g===k.g){if(G.code!==k.code){G.code=k.code;save();gDraw()}return}}if(G)gShare({g:G.g,code:G.code,n:G.n})}
+window.addEventListener("storage",e=>{if(e.key===GK&&!PV&&!RM){gAdopt();gUp();gDraw()}});
+function gLock(){if(!navigator.locks||ON.rel)return;ON.rel=()=>{};navigator.locks.request("tavern-dm",{steal:true},()=>new Promise(r=>{if(ON.up)ON.rel=r;else r()})).catch(()=>{}).then(()=>{ON.rel=null})}
+function gUp(){gAdopt();if(PV||RM||ON.up||!st.game||!GL||!GL.me())return;ON.up=true;ON.err="";const g=st.game.g;
   ON.un.push(GM().watchList(gp("members"),L=>{if(!st.game||st.game.g!==g)return;const seen=new Set();L.forEach(({id,data})=>{seen.add(id);let c={};try{c=JSON.parse(data.c)}catch(e){}const m=ON.mem[id]||(ON.mem[id]={first:true});const fresh=m.c===undefined;Object.assign(m,{ok:data.ok,who:data.who,user:data.user,c,raw:data.c});
       if(data.p&&c.name){const k="s:"+c.name.toLowerCase();if(small[k]!==data.p){small[k]=data.p;delete IMG["m"+k];tellPics()}}if(fresh&&!data.ok&&!($("gBox")&&!$("dlg").hidden))toast(c.name+" ("+data.user+") wants to join","players","See")});
     Object.keys(ON.mem).forEach(k=>{if(!seen.has(k))delete ON.mem[k]});gSync();gDraw();gTick();drawUi()},gErr));
   ON.un.push(GM().watchList(gp("moves"),L=>L.forEach(({id,data})=>gMove(id,data)),gErr));gTick();gFog()}
-function gDown(){ON.un.forEach(f=>f());Object.assign(ON,{up:false,un:[],mem:{},scene:"",fogV:"",pics:"",err:""})}
+function gDown(){ON.un.forEach(f=>f());if(ON.rel)ON.rel();Object.assign(ON,{up:false,un:[],mem:{},scene:"",fogV:"",pics:"",err:""})}
 /* the creature of a player in the fight that is open, by its name */
 const gC=m=>m&&m.ok&&m.who?inLive(()=>creatures()).find(c=>c.kind==="pc"&&c.name.toLowerCase()===m.who)||null:null;
-function gTick(){if(!ON.up)return;clearTimeout(ON.t);ON.t=setTimeout(()=>{gSync();gPub()},450)}
+function gTick(){if(!ON.up)return;if(M()){if(!ON.rel)gLock()}else if(ON.rel)ON.rel();/* without a map there is no fight here: the tracker keeps the link */clearTimeout(ON.t);ON.t=setTimeout(()=>{gSync();gPub()},450)}
 async function gPub(){if(!ON.up||drag&&drag.k!=="pan"){if(ON.up)gTick();return}if(ON.busy){ON.again=true;return}const s=scene(),lm=liveM()||M();ON.busy=true;const g=st.game.g;try{
     if(s){delete s.meas;s.diag=st.diag;s.own={};Object.keys(ON.mem).forEach(u=>{const c=gC(ON.mem[u]);if(c&&lm.tok[c.id])s.own[u]=c.id});
       const m=lm;if(m.img&&!m.lib){let e=(st.game.imgs=st.game.imgs||[]).find(x=>x.id===m.img);if(!e){const u=await kGet("img:"+m.img)||await cloudImg(m);if(u){const n=Math.ceil(u.length/CHUNK);for(let i=0;i<n;i++)await GM().set(gp("pub/img-"+m.img+"-"+i),{json:u.slice(i*CHUNK,(i+1)*CHUNK),updated:Date.now()});if(!st.game||st.game.g!==g)return;e={id:m.img,n};st.game.imgs.push(e);while(st.game.imgs.length>4){const o=st.game.imgs.shift();for(let i=0;i<o.n;i++)GM().del(gp("pub/img-"+o.id+"-"+i)).catch(()=>{})}save()}}if(e)s.map.n=e.n}
@@ -577,7 +583,7 @@ let gfT=0;function gFog(){if(!ON.up)return;clearTimeout(gfT);gfT=setTimeout(asyn
 function setC(c,o){if(!c.own){TRK.set(c.id,o);pull()}else{const q=M().own.find(x=>x.id===c.id);["hp","max","temp","ac","pp","init"].forEach(k=>{if(o[k]!=null)q[k]=o[k]});if(o.dead!=null)q.dead=!!o.dead;if(q.hp>0)delete q.dead;if(o.conds){q.cond={};o.conds.forEach(k=>q.cond[k]=true)}save()}}
 const mSig=c=>csig({hp:c.hp,temp:c.temp,conds:c.conds,exh:c.exh,dead:c.dead});
 function gSync(){if(!ON.up||gSync.in)return;if(liveM()){withLive(gSync);return}gSync.in=true;try{const G=st.game;G.sy=G.sy||{};Object.keys(ON.mem).forEach(u=>{const m=ON.mem[u],c0=gC(m),s=m.c;if(!c0||s.hp==null)return;const seen=num(s.sv)>=num(G.sy[u]);let c=c0;
-    const sheetSig=csig(s),x={};if(s.max!==c.max)x.max=s.max;if(s.ac!=null&&s.ac!==c.ac)x.ac=s.ac;if(s.pp!=null&&m.raw!==m.did)x.pp=s.pp;if(!!s.conc!==!!c.conc)x.conc=!!s.conc;
+    const sheetSig=csig(s),x={};if(s.max!==c.max)x.max=s.max;if(s.ac!=null&&s.ac!==c.ac)x.ac=s.ac;if(m.raw!==m.did){if(s.pp!=null&&s.pp!==c.pp)x.pp=s.pp;if(!c.own&&s.ib!=null)Object.assign(x,{initB:s.ib,ins:s.ins,inv:s.inv})}if(!!s.conc!==!!c.conc)x.conc=!!s.conc;
     if(s.ini&&s.ini.at>num((G.ini=G.ini||{})[u])){G.ini[u]=s.ini.at;if(!m.first||Date.now()-s.ini.at<6e5){if(c.init==null||!turnNow().r){x.init=s.ini.t;toast(c.name+" rolled "+s.ini.t+" for initiative")}}}
     const mine=mSig(c),take=()=>{Object.assign(x,{hp:s.hp,temp:s.temp,dead:!!s.dead,conds:s.conds.filter(k=>k!=="Exhaustion"),exh:s.exh});m.last=sheetSig};
     if(m.id!==c.id){m.id=c.id;if(G.last&&G.last[u]&&!seen){const L=JSON.parse(G.last[u]);Object.assign(x,{hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4]});m.last=G.last[u]}else if(m.base&&mine!==m.base){m.last=m.base;gTick()}/* hurt before the player's answer came back: the DM's change stays */else if(mine!==sheetSig)take();else m.last=mine;m.base=null}
@@ -598,17 +604,17 @@ function gDraw(){const b=$("gBox");if(!b)return;const G=st.game,me=GL&&GL.me();l
   if(ON.err)h+=`<div style="color:var(--bad)">${esc(ON.err)}</div>`;setHTML(b,h)}
 async function gCode(){const G=st.game,me=GL.me();for(let i=0;i<6;i++){const c=GM().id(6);try{await GM().set("codes/"+c,{g:G.g,o:me.uid,n:G.n,u:me.username,at:Date.now()});return c}catch(e){if(e.code!=="not_granted"||i===5)throw e}}}
 Object.assign(ACT,{
-  async gStart(){const me=GL.me(),n=($("gName").value.trim()||"Our game").slice(0,50),b=document.querySelector("[data-act=gStart]");b.disabled=true;ON.err="";const g=GM().id(20);try{await GM().set("games/"+g,{o:me.uid,n,u:me.username,at:Date.now()});st.game={g,n,code:"",imgs:[],mv:{},sy:{}};st.game.code=await gCode();save();gUp()}catch(e){st.game=null;b.disabled=false;gErr(e)}gDraw()},
+  async gStart(){const me=GL.me(),n=($("gName").value.trim()||"Our game").slice(0,50),b=document.querySelector("[data-act=gStart]");b.disabled=true;ON.err="";const g=GM().id(20);try{await GM().set("games/"+g,{o:me.uid,n,u:me.username,at:Date.now()});st.game={g,n,code:"",imgs:[],mv:{},sy:{}};st.game.code=await gCode();save();gShare({g,code:st.game.code,n});gUp()}catch(e){st.game=null;b.disabled=false;gErr(e)}gDraw()},
   async gCopy(){const t="Join “"+st.game.n+"” on The Tavern: "+invite()+" (code "+st.game.code+")";try{if(navigator.share&&/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);toast("Invitation copied. Paste it in a message to your players")}catch(e){if(e&&e.name==="AbortError")return;toast("Give your players this code: "+st.game.code)}},
-  async gNew(){const o=st.game.code;try{st.game.code=await gCode();GM().del("codes/"+o).catch(()=>{});save()}catch(e){gErr(e)}gDraw()},
+  async gNew(){const o=st.game.code;try{st.game.code=await gCode();GM().del("codes/"+o).catch(()=>{});save();gShare({g:st.game.g,code:st.game.code,n:st.game.n})}catch(e){gErr(e)}gDraw()},
   async gOk(u){const m=ON.mem[u];if(!m)return;const who=m.c.name.toLowerCase().slice(0,80);if(!inLive(()=>creatures()).some(c=>c.kind==="pc"&&c.name.toLowerCase()===who))inLive(()=>{gAdd(m);const c=creatures().find(c=>c.kind==="pc"&&c.name.toLowerCase()===who);if(c)m.base=mSig(c)});drawUi();try{await GM().update(gp("members/"+u),{ok:true,who})}catch(e){gErr(e)}},
   async gNo(u){try{await GM().del(gp("members/"+u));GM().del(gp("moves/"+u)).catch(()=>{});GM().del(gp("sync/"+u)).catch(()=>{});["mv","sy","last","ini"].forEach(k=>{if(st.game[k])delete st.game[k][u]});save()}catch(e){gErr(e)}},
-  async gEnd(){if(!ACT.gEnd.ask){ACT.gEnd.ask=true;toast("End “"+st.game.n+"” for everyone? Press again to confirm. Your maps and fights stay");setTimeout(()=>ACT.gEnd.ask=false,5000);return}ACT.gEnd.ask=false;const G=st.game;gDown();st.game=null;save();gDraw();try{await GM().end(G.g,G.code)}catch(e){}},
+  async gEnd(){if(!ACT.gEnd.ask){ACT.gEnd.ask=true;toast("End “"+st.game.n+"” for everyone? Press again to confirm. Your maps and fights stay");setTimeout(()=>ACT.gEnd.ask=false,5000);return}ACT.gEnd.ask=false;const G=st.game;gDown();st.game=null;save();gShare({g:G.g,end:true});gDraw();try{await GM().end(G.g,G.code)}catch(e){}},
   join(){joinDlg("")},async joinGo(){const i=$("jCode"),b=document.querySelector("[data-act=joinGo]");$("jErr").textContent="";b.disabled=true;try{const d=await GL.find(i.value),v=(document.querySelector("[name=jC]:checked")||{}).value,s=v?sheets.find(x=>x.cid===v):null,n=s?s.name:$("jName").value.trim().slice(0,40);if(!n){$("jErr").textContent="Choose a character or type a name.";b.disabled=false;return}
       const por=s&&s.por?await new Promise(r=>{const m=new Image();m.onload=()=>r(square(m,160));m.onerror=()=>r("");m.src=s.por}):"";const rec=await GL.ask(d,{cid:s?s.cid:"",name:n,snap:{name:n},por});close_();rmEnter(rec)}catch(e){$("jErr").textContent=GL.net(e).message;b.disabled=false}},
   enter(g){const r=GL.mine().find(x=>x.g===g);if(r){close_();rmEnter(r)}},rmHome(){close_();rmExit()},async rmLeave(){const r=RM&&RM.rec;close_();rmExit();if(r){await GL.leave(r.g);toast("You left “"+r.n+"”")}},rmMe(){const t=rmMine();if(t)rmFocus(t);else toast("Your token isn't on the map yet")},rmTool(v){tool=v;meas=null;drawUi();paint()}
 });
-function gAdd(m){const o={name:m.c.name,ac:m.c.ac,max:m.c.max,hp:m.c.hp,pp:m.c.pp};if(st.link&&TRK){TRK.addPc(o,swE);pull();drawUi();tellP()}else if(M())addOwn({name:o.name,kind:"pc",hp:o.hp||0,max:o.max||0},1)}
+function gAdd(m){const o={name:m.c.name,ac:m.c.ac,max:m.c.max,hp:m.c.hp,pp:m.c.pp,initB:m.c.ib,ins:m.c.ins,inv:m.c.inv};if(st.link&&TRK){TRK.addPc(o,swE);pull();drawUi();tellP()}else if(M())addOwn({name:o.name,kind:"pc",hp:o.hp||0,max:o.max||0},1)}
 document.addEventListener("change",async e=>{const u=e.target.dataset&&e.target.dataset.gw;if(!u||!ON.mem[u])return;const m=ON.mem[u];let who=e.target.value;if(who==="+"){gAdd(m);who=m.c.name.toLowerCase()}try{await GM().update(gp("members/"+u),{who})}catch(x){gErr(x)}});
 
 /* ---------- online game, the player's side: the scene comes from the DM; the only thing sent is where this player's own token goes ---------- */

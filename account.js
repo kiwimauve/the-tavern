@@ -307,7 +307,7 @@
   /* ---------- online games of the Game Table: games/<id>, codes/<CODE> (see firestore.rules) ---------- */
   var toLeave = null;
   function jsonOf(p) { return B.get(p).then(function (d) { try { return d ? JSON.parse(d.json) : null; } catch (e) { return null; } }, function () { return null; }); }
-  function gamesOf(uid) { return Promise.all([jsonOf("tools/game-table/" + uid + "/state"), jsonOf("tools/game-table/" + uid + "/games")]).then(function (r) { return { mine: r[0] && r[0].st && r[0].st.game, joined: (r[1] && r[1].L) || [] }; }); }
+  function gamesOf(uid) { return Promise.all([jsonOf("tools/game-table/" + uid + "/state"), jsonOf("tools/game-table/" + uid + "/games")]).then(function (r) { var k = null; try { k = JSON.parse(localStorage.getItem("dnd-2024-table-v1:game") || "null"); } catch (e) {} return { mine: r[0] && r[0].st && r[0].st.game || (k && k.uid === uid && !k.end ? k : null), joined: (r[1] && r[1].L) || [] }; }); }
   function endGame(g, code) {
     var b = "games/" + g + "/", soft = function () {};
     return (code ? B.del("codes/" + code).catch(soft) : Promise.resolve())
