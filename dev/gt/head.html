@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="1.7.0">
+<meta name="version" content="1.8.0">
 <title>D&amp;D 2024 Game Table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@ h1,h2,h3{font-family:var(--display);margin:0}h1{font-size:1.15rem;white-space:no
 #trk{grid-column:2;grid-row:3;width:0;overflow:hidden;border-left:0;background:var(--bg);display:flex;flex-direction:column;position:relative}
 #trk iframe{border:0;flex:1;width:430px;min-height:0;background:var(--bg)}
 #trk .th{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;background:var(--sunk);border-bottom:1px solid var(--line);width:430px}
-#trk .th{gap:8px}#trk .th b{margin-right:auto}#trkWinBtn{padding-left:9px;padding-right:9px}#trkWinBtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#trk .th{gap:8px}#trk .th b{margin-right:auto}html:not(.remote) #trkBtn::after{content:" \2197";content:" \2197" / ""}
 #app.trkOn #trk{width:430px;border-left:1px solid var(--line)}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:12px;width:min(560px,100%)}
@@ -99,7 +99,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
 @media (max-width:999px){#trk{position:fixed;inset:0;z-index:40;width:100%!important;border:0!important;visibility:hidden;pointer-events:none}#app.trkOn #trk{visibility:visible;pointer-events:auto}#trk iframe,#trk .th{width:100%}#trk .th{padding:8px 10px}#trk .th button{min-height:42px}}
 @media (min-width:1000px){#trk{visibility:hidden}#app.trkOn #trk{visibility:visible}}
 @media (max-width:760px){
-  html.remote #pOrder{max-width:calc(100% - 76px);left:10px;transform:none;padding:5px 8px;gap:4px}html.remote #pOrder span{font-size:.85rem;padding:3px 7px}.lg{display:none}.bar{padding:6px 8px;gap:6px}.bar h1,.bar #ver,.bar #cloud,.bar #trkWinBtn{display:none}.bar button{padding:7px 9px}.bar #mapBtn{flex:1 1 60px;max-width:none;text-align:left}.bar .sp{display:none}
+  html.remote #pOrder{max-width:calc(100% - 76px);left:10px;transform:none;padding:5px 8px;gap:4px}html.remote #pOrder span{font-size:.85rem;padding:3px 7px}.lg{display:none}.bar{padding:6px 8px;gap:6px}.bar h1,.bar #ver,.bar #cloud{display:none}.bar button{padding:7px 9px}.bar #mapBtn{flex:1 1 60px;max-width:none;text-align:left}.bar .sp{display:none}
   #strip{padding:5px 8px;gap:6px}#encPick{max-width:104px;padding:6px 4px}
   #tools{left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));flex-direction:row;justify-content:space-between;gap:0}#tools button{min-width:0;flex:1;padding:5px 1px;font-size:.64rem}
   #prep{left:8px;right:66px;max-width:none;width:auto;justify-content:flex-start;padding:7px 10px;font-size:.88rem}#dock{left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom))}.sheet{max-height:46vh}
@@ -120,8 +120,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
     <span class="tag" id="cloud">This browser</span>
     <button data-act="add" title="Add a token that isn't in the Combat Tracker" aria-label="Add a token">+<span class="lg"> Token</span></button>
     <button data-act="players" title="What your players see">Players</button>
-    <button data-act="trk" id="trkBtn" aria-pressed="false" title="Open the Combat Tracker beside the map">Tracker</button>
-    <button data-act="trkWin" id="trkWinBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="display:block"><path d="M10 5H4v15h15v-6M14 4h6v6M20 4l-9 9"/></svg></button>
+    <button data-act="trk" id="trkBtn" aria-pressed="false" title="Open the Combat Tracker in its own window">Tracker</button>
     <button data-act="opts" aria-label="Settings" title="Settings">⚙</button>
     <span class="tag" id="ver"></span>
   </div>
@@ -136,7 +135,7 @@ html.remote .bar [data-act=add],html.remote .bar [data-act=players],html.remote 
     <div id="dock"><div id="dockGrip" tabindex="0" role="group" aria-label="Panel: drag to move it" title="Drag to move this panel" hidden><i></i><button id="dkF" data-act="dkFold" aria-expanded="true">Hide</button></div><div id="opt" class="sheet" hidden></div><div id="card" class="sheet" hidden></div></div>
     <div id="pBar" hidden></div>
   </div>
-  <div id="trk"><div class="th"><b id="trkT">Combat Tracker</b><button data-act="trkWin" id="trkWin2" title="For another screen">Own window</button><button data-act="trk">Back to the map</button></div></div>
+  <div id="trk"><div class="th"><b id="trkT">Combat Tracker</b><button data-act="trk">Back to the map</button></div></div>
 </div>
 <div class="modal" id="dlg" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dlgT" id="dlgP"></div></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>

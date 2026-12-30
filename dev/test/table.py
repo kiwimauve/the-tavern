@@ -57,8 +57,10 @@ async def main():
         await pg.click("[data-act=tool][data-v=area]"); await pg.click("[data-act=aFt][data-v='15']"); q=await ev("()=>{const r=cv.getBoundingClientRect(),[x,y]=scr(14,4);return [x+r.left,y+r.top]}"); await pg.mouse.click(*q); await pg.wait_for_timeout(150)
         ok("sphere catches",await ev("()=>inIt(M().areas[0]).map(c=>c.name)"),["Goblin Warrior 1","Goblin Warrior 2","Goblin Warrior 3"]); await pg.screenshot(path="/tmp/gt5.png")
         await pg.fill("#aDmg","9"); await pg.locator("[data-act=aHit]").nth(1).click(); await pg.wait_for_timeout(100); ok("half damage",await ev("()=>creatures().find(c=>c.name==='Goblin Warrior 1').hp"),6)
-        await pg.click("[data-act=aSave]"); await pg.wait_for_timeout(500); ok("saves window with those three",await fr.evaluate("()=>[!document.getElementById('svDlg').hidden,sv.pick.size]"),[True,3]); await pg.screenshot(path="/tmp/gt6.png")
-        await fr.evaluate("()=>TRK.close()"); await pg.click("#trkBtn")
+        
+        async with pg.expect_popup() as pi: await pg.click("[data-act=aSave]")
+        w=await pi.value; await pg.wait_for_function("()=>twOn()&&!twPend"); await pg.wait_for_timeout(400); ok("saves window with those three",await w.evaluate("()=>[!document.getElementById('svDlg').hidden,sv.pick.size]"),[True,3]); await pg.screenshot(path="/tmp/gt6.png")
+        await w.close(run_before_unload=True); await pg.wait_for_timeout(1500); fr=[x for x in pg.frames if "combat-tracker" in x.url][0]
         ok("20 ft sphere = 52 squares, 15 ft cone, 15 ft cube = 9",await ev("()=>[cellsOf({k:'sphere',x:10,y:10,ft:20}).length,cellsOf({k:'cone',x:10,y:10,a:0,ft:15}).length,cellsOf({k:'cube',x:10.5,y:10.5,ft:15}).length,cellsOf({k:'line',x:10,y:10.5,a:0,ft:30}).length]"),[52,4,9,6])
         # measure + diagonals
         ok("distances",await ev("()=>{const a=[feet(4,3),feet(4,4)];st.diag='10';a.push(feet(4,4),feet(5,2));st.diag='5';return a}"),[20,20,30,30])

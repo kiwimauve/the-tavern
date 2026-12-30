@@ -104,11 +104,11 @@ function hp(id,n,how){const c=getC(id);n=Math.max(0,Math.floor(num(n)));if(!c||!
   else{undoPush();const o=M().own.find(q=>q.id===id);let kill=0;if(how==="heal"){o.hp=Math.min(o.max,o.hp+n);delete o.dead}else if(how==="temp")o.temp=Math.max(o.temp||0,n);else{const a=Math.min(o.temp||0,n);const left=n-a-o.hp;if(o.kind==="pc"&&!o.dead&&left>=o.max){kill=left;o.dead=true}o.temp=(o.temp||0)-a;o.hp=Math.max(0,o.hp-(n-a))}lastHp={own:true};txt=o.name+(how==="heal"?" heals: ":how==="temp"?": Temporary HP "+o.temp+". ":" takes "+n+": ")+o.hp+" / "+o.max+" HP"+(kill?" · instant death! "+kill+" damage left over":o.dead?" · dead":o.hp<=0?" · down!":"");save()}
   drawUi();toast(txt,"hpUndo")}
 function cond(id,k){const c=getC(id);if(!c)return;if(!c.own)TRK.cond(id,k);else{undoPush();const o=M().own.find(q=>q.id===id);o.cond=o.cond||{};o.cond[k]=!o.cond[k];save()}drawUi()}
-function nextTurn(back){const m=M();if(linked()){const w=TRK.act(back?"prev":"next");pull();if(w)trkOpen(true);const id=turnNow().id;sel=id&&m&&m.tok[id]?id:null;selArea=null;save();drawUi();if(sel)focusOn(sel);return}
+function nextTurn(back){const m=M();if(linked()){const w=TRK.act(back?"prev":"next");pull();if(w)twDo(()=>TRK.act(back?"prev":"next"),true);const id=turnNow().id;sel=id&&m&&m.tok[id]?id:null;selArea=null;save();drawUi();if(sel)focusOn(sel);return}
   if(!m)return;const L=creatures().filter(c=>c.kind!=="obj"),I=L.filter(c=>c.init!=null),O=I.length?I:L;if(!O.length)return;let i=O.findIndex(c=>c.id===m.turn.id);if(!m.turn.r){m.turn={r:1,id:O[0].id}}else{let n=O.length;do{i+=back?-1:1;if(i>=O.length){i=0;m.turn.r++}if(i<0){if(m.turn.r<=1){i=0;break}i=O.length-1;m.turn.r--}}while(--n>0&&(O[i].dead||O[i].kind!=="pc"&&O[i].max>0&&O[i].hp<=0));m.turn.id=O[i].id}
   sel=m.tok[m.turn.id]?m.turn.id:null;save();drawUi();if(sel)focusOn(sel)}
 
-/* ---------- the Combat Tracker, in a frame beside the map ---------- */
+/* ---------- the Combat Tracker, in a hidden frame (its window: app11.js) ---------- */
 let frame=null;
 function trkLoad(){if(PV||RM||frame||!st.link)return;frame=document.createElement("iframe");frame.title="Combat Tracker";frame.src="../combat-tracker/?embed=1";const f=frame;frame.onload=()=>{if(frame!==f)return;try{TRK=frame.contentWindow.TRK;TRK.on(()=>{pull();tidyTok();drawUi();tellP()});pull();drawUi();tellP()}catch(e){console.error(e);TRK=null}};$("trk").appendChild(frame)}
 function trkDrop(){if(frame)frame.remove();frame=null;TRK=trk=null;trkOpen(false)}
