@@ -307,7 +307,7 @@
   /* ---------- online games of the Game Table: games/<id>, codes/<CODE> (see firestore.rules) ---------- */
   var toLeave = null;
   function jsonOf(p) { return B.get(p).then(function (d) { try { return d ? JSON.parse(d.json) : null; } catch (e) { return null; } }, function () { return null; }); }
-  function gamesOf(uid) { return Promise.all([jsonOf("tools/game-table/" + uid + "/state"), jsonOf("tools/game-table/" + uid + "/games")]).then(function (r) { var k = null; try { k = JSON.parse(localStorage.getItem("dnd-2024-table-v1:game") || "null"); } catch (e) {} return { mine: r[0] && r[0].st && r[0].st.game || (k && k.uid === uid && !k.end ? k : null), joined: (r[1] && r[1].L) || [] }; }); }
+  function gamesOf(uid) { return Promise.all([jsonOf("tools/game-table/" + uid + "/state"), jsonOf("tools/game-table/" + uid + "/games")]).then(function (r) { var k = null; try { k = JSON.parse(localStorage.getItem("dnd-2024-table-v1:game") || "null"); } catch (e) {} var s = r[0] && r[0].st || {}, L = [s.game, k && k.uid === uid && !k.end ? k : null].concat(s.games || []), o = null; try { o = JSON.parse(localStorage.getItem("dnd-2024-table-v1:games") || "null"); } catch (e) {} if (o && o.uid === uid) L = L.concat(o.L || []); var seen = {}; L = L.filter(function (x) { if (!x || !x.g || seen[x.g]) return false; seen[x.g] = 1; return true; }); return { mine: L, joined: (r[1] && r[1].L) || [] }; }); }
   function endGame(g, code) {
     var b = "games/" + g + "/", soft = function () {};
     return (code ? B.del("codes/" + code).catch(soft) : Promise.resolve())
@@ -317,7 +317,7 @@
   function leaveGames(uid) {
     var o = toLeave || { joined: [] }, soft = function () {}; toLeave = null;
     return Promise.all(o.joined.map(function (r) { return B.del("games/" + r.g + "/moves/" + uid).catch(soft).then(function () { return B.del("games/" + r.g + "/members/" + uid).catch(soft); }); }))
-      .then(function () { return o.mine && o.mine.g ? endGame(o.mine.g, o.mine.code) : null; });
+      .then(function () { return Promise.all((o.mine || []).map(function (m) { return endGame(m.g, m.code); })); });
   }
   var inGames = function (fn) { return function (p) { var a = arguments; if (!/^(games|codes|rules)\//.test(p)) return Promise.reject(new Error("path")); return need().then(function () { return B[fn].apply(null, a); }).catch(function (e) { throw mapErr(e); }); }; };
   api.games = {

@@ -7,7 +7,7 @@ const twFlush=()=>{try{if(TRK&&TRK.flush)TRK.flush()}catch(e){}};
 const twDrop=()=>{if(twOff)try{twOff()}catch(e){}tw=twOff=null;twUi()};
 // called by the tracker's window when it is ready, then every second: a reload of either page finds its way back
 window.gtTrk=w=>{if(!twReady||PV||RM||!st.link||!w.TRK||tw===w&&TRK===w.TRK)return;
-  if(!twOn()||tw===w){twFlush();if(twOff)try{twOff()}catch(e){}if(frame)frame.remove();frame=null;tw=w;TRK=w.TRK;
+  if(!twOn()||tw===w){twFlush();if(twOff)try{twOff()}catch(e){}if(frame)frame.remove();frame=null;tw=w;TRK=w.TRK;if(st.game&&TRK.game)TRK.game(st.game);
     twOff=TRK.on(()=>{pull();tidyTok();drawUi();tellP()});if(trkEmb())_twOpen(false);pull();tidyTok();drawUi();tellP();twUi();const f=twPend;twPend=null;if(f){f();pull();drawUi()}}};
 const _twOpen=trkOpen,_twLoad=trkLoad,_twOut=trkDrop;
 trkOpen=on=>{if(on&&!RM){twGo();return}_twOpen(on)};

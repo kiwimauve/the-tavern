@@ -112,7 +112,7 @@ function nextTurn(back){const m=M();if(linked()){const w=TRK.act(back?"prev":"ne
 
 /* ---------- the Combat Tracker, in a hidden frame (its window: app11.js) ---------- */
 let frame=null;
-function trkLoad(){if(PV||RM||frame||!st.link)return;frame=document.createElement("iframe");frame.title="Combat Tracker";frame.src="../combat-tracker/?embed=1";const f=frame;frame.onload=()=>{if(frame!==f)return;try{TRK=frame.contentWindow.TRK;TRK.on(()=>{pull();tidyTok();drawUi();tellP()});pull();drawUi();tellP()}catch(e){console.error(e);TRK=null}};$("trk").appendChild(frame)}
+function trkLoad(){if(PV||RM||frame||!st.link)return;frame=document.createElement("iframe");frame.title="Combat Tracker";frame.src="../combat-tracker/?embed=1";const f=frame;frame.onload=()=>{if(frame!==f)return;try{TRK=frame.contentWindow.TRK;if(st.game&&TRK.game)TRK.game(st.game);TRK.on(()=>{pull();tidyTok();drawUi();tellP()});pull();drawUi();tellP()}catch(e){console.error(e);TRK=null}};$("trk").appendChild(frame)}
 function trkDrop(){if(frame)frame.remove();frame=null;TRK=trk=null;trkOpen(false)}
 function pull(){if(TRK)trk=TRK.state(swE)}
 function tidyTok(){if(sel&&!getC(sel))sel=null}

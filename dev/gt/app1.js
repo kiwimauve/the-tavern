@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION="1.12.0";
+const APP_VERSION="1.13.0";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -27,12 +27,12 @@ const kDel=async k=>{delete mem[k];try{await kv("readwrite",s=>s.delete(k))}catc
    st.maps: {id,name,img,w,h,g:{s,ox,oy,show,tone},fogOn,fogV,tok:{creature id:{x,y,sz,h}},own:[creatures of the table itself],areas:[],turn:{r,id}}
    Positions and sizes are in squares, from the corner of the grid; g is in pixels of the picture. */
 let st={v:1,updated:0,cur:"",link:true,diag:"5",names:true,maps:[]},pics={};
-const M=()=>st.maps.find(m=>m.id===st.cur)||st.maps[0]||null;
+const M=()=>st.maps.find(m=>m.id===st.cur)||(st.cur==="-"?null:st.maps[0])||null; // "-": this game has no map yet
 let tool="move",sel=null,selArea=null,meas=null,here=false,RM=null; // here: this window shows the players' view; RM: this person plays in someone else's game
 let ao={k:"sphere",ft:20,c:0},fo={mode:"reveal",ft:10,box:false},go={n:0};
 let saveT;
 function save(){st.updated=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{kSet("state",JSON.parse(JSON.stringify(st)));cloudQ("state")},300);tellP();if(!PV&&!RM)envTick()}
-async function boot(){const s=await kGet("state");if(s&&s.maps)st=Object.assign(st,s);pics=(await kGet("pics"))||{};if(!M())st.cur="";else st.cur=M().id}
+async function boot(){const s=await kGet("state");if(s&&s.maps)st=Object.assign(st,s);pics=(await kGet("pics"))||{};if(!M())st.cur=st.cur==="-"&&st.maps.length?"-":"";else st.cur=M().id}
 
 /* ---------- pictures ---------- */
 const IMG={};
@@ -53,7 +53,7 @@ async function addMapFile(f,into){if(!f)return;if(!/^image\//.test(f.type||"imag
   const M0=M();toast("Looking for a grid in your picture…");for(let i=0;i<40&&!mapImg(M0);i++)await new Promise(r=>setTimeout(r,100));const q=M()===M0?gridAuto(M0):null;if(q){gridUse(M0,q);M0.g.show=false;save();drawUi();toast("Your picture already has a grid: ours was matched to it, "+Math.round(M0.w/M0.g.s*10)/10+" × "+Math.round(M0.h/M0.g.s*10)/10+" squares, and hidden. Check it with Grid");return}
   if(!g.sure){setTool("grid");toast("Line the grid up with your map: set the squares across, or draw a box over a few squares")}}
 function newMap(o){const s=o.w/o.cols,m={id:uid(),name:o.name,img:o.img||"",w:o.w,h:o.h,bg:o.bg||"",g:{s,ox:0,oy:0,show:o.grid!==false,tone:o.tone||"dark"},fogOn:!!o.fog,fogV:0,tok:{},own:[],areas:[],turn:{r:0,id:null},made:Date.now()};if(o.lib){m.lib=o.lib;m.env=o.env;if(o.alt)m.alt=o.alt;if(o.start)m.start=o.start}
-  st.maps.push(m);openMap(m.id);if(o.img&&!o.lib)cloudQ("img:"+m.id);return m}
+  if(st.game)m.game=st.game.g;st.maps.push(m);openMap(m.id);if(o.img&&!o.lib)cloudQ("img:"+m.id);return m}
 
 /* ---------- creatures: the Combat Tracker's fight, then the table's own tokens ---------- */
 let TRK=null,trk=null; // TRK: the tracker's functions, trk: its last state
