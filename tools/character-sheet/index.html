@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.54.0">
+<meta name="version" content="1.55.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -788,7 +788,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.54.0";
+const APP_VERSION="1.55.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -4877,7 +4877,7 @@ const TM_KEY="dnd-2024-turnmode";
 let fight=null; // this fight: "on" (helper used), "off" (played without), null (no fight yet)
 function tmMode(){let v="ask";try{v=localStorage.getItem(TM_KEY)||"ask"}catch(e){}return v==="off"?"never":v==="on"?"always":["ask","always","never"].includes(v)?v:"ask"}
 function setMode(v){try{localStorage.setItem(TM_KEY,v)}catch(e){}}
-const turnOn=()=>{const m=tmMode();return m==="always"||(m==="ask"&&fight==="on")};
+const turnOn=()=>tmMode()==="always"||fight==="on"; // "never" only stops the question: the button near Initiative still opens it
 
 const cl=k=>S.classes.filter(c=>c.cls===k).reduce((m,c)=>Math.max(m,cLvl(c)),0);
 const sub=k=>(S.classes.find(c=>c.cls===k)||{}).sub||"";
@@ -4928,6 +4928,15 @@ function end(){
 }
 function newFight(f){rngReset();round=0;reaction=true;T=null;panelOpen=false;fight=f;const p=$("turnPanel");if(p)p.hidden=true;document.body.classList.remove("turnOpen")}
 function endFight(){newFight(null)}
+/* the fight closed with "End fight", kept for the button that reopens the helper; the next initiative forgets it */
+let lastFight=null;
+function helperOpen(v){
+  if(T||turnOn()){ACT.turnStart();return}
+  const go=()=>{const L=lastFight;lastFight=null;newFight("on");if(!turnOn()){toast("Turn helper ready","It opens when your DM starts the fight","");return}
+    if(L&&v==="last"){round=L.round;reaction=L.reaction;if(L.T){T=L.T;ACT.turnStart();return}}
+    const cb=typeof gl!=="undefined"&&gl&&gl.cb;if(cb&&cb.on&&!cb.t){toast("Turn helper ready","It opens on your turn","");return}begin()};
+  if(lastFight&&v===undefined){kxAsk("Turn helper","You ended the last fight on turn "+lastFight.round+".",[["last","Go back to that fight","Same turn, with what you already used"],["new","Start a new fight","The round counter starts again at 1"]],w=>{helperOpen(w);refresh()});return}
+  go()}
 /* A Beast form can have several speeds (Fly, Swim, Climb, Burrow). You use one at a time; switching keeps what you already moved. A Dash adds the speed in use. */
 const MVN={w:"Walk",c:"Climb",s:"Swim",f:"Fly",b:"Burrow"},mvList=b=>b&&b.sp?["w","c","s","f","b"].filter(k=>b.sp[k]):[];
 const mvNow=()=>{const b=shapeNow(),L=mvList(b);if(!L.length)return "";const v=S.shape.mv;return L.includes(v)?v:L.reduce((a,k)=>b.sp[k]>b.sp[a]?k:a)};
@@ -5057,11 +5066,12 @@ function effSync(on){const nb=document.querySelector('[data-act="effRound"]');co
 function renderTurn(){
   ensureUi();
   const on=turnOn();effSync(on);
+  {const h=$("thOpen");if(h){h.hidden=!!(T&&panelOpen);h.textContent=T?"Show the turn helper (turn "+round+")":on?"▶ Start turn "+(round+1):lastFight?"Reopen the turn helper":"Open the turn helper";h.title=T?"Your turn is still open: show it again":on?"See everything you can do this turn":"See what you can do on your turn, without rolling initiative again"}}
   const tg=$("turnModeSeg");if(tg)tg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===tmMode())));
   if(!on){const b=$("turnBtn"),c=$("reactChip");if(b)b.hidden=true;if(c)c.hidden=true;return}
   if($("turnBtn"))$("turnBtn").hidden=false;
   const chip=$("reactChip");if(chip){chip.hidden=!round;chip.className=reaction?"":"used";chip.textContent=reaction?"Reaction ✓":"Reaction ✗";chip.title=reaction?"Reaction available until your next turn. Click when you use it.":"Reaction used. It comes back at the start of your next turn."}
-  const b=$("turnBtn");if(b){b.textContent=T?"Turn "+round:"▶ Start turn";b.title=T?"Show your turn":"Start your turn: see everything you can do"}
+  const b=$("turnBtn");if(b){b.textContent=T?(panelOpen?"Turn "+round:"Show turn "+round):"▶ Start turn";b.title=T?"Show your turn":"Start your turn: see everything you can do"}
   if(!T||!panelOpen)return;
   const p=$("turnPanel"),body=p.querySelector(".tb"),st=body.scrollTop;
   try{renderRail()}catch(e){console.error(e)}
@@ -5119,7 +5129,8 @@ Object.assign(ACT,{
   turnMode:v=>{setMode(v);if(v==="never"){endFight(true)}toast({ask:"Turn helper: ask at initiative",always:"Turn helper: always",never:"Turn helper: never"}[v],{ask:"When you roll initiative, a window asks if you want it for that fight.",always:"▶ Start turn is always in the top bar. Rolling initiative starts a new fight.",never:"The sheet works as usual. Change it back here in Notes and backup."}[v],"")},
   initYes:v=>{const rem=$("initRemember")&&$("initRemember").checked;$("initDlg").hidden=true;if(rem)setMode("always");newFight("on");if(v==="now")begin();else toast("Turn helper ready","Click ▶ Start turn in the top bar when your turn comes","")},
   initNo:()=>{const rem=$("initRemember")&&$("initRemember").checked;$("initDlg").hidden=true;if(rem)setMode("never");endFight(true);fight="off";toast("Playing without the turn helper","For this fight. "+(rem?"Change it in Notes and backup.":"You'll be asked again next time you roll initiative."),"")},
-  turnEndFight:()=>{endFight(true);toast("Fight over","Rolling initiative starts the next one","")},
+  turnEndFight:()=>{const L=round?{T,round,reaction}:null;endFight(true);lastFight=L;toast("Fight over","Rolling initiative starts the next one. Closed by mistake? Reopen it near Initiative","")},
+  helperOpen:()=>helperOpen(),
   turnStart:()=>{if(T){panelOpen=true;$("turnPanel").hidden=false;document.body.classList.add("turnOpen");renderTurn();return}begin()},
   turnHide:()=>{panelOpen=false;$("turnPanel").hidden=true;document.body.classList.remove("turnOpen")},
   turnEnd:()=>end(),
@@ -5343,7 +5354,7 @@ function clash(){const b=$("initRoll");if(!b)return 0;
   d.innerHTML=`<svg viewBox="-32 -32 64 64"><g class="sl">${sw}</g><g class="sr">${sw}</g><path class="sp" d="M0-16l2.5 7 7.5 1-6 4.5 2 7.5L0 0l-6 4.5 2-7.5-6-4.5 7.5-1Z"/></svg>`;
   document.body.appendChild(d);b.classList.remove("clash");void b.offsetWidth;b.classList.add("clash");
   setTimeout(()=>{d.remove();b.classList.remove("clash")},900);return 750}
-(function(){const b=$("initRoll");if(!b)return;b.classList.add("initBig");b.setAttribute("aria-label","Roll initiative");
+(function(){const b=$("initRoll");if(!b)return;{const h=document.createElement("button");h.id="thOpen";h.dataset.act="helperOpen";h.style.alignSelf="flex-start";h.textContent="Open the turn helper";b.parentNode.insertAdjacentElement("afterend",h)}b.classList.add("initBig");b.setAttribute("aria-label","Roll initiative");
   const n=b.nextElementSibling;if(n&&n.textContent.trim()==="Initiative")n.hidden=true})();
 // Effect source: from you (default) or from someone else (a Bless from an ally…).
 // Only your own effects count as your Concentration.
@@ -7872,7 +7883,7 @@ function xcList(){const e=$("xcList");if(!e)return;const L=Object.values(XC);e.h
 {const _r=renderLists;renderLists=function(){const r=_r.apply(this,arguments);xcList();return r};xcList()}
 // Rolling initiative: ask whether to use the turn helper for this fight.
 const _init=ACT.init;
-ACT.init=(...a)=>{const r=_init(...a);const wait=clash();const m=tmMode();
+ACT.init=(...a)=>{lastFight=null;const r=_init(...a);const wait=clash();const m=tmMode();
   if(m==="always")newFight("on");
   else if(m==="ask")setTimeout(()=>{$("initDlgV").textContent=r&&r.total!=null?r.total:"";$("initRemember").checked=false;$("initDlg").hidden=false;setTimeout(()=>{const b=$("initDlg").querySelector(".btn-accent");if(b)b.focus()},0)},wait);
   return r};

@@ -50,7 +50,7 @@ function join(L){let s="";const T=L.map(x=>typeof x==="string"?x:x.t);
   return s.replace(/\bO (Hit Points|feet)/g,"0 $1").replace(/\bSpeed is O\b/g,"Speed is 0").replace(/([+−-]\d)([a-z]{3})/g,"$1 $2").replace(/\s+([.,;:)])/g,"$1").replace(/ {2,}/g," ").trim()}
 const HEAD=/^l[eé]v[a-z.]{1,3}\s+(\d{1,2})\s*[:;.]\s*(\S.*)$/i;
 /* a sentence that is only a few capitalized words is the name of a benefit: "Drain Magic Item." */
-const SUBH=/(^|[.!?:)”"]\s+|\n)((?:[A-Z][\w'’+-]*)(?: (?:of|the|and|to|a|an|in|with|or|for|[A-Z][\w'’+-]*)){0,5})( \([^)]{2,60}\))?\. ?(?=[A-Z])/g;
+const SUBH=/(^|[.!?:)”"]\s+|\n)((?:[A-Z][\w'’+-]*)(?: (?:of|the|and|to|a|an|in|with|or|for|\d\+|[A-Z][\w'’+-]*)){0,6})( \([^)]{2,60}\))?\. ?(?=[A-Z])/g;
 const NOTSUB=/^(Rest|Long Rest|Short Rest|DC|Hit|AC|Trigger|Response)$/;
 function split(t){const out=[],re=new RegExp(SUBH.source,"g");let m,last=0,n="";while((m=re.exec(t))){if(NOTSUB.test(m[2]))continue;out.push([n,t.slice(last,m.index+m[1].length).trim()]);n=m[2];last=re.lastIndex}out.push([n,t.slice(last).trim()]);return out.filter(([a,b],i)=>a||b||!i)}
 /* the text as shown: each benefit on its own line */
@@ -130,11 +130,13 @@ function read(txt,ref){
       if(m){cur={l:+m[1],n:fixT(m[2]),L:[]};out.push(cur);continue}
       if(!sub&&cur&&x.box&&!x.i&&L[i-1].box&&x.pg===L[i-1].pg&&x.box[1]-L[i-1].box[3]>=40&&/^[A-Z]{5,}/.test(x.t)){cur=null;continue} // a box beside the rules
       if(NEWT(x,i)||sub&&!cur&&/^(You gain the following|When you |Whenever )/.test(x.t)){cur={l:0,n:"",L:[],q:1};out.push(cur)}
-      if(cur){if(/^\W*\w{0,5}LASS$/i.test(x.t)||sub&&x.t.toUpperCase()===sub.toUpperCase()&&x.t.replace(/[^A-Z]/g,"").length>x.t.length/2)continue;cur.L.push(x);if(x.box&&x.box[2]-x.box[0]>420&&L.filter(y=>y.b===x.b).length>12)cur.w=1}}
+      if(cur){if(/^\W*\w{0,6}LASS$/i.test(x.t)&&/[A-Z]{2}/.test(x.t)||sub&&x.t.toUpperCase()===sub.toUpperCase()&&x.t.replace(/[^A-Z]/g,"").length>x.t.length/2)continue;cur.L.push(x);if(x.box&&x.box[2]-x.box[0]>420&&L.filter(y=>y.b===x.b).length>12)cur.w=1}}
     return out}
   const first=starts.find(x=>x[1]>=0),endC=Math.min(S0>=0?S0:L.length,first?first[1]:L.length);
   const pack=(f,sub)=>{const t=pretty(join(f.L)).slice(0,9000),r={l:f.l,n:f.n,t};if(f.q||f.w)r.q=1;if(f.w)chk.push(["feat",(sub?sub+", ":"")+f.n+": two columns of the page are mixed in its text."]);return r};
   d.feats=feats(0,endC,"").map(f=>{const b=(TF[f.l]||[]).find(x=>nk(x).startsWith(nk(f.n))||near(nk(x),nk(f.n))>.8);if(b)f.n=title(b);return pack(f,"")});
+  /* a feature that the level table announces, and whose text the scan lost */
+  Object.keys(TF).forEach(l=>TF[l].forEach(x=>{if(/subclass|ability score|epic boon/i.test(x)||d.feats.some(f=>f.l===+l&&near(nk(f.n),nk(x))>.7))return;const n=title(x);if(/^[A-Z][A-Za-z' -]{4,40}$/.test(n)){d.feats.push({l:+l,n,t:"",q:1});chk.push(["feat","Level "+l+": the level table names \""+n+"\", but its text wasn't found. Type it from your book."])}}));
   const RAW={};starts.forEach(([n,i],k)=>{if(i<0){d.subs[n]={feats:[],sp:[]};chk.push(["subs","The text of "+n+" wasn't found."]);return}const nx=starts.slice(k+1).find(x=>x[1]>=0);let e=nx?nx[1]:at(/^(This new spells? appears|These new spells)/i,i);if(e<0)e=L.length;while(!nx&&/^SPELLS?$/i.test((L[e-1]||{}).t||""))e--;RAW[n]=feats(i,e,n)});
   const lvs=(()=>{const c={};Object.values(RAW).forEach(F=>new Set(F.filter(f=>f.l).map(f=>f.l)).forEach(l=>c[l]=(c[l]||0)+1));const n=Object.keys(RAW).length;return Object.keys(c).map(Number).filter(l=>c[l]>=Math.max(1,n/2.5)).sort((a,b)=>a-b)})();
   Object.entries(RAW).forEach(([n,F])=>{
