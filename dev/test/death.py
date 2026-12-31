@@ -15,7 +15,7 @@ async def main():
             ok("said in the log and the toast",await ev("()=>[log[0].det.includes('Instant death! 24 damage left over'),document.getElementById('toast').textContent.includes('Instant death')]"),[True,True]); await pg.evaluate("()=>document.getElementById('health').scrollIntoView({block:'start'})"); await pg.wait_for_timeout(100); await pg.screenshot(path=f"/tmp/de1_{nm}.png")
             ok("tile and card say Dead",[await ev("()=>document.querySelector('#health .ht.dead').textContent.includes('Dead')"),await pg.locator("[data-act=undead]").count()],[True,1])
             await ev("()=>set({temp:10})"); ok("Temporary HP absorb first: 57 leaves 23",await hit(57),[0,False]); await ev("()=>set({temp:10})"); ok("58 leaves 24: dead",await hit(58),[0,True])
-            await ev("()=>set({hp:0})"); ok("already at 0: 23 more = a failed death save",[await hit(23),await ev("()=>log[0].det.includes('1 failed death save')")],[[0,False],True]); ok("already at 0: 24 more kills",await hit(24),[0,True])
+            await ev("()=>set({hp:0})"); ok("already at 0: 23 more = a failed death save",[await hit(23),await ev("()=>log[0].det.includes('1 death save failure')")],[[0,False],True]); ok("already at 0: 24 more kills",await hit(24),[0,True])
             await pg.click("[data-act=undead]"); ok("Not dead: alive at 0",await ev("()=>[C('Mektor').hp,!!C('Mektor').dead]"),[0,False])
             await ev("()=>set({hp:5})"); await hit(40); ok("healing brings back",[await hit(1,"heal"),await ev("()=>log[0].label")],[[1,False],"Mektor is back to life"])
             ok("a monster never needs it",await hit(500,who="Ogre"),[0,False]); await ev("()=>{C('Ogre').hp=68;render()}")

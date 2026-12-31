@@ -47,3 +47,12 @@ function twUi(){const b=$("trkBtn"),t=RM?"Open your character sheet":twOn()?"Sho
 document.addEventListener("input",e=>{if(e.target.id==="cdN"){condN=Math.max(0,Math.floor(num(e.target.value)));document.querySelectorAll(".cdP button").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.v)===condN))}});
 {const _d=drawUi;drawUi=function(){const r=_d.apply(this,arguments);twUi();return r}}
 {const _r=rmUi;rmUi=function(){const r=_r.apply(this,arguments);twUi();return r}}
+/* the chat (chat.js): the DM with the players of the game in use, or a player with the DM. The text of a new message is not shown on the DM's table: players may be looking at this screen */
+const chatL=()=>`💬<span class="lg"> Chat</span>`;
+function chatSync(){const b=$("chatBtn");if(!window.Chat)return;const me=GL&&GL.me(),r=RM&&RM.st==="on"&&RM.rec;if(PV||!me){Chat.stop();b.hidden=PV||!!RM}else if(RM){if(r)Chat.start({role:"player",g:r.g,n:r.n,who:r.dm,foot:()=>r.cid?`<p class="mlE" style="padding:4px">Kept in the notes of your character sheet.</p>`:""});else Chat.stop();b.hidden=!r}
+  else{if(st.game)Chat.start({role:"dm",g:st.game.g,n:st.game.n,quiet:isP,hush:true});else Chat.stop();b.hidden=false}Chat.badge(b,chatL())}
+ACT.chat=()=>Chat.toggle();if(window.Chat)Chat.on(()=>Chat.badge($("chatBtn"),chatL()));
+{const _d=drawUi;drawUi=function(){const r=_d.apply(this,arguments);chatSync();return r}}
+{const _r=rmUi;rmUi=function(){const r=_r.apply(this,arguments);chatSync();return r}}
+{const _g=gDraw;gDraw=function(){const r=_g.apply(this,arguments);chatSync();return r}}
+{const _x=rmExit;rmExit=function(){const r=_x.apply(this,arguments);chatSync();return r}}

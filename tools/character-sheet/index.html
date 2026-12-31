@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.55.0">
+<meta name="version" content="1.56.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -421,6 +421,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 <script src="../../account.js"></script>
 <script src="../../feedback.js"></script>
 <script src="../../game-link.js"></script>
+<script src="../../chat.js"></script>
 <script src="../../effects-link.js"></script>
 <script src="../../class-import.js"></script>
 <style>#glTag.call{background:var(--accent);color:var(--accent-ink);font-weight:700}html.embed #tavernDock,html.embed #tavernHome{display:none!important}#glBox a{text-decoration:none}#glTag{cursor:pointer;border-color:var(--accent);color:var(--accent);background:none;font:inherit;font-size:.75rem;border-radius:99px;padding:2px 9px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.phone #glTag{max-width:78px;padding:2px 7px}</style>
@@ -788,7 +789,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.55.0";
+const APP_VERSION="1.56.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -4852,6 +4853,7 @@ html.wide .bar .wrap{flex-wrap:wrap!important}
 .nbEd .row2{display:grid;grid-template-columns:1fr 160px 200px;gap:10px}
 @media (max-width:700px){.nbEd .row2{grid-template-columns:1fr 1fr}.nbEd .row2>:first-child{grid-column:1/-1}}
 .nbEd textarea{min-height:260px;resize:vertical;line-height:1.5}
+.hoBox{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:12px;background:var(--sunk)}.hoBox img{max-width:100%;max-height:420px;object-fit:contain;align-self:flex-start;border-radius:8px;cursor:zoom-in}.hoTx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.05rem;line-height:1.5}.hoF{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding-top:10px}
 .nbEd .foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .nbEd .saved{font-size:.8rem;color:var(--muted);margin-right:auto}
 `;
@@ -6223,7 +6225,7 @@ function nbData(){let ch=false;
 const nbFolderName=id=>id?((nbGet().folders.find(f=>f.id===id)||{}).name||"Unsorted"):"Unsorted";
 function nbSorted(list){return list.slice().sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))||(b.u||0)-(a.u||0))}
 function nbVisible(){const q=NB.q.trim().toLowerCase();let L=nbGet().notes;
-  if(q)return nbSorted(L.filter(n=>(n.t+"\n"+n.b).toLowerCase().includes(q)));
+  if(q)return nbSorted(L.filter(n=>(n.t+"\n"+(n.h?n.h.x+"\n":"")+n.b).toLowerCase().includes(q)));
   if(NB.folder!=="all")L=L.filter(n=>(n.f||"")===NB.folder);
   return nbSorted(L)}
 function nbDate(d){if(!d)return "";const [y,m,x]=d.split("-").map(Number);if(!y)return d;return new Date(y,m-1,x).toLocaleDateString("en-CA",{year:"numeric",month:"short",day:"numeric"})}
@@ -6245,21 +6247,21 @@ function nbRender(){const p=nbEnsurePanel();if(!p||!S)return;
       <div class="row2"><label class="f">Title<input data-nb="t" value="${esc(note.t)}" maxlength="120"></label>
       <label class="f">Date<input type="date" data-nb="d" value="${esc(note.d||"")}"></label>
       <label class="f">Folder<select data-nb="f"><option value="">Unsorted</option>${F.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>`<option value="${esc(f.id)}"${note.f===f.id?" selected":""}>${esc(f.name)}</option>`).join("")}</select></label></div>
-      <label class="f">Notes<textarea data-nb="b" rows="14" placeholder="What happened this session: places, people, loot, clues, quests…">${esc(note.b)}</textarea></label>
+      ${note.h?hoHtml(note.h):""}<label class="f">${note.h?"Your own notes on it":"Notes"}<textarea data-nb="b" rows="${note.h?6:14}"${note.h?' style="min-height:120px"':""} placeholder="${note.h?"What you think it means, who gave it to you, what to do next…":"What happened this session: places, people, loot, clues, quests…"}">${esc(note.b)}</textarea></label>
       <div class="foot"><span class="saved" id="nbSaved">Saved automatically</span><button class="btn-bad" data-act="nbDel">Delete this note</button><button class="btn-accent" data-act="nbBack">Done</button></div></div>`;
   }else{
     const L=nbVisible(),fid=NB.folder,isF=!NB.q&&fid!=="all"&&fid!=="";
     const title=NB.q?`Search: “${esc(NB.q)}”`:fid==="all"?"All notes":esc(nbFolderName(fid));
     main=`<div class="nbBar">${NB.ren&&isF?`<input data-nb="ren" value="${esc(nbFolderName(fid))}" aria-label="Folder name" maxlength="60" style="flex:1"><button class="btn-accent" data-act="nbRenameOk">Rename</button><button class="btn-ghost" data-act="nbRenameNo">Cancel</button>`
       :`<h3>${title} <span class="muted" style="font-weight:400;font-size:.85rem">${L.length} note${L.length===1?"":"s"}</span></h3>${isF?`<button class="btn-ghost" data-act="nbRename">Rename</button><button class="btn-ghost" data-act="nbFolderDel">Delete folder</button>`:""}`}</div>`
-      +(L.length?`<ul class="nbList">${L.map(n=>`<li><button class="nbItem" data-act="nbOpen" data-v="${esc(n.id)}"><span class="t">${esc(n.t||"Untitled")}<span class="d">${esc(nbDate(n.d))}</span>${(NB.q||fid==="all")?`<span class="fd">${esc(nbFolderName(n.f))}</span>`:""}</span><div class="x">${esc(String(n.b||"").replace(/\s+/g," ").slice(0,140))||"<i>Empty</i>"}</div></button></li>`).join("")}</ul>`
+      +(L.length?`<ul class="nbList">${L.map(n=>`<li><button class="nbItem" data-act="nbOpen" data-v="${esc(n.id)}"><span class="t">${n.h?(n.h.i?"🖼 ":"📜 "):""}${esc(n.t||"Untitled")}<span class="d">${esc(nbDate(n.d))}</span>${(NB.q||fid==="all")?`<span class="fd">${esc(nbFolderName(n.f))}</span>`:""}</span><div class="x">${esc(String((n.h?n.h.x+" ":"")+(n.b||"")).replace(/\s+/g," ").trim().slice(0,140))||(n.h?"<i>Picture from your DM</i>":"<i>Empty</i>")}</div></button></li>`).join("")}</ul>`
         :`<div class="nbEmpty">${NB.q?"No note matches this search.":"No notes here yet. Press <b>New note</b> to write the first one."}</div>`);
   }
   const qv=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.nb==="q";
   p.innerHTML=`<div class="nbHead"><h2>Session notes</h2><div class="nbTools"><input type="search" data-nb="q" placeholder="Search the notes" aria-label="Search the notes" value="${esc(NB.q)}"><button class="btn-accent" data-act="nbNew">＋ New note</button></div></div>
     <div class="nbWrap"><nav class="nbFolders" aria-label="Note folders">${folders}</nav><div class="nbMain">${main}</div></div>`;
   if(qv){const i=p.querySelector('[data-nb="q"]');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
-  const nf=p.querySelector('[data-nb="newF"],[data-nb="ren"]');if(nf){nf.focus();nf.select()}}
+  hoFill();const nf=p.querySelector('[data-nb="newF"],[data-nb="ren"]');if(nf){nf.focus();nf.select()}}
 function nbInput(e){const el=e.target,k=el.dataset&&el.dataset.nb;if(!k)return;e.stopPropagation();
   if(k==="q"){NB.q=el.value;NB.note=null;nbRender();return}
   if(k==="newF"||k==="ren")return;
@@ -6284,9 +6286,25 @@ Object.assign(ACT,{
     const t=document.querySelector('#nbPanel [data-nb="b"]');if(t)t.focus()},
   nbOpen:v=>{NB.note=v;nbRender()},
   nbBack:()=>{NB.note=null;nbRender()},
-  nbDel:()=>{nbData();const n=S.nb.notes.find(x=>x.id===NB.note);if(!n)return;snapshot();S.nb.notes=S.nb.notes.filter(x=>x!==n);NB.note=null;save();nbRender();toast("Note deleted",n.t||"Untitled","","",true)}
+  nbDel:()=>{nbData();const n=S.nb.notes.find(x=>x.id===NB.note);if(!n)return;snapshot();S.nb.notes=S.nb.notes.filter(x=>x!==n);NB.note=null;save();nbRender();if(n.h)hoDrop(n.h.id);toast("Note deleted",n.t||"Untitled","","",true)}
 });
 try{KEEP.push("nbFolder","nbOpen","nbBack","nbFolderNew","nbRename","nbRenameNo")}catch(e){}
+/* ---- handouts of the DM (chat.js): each is a note of the folder "Handouts", {h:{id,x: its text,i: has a picture,g: game}}. b stays free for the player's own notes.
+   S.nb.hs = {game: number of the last handout taken}, so one that was deleted does not come back. The pictures are kept apart (this browser and the account), not in the character. */
+const HO={};let hoWant=null,hoRun=false;
+const hoHtml=h=>`<div class="hoBox">${h.i?`<img data-ho="${esc(h.id)}" alt="Handout from your DM" title="Press to see it full size"${HO[h.id]?` src="${HO[h.id]}"`:" hidden"}>`:""}${h.x?`<div class="hoTx">${esc(h.x)}</div>`:""}</div>`;
+function hoFill(){document.querySelectorAll("#nbPanel [data-ho]").forEach(async i=>{const id=i.dataset.ho,n=nbGet().notes.find(x=>x.h&&x.h.id===id);if(!HO[id]&&window.Chat)HO[id]=await Chat.pic(id,n&&n.h.g);if(HO[id]&&i.isConnected){i.src=HO[id];i.hidden=false}});}
+document.addEventListener("click",e=>{const i=e.target.closest&&e.target.closest("#nbPanel [data-ho]");if(i&&window.Chat)Chat.zoom(i.src)});
+async function hoIn(L,g){hoWant=[L,g];if(hoRun)return;hoRun=true;try{while(hoWant){const [Q,k]=hoWant;hoWant=null;for(const m of Q){const cid=roster.cur,here=()=>gl.rec&&gl.rec.g===k&&gl.rec.cid===cid&&roster.cur===cid&&!S.example;if(!here())return;if(num(((S.nb||{}).hs||{})[k])>=m.k)continue;
+    let h=null;try{h=await Chat.get(m.h,k)}catch(e){if(!e||e.code!=="not_granted")return}if(h&&h.p){delete HO[h.id];await Chat.keepPic(h.id,h.p);HO[h.id]=h.p}if(!here())return;
+    nbData();S.nb.hs={...(S.nb.hs||{}),[k]:m.k};if(h){const id="h-"+h.id,x={id:h.id,x:h.b,i:h.p?1:0,g:k},n=S.nb.notes.find(q=>q.id===id);if(n)Object.assign(n,{t:h.t,h:x,u:Date.now()});else{let f=S.nb.folders.find(q=>q.name.toLowerCase()==="handouts");if(!f)S.nb.folders.push(f={id:nbId(),name:"Handouts"});S.nb.notes.push({id,f:f.id,t:h.t,d:nbToday(),b:"",u:Date.now(),h:x})}}save();nbRefresh();Chat.refresh()}}}finally{hoRun=false}}
+function hoDrop(id){setTimeout(()=>{const used=nbGet().notes.some(n=>n.h&&n.h.id===id)||Object.keys(roster.list).some(k=>k!==roster.cur&&String(lsGet(ck(k))||"").includes(id));if(!used&&window.Chat)Chat.dropPic(id)},20000)}
+/* under an opened handout: the folder it is kept in */
+const hoFoot=id=>{const n=nbGet().notes.find(x=>x.id==="h-"+id);if(!n)return "";return `<div class="hoF"><label class="mlF">Kept in your notes, in<select data-mlf="to:${esc(id)}"><option value="">Unsorted</option>${nbGet().folders.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>`<option value="${esc(f.id)}"${f.id===n.f?" selected":""}>📁 ${esc(f.name)}</option>`).join("")}</select></label><label class="mlF">or a new folder<input data-mlf="new:${esc(id)}" maxlength="60" placeholder="Name, then Enter"></label></div>`};
+function hoPick(a,v){const i=a.indexOf(":"),n=nbOk()&&S.nb.notes.find(x=>x.id==="h-"+a.slice(i+1));v=String(v||"").trim();if(!n)return;if(a.startsWith("new")){if(!v)return;let f=S.nb.folders.find(x=>x.name.toLowerCase()===v.toLowerCase());if(!f)S.nb.folders.push(f={id:nbId(),name:v.slice(0,60)});n.f=f.id}else n.f=v;n.u=Date.now();save();nbRefresh();Chat.refresh();toast("Handout filed","in "+nbFolderName(n.f),"")}
+/* the chat follows the game of the open character. In the frame of the Game Table, the table shows it */
+function chatSync(){if(!window.Chat)return;const on=gl.st==="on"&&!!gl.rec&&!!GLK.me();if(on)Chat.start({role:"player",g:gl.rec.g,n:gl.rec.n,who:gl.rec.dm,quiet:glEmb,hand:hoIn,foot:hoFoot,pick:hoPick});else Chat.stop();Chat.fab(on&&!glEmb())}
+if(window.Chat)Chat.on(()=>Chat.fab(gl.st==="on"&&!!gl.rec&&!glEmb()));
 // keep the notes panel in step after undo, a character switch or an import (but never while typing in it)
 function nbRefresh(){const a=document.activeElement,typing=a&&a.closest&&a.closest("#nbPanel")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
   if(String(S.notes||"").trim()&&nbData())save();const G=nbGet();if(NB.note&&!G.notes.some(n=>n.id===NB.note))NB.note=null;
@@ -6296,7 +6314,7 @@ function nbRefresh(){const a=document.activeElement,typing=a&&a.closest&&a.close
 const _exportDoc=exportDoc;
 exportDoc=function(){const B=_exportDoc.apply(this,arguments);try{const G=nbGet(),N=G.notes;if(!N.length)return B;
   const out=[{h2:"Session notes"}],groups=[["",nbSorted(N.filter(n=>!n.f))]].concat(G.folders.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>[f.id,nbSorted(N.filter(n=>n.f===f.id))]));
-  groups.forEach(([id,L])=>{if(!L.length)return;if(G.folders.length)out.push({h3:nbFolderName(id)});L.forEach(n=>out.push({p:(n.t||"Untitled")+(n.d?" ("+nbDate(n.d)+")":"")+"\n"+(n.b||"")}))});
+  groups.forEach(([id,L])=>{if(!L.length)return;if(G.folders.length)out.push({h3:nbFolderName(id)});L.forEach(n=>out.push({p:(n.t||"Untitled")+(n.d?" ("+nbDate(n.d)+")":"")+"\n"+(n.h?(n.h.i?"[Picture from the DM]\n":"")+(n.h.x?n.h.x+"\n":""):"")+(n.b||"")}))});
   const i=B.findIndex(x=>x.foot);B.splice(i<0?B.length:i,0,...out)}catch(e){}return B};
 
 /* ---------- Concentration: taking damage rolls the CON save by itself; a failed save (or dropping to 0 HP) ends it ---------- */
@@ -6461,7 +6479,7 @@ exportPdf=function(){
   if(lateRes.length)blocks.unshift({h2:"Class resources (continued)"},{list:lateRes});
   T(M,y-12,nm+" (continued)",12,1);y-=20;
   // last session's note to reread before playing, then ruled lines to write this session's notes on paper
-  {let last=null;try{last=nbSorted(nbGet().notes)[0]||null}catch(e){}
+  {let last=null;try{last=nbSorted(nbGet().notes.filter(n=>!n.h))[0]||null}catch(e){}
    y-=4;T(M,y-11,"LAST SESSION",10.5,1);y-=15;Ln(M,y,W-M,y);y-=8;
    if(last){T(M,y-10,(last.t||"Untitled")+(last.d?" · "+nbDate(last.d):"")+(last.f?" · "+nbFolderName(last.f):""),10,1);y-=15;
      const ls=wrap(String(last.b||"").trim()||"(empty note)",9.5,CW);ls.forEach(l=>{need(13);T(M,y-10,l,9.5);y-=12.5})}
@@ -7684,16 +7702,16 @@ const GLK=window.GameLink,glq=new URLSearchParams(location.search);
 if(glq.get("embed")==="1")document.documentElement.classList.add("embed");
 const gl={rec:null,st:"",un:[],sent:"",sv:0,fk:0,svr:[],cb:null,ini:null,por:"",porS:"",t:0,err:""};
 const glDead=()=>num(S.hp)<=0&&num(S.deathF)>=3;
-const glSig=o=>JSON.stringify([o.hp,o.temp,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0].concat(o.dead?[1]:[]));
+const glSig=o=>JSON.stringify([o.hp,o.temp,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0].concat(o.dead?[1]:num(o.hp)<=0&&o.ds&&(num(o.ds[0])||num(o.ds[1]))?[0,num(o.ds[0]),num(o.ds[1])]:[]));
 const glPas=()=>({ins:10+skillBonus("insight"),inv:10+skillBonus("investigation"),ib:initTotal()});
-function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),...glPas(),dv:glDv(),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,dead:glDead(),ini:gl.ini,sv:gl.sv,eff:glEff(),fk:gl.fk,svr:gl.svr,cid:roster.cur,def:glDef()}}
+function glSnap(){return {name:(S.name||"").trim()||"Unnamed character",hp:num(S.hp),max:hpMax(),temp:num(S.hpTemp),ac:acTotal(),pp:10+skillBonus("perception"),...glPas(),dv:glDv(),spd:speedNow(),conds:CONDS.filter(([k])=>S.conditions[k]).map(x=>x[1]),exh:num(S.exhaustion),conc:concMine().length>0,dead:glDead(),ds:[num(S.deathS),num(S.deathF)],ini:gl.ini,sv:gl.sv,eff:glEff(),fk:gl.fk,svr:gl.svr,cid:roster.cur,def:glDef()}}
 function glDv(){let t=String(S.traits||"");try{t+=" "+(raceData()||{p:[]}).p.join(" ")}catch(e){}S.effects.forEach(e=>{if(e.on!==false&&/^Darkvision/i.test(e.name||""))t+=" Darkvision 150"});return Math.max(0,...(t.match(/Darkvision (\d+)/gi)||[]).map(x=>num(x.replace(/\D+/,""))))}
 function glPor(){const p=/^data:image\//.test(S.portrait||"")?S.portrait:"";if(p===gl.porS)return Promise.resolve(gl.por);gl.porS=p;if(!p)return Promise.resolve(gl.por="");return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=c.height=160;const q=Math.min(i.naturalWidth,i.naturalHeight),x=c.getContext("2d");x.fillStyle="#2a231b";x.fillRect(0,0,160,160);x.drawImage(i,(i.naturalWidth-q)/2,Math.max(0,(i.naturalHeight-q)*.2),q,q,0,0,160,160);r(gl.por=c.toDataURL("image/jpeg",.82))};i.onerror=()=>r(gl.por="");i.src=p})}
 const glP=k=>"games/"+gl.rec.g+"/"+k+"/"+GLK.me().uid;
 async function glPush(){if(gl.st!=="on"||gl.rec.cid!==roster.cur)return;const rec=gl.rec,o=glSnap(),js=JSON.stringify(o),p0=gl.por,p=await glPor();if(gl.rec!==rec||gl.st!=="on")return;const d={};if(js!==gl.sent)d.c=js;if(p!==p0||!gl.porUp)d.p=p;if(!Object.keys(d).length)return;d.v=Date.now();gl.sent=js;gl.porUp=true;try{await Tavern.games.update(glP("members"),d);gl.err=""}catch(e){gl.sent="";gl.err=GLK.net(e).message;glDraw()}}
 function glLater(){if(gl.st!=="on")return;clearTimeout(gl.t);gl.t=setTimeout(glPush,700)}
-function glApply(o){const b=num(S.hp)+num(S.hpTemp),h0=num(S.hp),held=concMine(),was=glSnap();if(glSig(o)===glSig(was))return;S.hp=clampN(o.hp,0,hpMax());S.hpTemp=Math.max(0,num(o.temp));CONDS.forEach(([k,n])=>{const on=o.conds.includes(n);if(!!S.conditions[k]!==on)S.conditions[k]=on});S.exhaustion=clampN(o.exh||0,0,6);if(S.hp>0){S.deathS=0;S.deathF=0}else if(o.dead&&!was.dead){S.deathS=0;S.deathF=3}else if(!o.dead&&was.dead)S.deathF=0;
-  const d=num(S.hp)+num(S.hpTemp)-b,add=o.conds.filter(k=>!was.conds.includes(k)&&k!=="Exhaustion"),off=was.conds.filter(k=>!o.conds.includes(k)),tx=[d?(d>0?"+":"−")+Math.abs(d)+" HP":"",add.join(", "),off.length?"no longer "+off.join(", "):"",num(o.exh)!==was.exh?"Exhaustion "+num(o.exh):"",o.dead&&!was.dead?"instant death":!o.dead&&was.dead?"no longer dead":""].filter(Boolean).join(" · ");
+function glApply(o){const b=num(S.hp)+num(S.hpTemp),h0=num(S.hp),held=concMine(),was=glSnap();if(!o.ds)o={...o,ds:o.dead||was.dead?[0,0]:was.ds};if(glSig(o)===glSig(was))return;S.hp=clampN(o.hp,0,hpMax());S.hpTemp=Math.max(0,num(o.temp));CONDS.forEach(([k,n])=>{const on=o.conds.includes(n);if(!!S.conditions[k]!==on)S.conditions[k]=on});S.exhaustion=clampN(o.exh||0,0,6);if(S.hp>0){S.deathS=0;S.deathF=0}else if(o.dead&&!was.dead){S.deathS=0;S.deathF=3}else if(!o.dead){S.deathS=clampN(o.ds[0],0,3);S.deathF=clampN(o.ds[1],0,2)}
+  const d=num(S.hp)+num(S.hpTemp)-b,add=o.conds.filter(k=>!was.conds.includes(k)&&k!=="Exhaustion"),off=was.conds.filter(k=>!o.conds.includes(k)),tx=[d?(d>0?"+":"−")+Math.abs(d)+" HP":"",add.join(", "),off.length?"no longer "+off.join(", "):"",num(o.exh)!==was.exh?"Exhaustion "+num(o.exh):"",o.dead&&!was.dead?"your character dies":!o.dead&&was.dead?"no longer dead":S.hp<=0&&(S.deathS||S.deathF)&&(h0>0||S.deathS!==was.ds[0]||S.deathF!==was.ds[1])?S.deathS>=3?"you are stable":"death saves: "+S.deathS+(S.deathS===1?" success, ":" successes, ")+S.deathF+(S.deathF===1?" failure":" failures"):""].filter(Boolean).join(" · ");
   refresh();save();log.unshift({label:"From your DM",det:tx,total:"",t:Date.now(),cls:""});toast("From your DM",tx+" · now "+num(S.hp)+" / "+hpMax()+" HP","",o.dead&&!was.dead?"fumble":"");if(d<0)concHit(-d,held);refresh()}
 /* for the area spells of the DM: the six saves, resistances (r), immunities (i), vulnerabilities (v), dice added to saves (sd), Evasion, highest spell save DC */
 function glDef(){const d=defenses(),dc=S.classes.map((c,i)=>{try{const a=castAbil(c);return a?spDC(a,c.cls):0}catch(e){return 0}}),o={sv:ABILS.map(([k])=>saveBonus(k)),r:Object.keys(d.res),i:Object.keys(d.imm),v:Object.keys(d.vul)},sd=effFx().saveDie.map(x=>String(x.d)).filter(x=>/^[+-]?\d*d\d+$/.test(x.replace(/−/g,"-")));if(sd.length)o.sd=sd;if(cl("rogue")>=7||cl("monk")>=7)o.ev=1;const m=Math.max(0,...dc.filter(isFinite));if(m)o.dc=m;return o}
@@ -7784,9 +7802,11 @@ window.addEventListener("storage",e=>{if(e.key!==ck(roster.cur)||!e.newValue||sa
 {const _g=ACT.glShow;ACT.glShow=()=>{if(gl.rec&&svAsks().length){svShow();glDraw();return}_g()}}
 if(glq.get("join")&&GLK){try{sessionStorage.setItem("tavern-join",GLK.normCode(glq.get("join")).slice(0,6))}catch(e){}history.replaceState(null,"",location.pathname);GLK.ready.then(()=>setTimeout(()=>ACT.glShow(),300))}
 if(glq.get("game")==="join"&&GLK){history.replaceState(null,"",location.pathname);GLK.ready.then(()=>setTimeout(()=>ACT.glShow(),300))}
+/* a new device: the character comes from the account after the first look for its game */
+{const _cp=cloudPull;cloudPull=async function(){const c=roster.cur;await _cp();if(roster.cur!==c)glOn()}}
 /* ?char=<id>: the Game Table opens the character that plays */
 {const c=glq.get("char"),go=()=>{if(c&&roster.list[c]&&roster.cur!==c)openChar(c)};if(c){go();const _cp=cloudPull;let done=false;cloudPull=async function(){await _cp();if(!done){done=true;go()}}}}
-glDraw();
+{const _d=glDraw;glDraw=function(){_d();chatSync()}}glDraw();
 /* a linked sheet: rolling initiative or a rest does not start or end the fight, the DM's tracker does */
 const _nf=newFight;
 newFight=function(f){if(!glDm()||!gl.cb){_nf(f);return}if(f){if(glBattle())_nf(f);else glHelp=f}else if(!glBattle())_nf(null)};

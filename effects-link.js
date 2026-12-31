@@ -83,5 +83,33 @@
   document.addEventListener("change", function (e) { if (e.target.id !== "fxS") return; var p = COMMON[e.target.value], x = e.target.value === "x"; document.getElementById("fxNL").hidden = !x; if (x) document.getElementById("fxNm").focus(); if (p) document.getElementById("fxD").value = p[1] + "|" + p[2]; });
   setInterval(function () { document.querySelectorAll("[data-fxe]").forEach(function (n) { var t = endTxt(Number(n.dataset.fxe)); if (n.textContent !== t) n.textContent = t; }); }, 5000);
   var st = document.createElement("style"); st.textContent = ".fxL{display:flex;flex-direction:column;gap:6px}.fxR{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}.fxR small,.fxT,.fxN{color:var(--muted);font-size:.82rem}.fxF{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end}.fxF label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted)}.fxF label[hidden]{display:none}.cdP{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.cdP button{min-width:38px;padding:5px 9px}.cdP button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.cdP label{display:inline-flex;align-items:center;gap:5px}.cdP input{width:62px}.cdA{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line);border-radius:8px}.cdA b{flex:1}.cdA button{min-width:38px;padding:4px 8px}.fxF select,.fxF input{width:100%;min-width:0;font-size:1rem}"; document.head.appendChild(st);
-  window.FXL = { askSave: askSave, noAsk: noAsk, dropAsk: dropAsk, cSet: cSet, cPrune: cPrune, cTick: cTick, cLeft: cLeft, cTxt: cTxt, cPick: cPick, askIni: askIni, stopIni: stopIni, iniOk: iniOk, COMMON: COMMON, add: add, del: del, view: view, tick: tick, take: take, free: free, top: top, form: form, read: read, span: span, tip: tip, rounds: rounds, left: left };
+  /* ---- death saves of a player (PHB 2024): c.ds = [successes, failures] while at 0 Hit Points, c.dead once there are 3 failures. 3 successes = stable.
+     A creature linked with a sheet has the same numbers there, both ways. ---- */
+  var d3 = function (v) { return Math.max(0, Math.min(3, Math.floor(num(v)))); };
+  function dsOf(c) { var d = c.ds || []; return [d3(d[0]), d3(d[1])]; }
+  var dying = function (c) { return c.kind === "pc" && !c.dead && num(c.max) > 0 && num(c.hp) <= 0; };
+  var stable = function (c) { return dying(c) && dsOf(c)[0] >= 3; };
+  function dsPut(c, d) { d = dsOf({ ds: d }); if (d[1] >= 3) { c.dead = true; delete c.ds; } else if (d[0] || d[1]) c.ds = d; else delete c.ds; }
+  // damage at 0 HP: one failure, two on a Critical Hit; someone stable starts over
+  function dsHit(c, two) { var d = dsOf(c); if (d[0] >= 3) d = [0, 0]; dsPut(c, [d[0], d[1] + (two ? 2 : 1)]); return !!c.dead; }
+  function dsTap(c, k, i) { var d = dsOf(c), j = k === "s" ? 0 : 1; d[j] = d[j] === i + 1 ? i : i + 1; dsPut(c, d); }
+  // the end of the text both sides compare: [1] = dead, [0, successes, failures], or nothing
+  function dsSig(o) { if (o.dead) return [1]; var d = dsOf(o); return num(o.hp) <= 0 && (d[0] || d[1]) ? [0, d[0], d[1]] : []; }
+  function dsTxt(c) { if (!dying(c)) return ""; var d = dsOf(c); return d[0] >= 3 ? "stable" : d[0] || d[1] ? d[0] + (d[0] === 1 ? " success, " : " successes, ") + d[1] + (d[1] === 1 ? " failure" : " failures") : ""; }
+  var dsMini = function (c) { var d = dsOf(c); return dying(c) && (d[0] || d[1]) ? d[0] >= 3 ? "Stable" : "Down ✓" + d[0] + " ✕" + d[1] : ""; };
+  // what changed between two moments, for the DM: { t: title after the name, d: detail, c: look }
+  function dsNews(a, b) {
+    if (num(b.hp) > 0) return a.dead || num(a.hp) <= 0 && num(a.max) > 0 ? { t: a.dead ? "is back to life" : "is back up", d: num(b.hp) + " HP", c: "" } : null;
+    if (b.dead) return a.dead ? null : { t: "dies!", d: num(a.hp) > 0 ? "Instant death: too much damage" : "3 failed death saves", c: "fumble" };
+    if (a.dead) return null;
+    var x = num(a.hp) > 0 ? [0, 0] : dsOf(a), y = dsOf(b), n = y[1] - x[1], t = dsTxt({ kind: "pc", max: 1, hp: 0, ds: y });
+    if (y[0] >= 3) return x[0] >= 3 ? null : { t: "is stable", d: "3 successful death saves. Still at 0 HP, no more rolls", c: "" };
+    return n > 0 ? { t: n > 1 ? "takes 2 death save failures" : "fails a death save", d: t, c: "" } : y[0] > x[0] ? { t: "makes a death save", d: t, c: "" } : null;
+  }
+  function dsPips(c, attr) {
+    if (!dying(c)) return ""; var d = dsOf(c), row = function (k, n, l) { return [0, 1, 2].map(function (i) { return "<button class=\"ds" + k + (i < n ? " on" : "") + "\" " + attr(k, i) + " aria-pressed=\"" + (i < n) + "\" aria-label=\"" + l + " " + (i + 1) + "\">" + (k === "s" ? "✓" : "✕") + "</button>"; }).join(""); };
+    return "<div class=\"dsP\" role=\"group\" aria-label=\"Death saves of " + esc(c.name) + "\"><b>" + (d[0] >= 3 ? "Stable" : "Death saves") + "</b><span>" + row("s", d[0], "Success") + "</span><span>" + row("f", d[1], "Failure") + "</span></div>";
+  }
+  var ds = document.createElement("style"); ds.textContent = ".dsP{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}.dsP b{font-size:.85rem}.dsP span{display:inline-flex;gap:5px}.dsP button{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:0;min-height:0;padding:0;border-radius:50%;border:2px solid var(--line);background:none;color:var(--muted);font-weight:800;font-size:.9rem;line-height:1}.dsP .dss{border-color:var(--good,#3c8f5a)}.dsP .dsf{border-color:var(--bad)}.dsP button.dss.on[aria-pressed]{background:var(--good,#3c8f5a)!important;color:#fff!important}.dsP button.dsf.on[aria-pressed]{background:var(--bad)!important;color:#fff!important}@media (pointer:coarse){.dsP button{width:36px;height:36px}}"; document.head.appendChild(ds);
+  window.FXL = { dsOf: dsOf, dying: dying, stable: stable, dsPut: dsPut, dsHit: dsHit, dsTap: dsTap, dsSig: dsSig, dsTxt: dsTxt, dsMini: dsMini, dsNews: dsNews, dsPips: dsPips, askSave: askSave, noAsk: noAsk, dropAsk: dropAsk, cSet: cSet, cPrune: cPrune, cTick: cTick, cLeft: cLeft, cTxt: cTxt, cPick: cPick, askIni: askIni, stopIni: stopIni, iniOk: iniOk, COMMON: COMMON, add: add, del: del, view: view, tick: tick, take: take, free: free, top: top, form: form, read: read, span: span, tip: tip, rounds: rounds, left: left };
 })();

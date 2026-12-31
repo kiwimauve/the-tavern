@@ -118,6 +118,36 @@ service cloud.firestore {
           && request.resource.data.json is string && request.resource.data.json.size() < 4000;
         allow delete: if signedIn() && (request.auth.uid == uid || isDM());
       }
+
+      // Chat. "chat/<player>" is what the player wrote to the DM, "post/<player>" what the DM wrote to that player: nobody else can read either.
+      // "post/handouts" is the DM's own list of handouts.
+      match /chat/{uid} {
+        allow get: if signedIn() && (request.auth.uid == uid || isDM());
+        allow list: if isDM();
+        allow create, update: if signedIn() && request.auth.uid == uid && isIn()
+          && request.resource.data.keys().hasOnly(['json', 'updated'])
+          && request.resource.data.json is string && request.resource.data.json.size() < 100000
+          && request.resource.data.updated is int;
+        allow delete: if signedIn() && (request.auth.uid == uid || isDM());
+      }
+      match /post/{uid} {
+        allow get: if signedIn() && (request.auth.uid == uid || isDM());
+        allow list: if isDM();
+        allow create, update: if isDM()
+          && request.resource.data.json is string && request.resource.data.json.size() < 100000;
+        allow delete: if signedIn() && (request.auth.uid == uid || isDM());
+      }
+
+      // Handouts: written by the DM, read only by the players they were sent to ("to").
+      match /hand/{hid} {
+        allow get: if isDM() || (isIn() && request.auth.uid in resource.data.to);
+        allow list: if isDM();
+        allow create, update: if isDM()
+          && request.resource.data.keys().hasOnly(['to', 'json', 'updated'])
+          && request.resource.data.to is list && request.resource.data.to.size() <= 40
+          && request.resource.data.json is string && request.resource.data.json.size() < 900000;
+        allow delete: if isDM();
+      }
     }
 
     // Table code: "tableCode" holds the content key wrapped with the current code (anyone may read it, it is useless without the code).
@@ -183,9 +213,9 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Tells the owner page which rules are published: rules/2 can be read (it is empty) once this version is in place.
+    // Tells the owner page which rules are published: rules/3 can be read (it is empty) once this version is in place.
     match /rules/{v} {
-      allow read: if v == '2';
+      allow read: if v == '2' || v == '3';
       allow write: if false;
     }
 

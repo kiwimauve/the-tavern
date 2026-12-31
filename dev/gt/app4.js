@@ -5,7 +5,7 @@
    it publishes what the players may see (games/<g>/pub), takes their moves (moves) and links their sheets with the creatures (members, sync). */
 const GL=window.GameLink,GM=()=>Tavern.games,ON={up:false,un:[],mem:{},busy:false,scene:"",fogV:"",pics:"",err:"",t:0};
 const gp=k=>"games/"+st.game.g+"/"+k,jset=(p,o)=>GM().set(p,{json:JSON.stringify(o),updated:Date.now()});
-const csig=o=>JSON.stringify([o.hp,o.temp||0,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0].concat(o.dead?[1]:[]));
+const csig=o=>JSON.stringify([o.hp,o.temp||0,[...o.conds].filter(k=>k!=="Exhaustion").sort(),o.exh||0].concat(FXL.dsSig(o)));
 const gErr=e=>{ON.err=GL.net(e).message;gDraw()};
 /* the game is the same as the one of the Combat Tracker: shared in this browser, and only one page at a time links the sheets (this one, when it is open) */
 const GK="dnd-2024-table-v1:game";
@@ -41,8 +41,8 @@ async function gPub(){if(!ON.up||drag&&drag.k!=="pan"){if(ON.up)gTick();return}i
     const j=JSON.stringify(s);if(j!==ON.scene){await jset(gp("pub/scene"),s);ON.scene=j}ON.err=""}catch(e){gErr(e);clearTimeout(ON.t2);ON.t2=setTimeout(gTick,15000)}finally{ON.busy=false;if(ON.again){ON.again=false;gTick()}}}
 let gfT=0;function gFog(){if(!ON.up)return;clearTimeout(gfT);gfT=setTimeout(async()=>{if(!ON.up||prepping()&&!liveM())return;const q=inLive(()=>{const m=M();return !m||fogFor!==m.id||m.fogOn&&!fogBits?null:[m,m.fogOn?fogC.toDataURL("image/png"):""]});if(!q)return;const [m,d]=q,k=m.id+d;if(k===ON.fogV)return;try{await jset(gp("pub/fog"),{t:"fog",id:m.id,d});ON.fogV=k}catch(e){gErr(e)}},700)}
 /* a player's sheet and its creature: "last" is what both sides had. When both changed, the DM's change wins. */
-function setC(c,o){if(!c.own){TRK.set(c.id,o);pull()}else{const q=M().own.find(x=>x.id===c.id);["hp","max","temp","ac","pp","init"].forEach(k=>{if(o[k]!=null)q[k]=o[k]});["eff","efl","fxq","fxk","def"].forEach(k=>{if(o[k]!==undefined)q[k]=o[k]});if(o.dead!=null)q.dead=!!o.dead;if(q.hp>0)delete q.dead;if(o.conds){q.cond={};o.conds.forEach(k=>q.cond[k]=true)}save()}}
-const mSig=c=>csig({hp:c.hp,temp:c.temp,conds:c.conds,exh:c.exh,dead:c.dead});
+function setC(c,o){if(!c.own){TRK.set(c.id,o);pull()}else{const q=M().own.find(x=>x.id===c.id);["hp","max","temp","ac","pp","init"].forEach(k=>{if(o[k]!=null)q[k]=o[k]});["eff","efl","fxq","fxk","def"].forEach(k=>{if(o[k]!==undefined)q[k]=o[k]});if(o.dead!=null)q.dead=!!o.dead;if(o.ds)FXL.dsPut(q,o.ds);if(q.hp>0||q.dead)delete q.ds;if(q.hp>0)delete q.dead;if(o.conds){q.cond={};o.conds.forEach(k=>q.cond[k]=true)}save()}}
+const mSig=c=>csig({hp:c.hp,temp:c.temp,conds:c.conds,exh:c.exh,dead:c.dead,ds:c.ds}),gDs=L=>[num(L[5]),num(L[6])];
 /* a player took another character: it joins the fight at the place of the one before, which stays, without its link, until the DM removes it */
 let gOut=null;
 function gSwap(u,m){const G=st.game,o=gC(m),was=o?o.name:m.who,t=o&&M()&&M().tok[o.id];["last","ini","fs","cb"].forEach(k=>{if(G[k])delete G[k][u]});if(o){if(o.own)FXL.free(M().own.find(q=>q.id===o.id));else TRK.free(o.id)}m.who=String(m.c.name).toLowerCase().slice(0,80);m.id=null;m.last=null;m.base=null;
@@ -52,11 +52,11 @@ function gSync(){if(!ON.up||gSync.in)return;if(liveM()){withLive(gSync);return}g
     const sheetSig=csig(s),x={};if(s.max!==c.max)x.max=s.max;if(s.ac!=null&&s.ac!==c.ac)x.ac=s.ac;if(m.raw!==m.did){if(s.pp!=null&&s.pp!==c.pp)x.pp=s.pp;if(!c.own&&s.ib!=null)Object.assign(x,{initB:s.ib,ins:s.ins,inv:s.inv})}if(!!s.conc!==!!c.conc)x.conc=!!s.conc;
     const fc={eff:c.eff,efl:c.efl,fxq:c.fxq.slice(),def:c.def};if(FXL.take(fc,s,G.g+"/"+u)){Object.assign(x,{eff:fc.eff,efl:fc.efl,fxq:fc.fxq,def:fc.def});if(fc.fxk)x.fxk=fc.fxk}if(!c.own&&(s.svr||[]).length&&TRK.answers(c.id,s.svr)){pull();gTick()}const tn=turnNow(),cb=tn.r?{on:1,i:c.init??null,...(tn.id===c.id?{t:1,r:tn.r}:{})}:{on:0},cbk=JSON.stringify(cb),cbs=G.cb=G.cb||{};const fx=fc.fxq,ft=FXL.top(fc),fs=G.fs=G.fs||{},send=o=>{fs[u]=ft;cbs[u]=cbk;o.cb=cb;save();jset(gp("sync/"+u),fx.length?{...o,fx}:o).catch(gErr)};
     if(s.ini&&s.ini.at>num((G.ini=G.ini||{})[u])){G.ini[u]=s.ini.at;if(!m.first||Date.now()-s.ini.at<6e5){if(FXL.iniOk(c,s.ini)&&(c.init==null||!turnNow().r)){x.init=s.ini.t;toast(c.name+" rolled "+s.ini.t+" for initiative")}}}
-    const mine=mSig(c),take=()=>{Object.assign(x,{hp:s.hp,temp:s.temp,dead:!!s.dead,conds:s.conds.filter(k=>k!=="Exhaustion"),exh:s.exh});m.last=sheetSig};
-    if(m.id!==c.id){m.id=c.id;if(G.last&&G.last[u]&&!seen){const L=JSON.parse(G.last[u]);Object.assign(x,{hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4]});m.last=G.last[u]}else if(m.base&&mine!==m.base){m.last=m.base;gTick()}/* hurt before the player's answer came back: the DM's change stays */else if(mine!==sheetSig)take();else m.last=mine;m.base=null}
-    else if(mine!==m.last){m.last=mine;const v=Math.max(Date.now(),num(G.sy[u])+1);G.sy[u]=v;(G.last=G.last||{})[u]=mine;send({v,hp:c.hp,temp:c.temp||0,conds:c.conds.filter(k=>k!=="Exhaustion"),exh:c.exh||0,dead:!!c.dead})}
-    else if(sheetSig!==m.last&&seen)take();
-    if(ft>num(fs[u])||m.first&&ft||cbs[u]!==cbk){const l=(G.last||{})[u],L=l?JSON.parse(l):[s.hp,s.temp,s.conds,s.exh];send({v:l?num(G.sy[u]):0,hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4]})}
+    const mine=mSig(c),take=say=>{const n=say&&FXL.dsNews(c,s);if(n){x.say=1;toast(c.name+" "+n.t+" "+n.d)}Object.assign(x,{hp:s.hp,temp:s.temp,dead:!!s.dead,ds:s.ds||[0,0],conds:s.conds.filter(k=>k!=="Exhaustion"),exh:s.exh});m.last=sheetSig};
+    if(m.id!==c.id){m.id=c.id;if(G.last&&G.last[u]&&!seen){const L=JSON.parse(G.last[u]);Object.assign(x,{hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4],ds:gDs(L)});m.last=G.last[u]}else if(m.base&&mine!==m.base){m.last=m.base;gTick()}/* hurt before the player's answer came back: the DM's change stays */else if(mine!==sheetSig)take();else m.last=mine;m.base=null}
+    else if(mine!==m.last){m.last=mine;const v=Math.max(Date.now(),num(G.sy[u])+1);G.sy[u]=v;(G.last=G.last||{})[u]=mine;send({v,hp:c.hp,temp:c.temp||0,conds:c.conds.filter(k=>k!=="Exhaustion"),exh:c.exh||0,dead:!!c.dead,ds:gDs(JSON.parse(mine))})}
+    else if(sheetSig!==m.last&&seen)take(1);
+    if(ft>num(fs[u])||m.first&&ft||cbs[u]!==cbk){const l=(G.last||{})[u],L=l?JSON.parse(l):[s.hp,s.temp,s.conds,s.exh];send({v:l?num(G.sy[u]):0,hp:L[0],temp:L[1],conds:L[2],exh:L[3],dead:!!L[4],ds:gDs(L)})}
     m.did=m.raw;m.first=false;if(Object.keys(x).length)setC(c,x)})}finally{gSync.in=false}}
 function gMove(u,d){const G=st.game;if(!G)return;if(liveM()){withLive(()=>gMove(u,d));drawUi();return}G.mv=G.mv||{};if(!(d.at>num(G.mv[u])))return;G.mv[u]=d.at;if(String(d.m).startsWith("door:")){gDoor(u,d.m.slice(5));save();return}if(String(d.m).startsWith("obj:")){gObj(u,d.m.slice(4));save();return}const m=M(),c=gC(ON.mem[u]);if(!c||!m||d.m!==m.id){save();return}const t=m.tok[c.id];if(!t)return;const z=szOf(c),x=clamp(snapTo(num(d.x),z),-1,Math.ceil(m.w/m.g.s)),y=clamp(snapTo(num(d.y),z),-1,Math.ceil(m.h/m.g.s));
   if(x!==t.x||y!==t.y){undoPush();const f={x:t.x,y:t.y},ft=moveFt(c,f,{x,y}),tn=turnNow();t.x=x;t.y=y;setTimeout(()=>{inLive(()=>trapStep(c,f,{x,y}));if(trapQ)drawUi()},0);if(tn.id===c.id){const k=tn.r+":"+c.id;m.mv={k,ft:(m.mv&&m.mv.k===k?m.mv.ft:0)+ft}}}ON.scene="";save();drawUi()}

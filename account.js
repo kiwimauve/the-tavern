@@ -141,6 +141,7 @@
       del.forEach(function (k) { localStorage.removeItem(k); });
       localStorage.removeItem(OWNER_KEY);
     } catch (e) {}
+    try { indexedDB.deleteDatabase("tavern-handouts"); } catch (e) {} // pictures the DM sent
     try { indexedDB.deleteDatabase("tavern-table"); } catch (e) {} // the maps and pictures of the Game Table
   }
   // Characters left in this browser by someone else's account must not be uploaded to a new account.
@@ -293,7 +294,7 @@
           return gamesOf(uid).then(function (o) { toLeave = o; });
         })
         .then(function () {
-          return Promise.all(TOOL_IDS.map(function (t) {
+          return Promise.all(TOOL_IDS.concat("handouts").map(function (t) {
             var col = "tools/" + t + "/" + uid;
             return B.list(col).then(function (docs) { return Promise.all(docs.map(function (d) { return B.del(col + "/" + d.id); })); });
           })).catch(friendly);
@@ -311,12 +312,12 @@
   function endGame(g, code) {
     var b = "games/" + g + "/", soft = function () {};
     return (code ? B.del("codes/" + code).catch(soft) : Promise.resolve())
-      .then(function () { return Promise.all(["moves", "sync", "pub", "members"].map(function (c) { return B.list(b + c).then(function (L) { return Promise.all(L.map(function (d) { return B.del(b + c + "/" + d.id).catch(soft); })); }, soft); })); })
+      .then(function () { return Promise.all(["moves", "sync", "pub", "chat", "post", "hand", "members"].map(function (c) { return B.list(b + c).then(function (L) { return Promise.all(L.map(function (d) { return B.del(b + c + "/" + d.id).catch(soft); })); }, soft); })); })
       .then(function () { return B.del("games/" + g).catch(soft); });
   }
   function leaveGames(uid) {
     var o = toLeave || { joined: [] }, soft = function () {}; toLeave = null;
-    return Promise.all(o.joined.map(function (r) { return B.del("games/" + r.g + "/moves/" + uid).catch(soft).then(function () { return B.del("games/" + r.g + "/members/" + uid).catch(soft); }); }))
+    return Promise.all(o.joined.map(function (r) { return Promise.all(["moves", "chat", "post"].map(function (c) { return B.del("games/" + r.g + "/" + c + "/" + uid).catch(soft); })).then(function () { return B.del("games/" + r.g + "/members/" + uid).catch(soft); }); }))
       .then(function () { return Promise.all((o.mine || []).map(function (m) { return endGame(m.g, m.code); })); });
   }
   var inGames = function (fn) { return function (p) { var a = arguments; if (!/^(games|codes|rules)\//.test(p)) return Promise.reject(new Error("path")); return need().then(function () { return B[fn].apply(null, a); }).catch(function (e) { throw mapErr(e); }); }; };
@@ -328,6 +329,13 @@
     loadMine: function () { return cur && B ? jsonOf("tools/game-table/" + cur.uid + "/games").then(function (r) { return (r && r.L) || []; }) : Promise.resolve([]); },
     saveMine: function (L) { return cur && B ? B.set("tools/game-table/" + cur.uid + "/games", { json: JSON.stringify({ L: L }), updated: Date.now(), v: 1 }).catch(function () {}) : Promise.resolve(); },
     id: function (n) { var o = "", b; while (o.length < n) { b = rnd(1)[0]; if (b < 240) o += CODE_ABC[b % 30]; } return o; }
+  };
+  /* small private records of this person, apart from the tools: the pictures of the handouts they received (chat.js) */
+  var minePath = function (k, id) { if (!cur) throw new Error("signed out"); return "tools/" + k + "/" + cur.uid + "/" + id; };
+  api.mine = {
+    get: function (k, id) { return need().then(function () { return jsonOf(minePath(k, id)); }); },
+    set: function (k, id, o) { return need().then(function () { return B.set(minePath(k, id), { json: JSON.stringify(o), updated: Date.now(), v: 1 }); }); },
+    del: function (k, id) { return need().then(function () { return B.del(minePath(k, id)); }); }
   };
   /* ---------- owner page (only works for usernames listed in the "admins" collection) ---------- */
   api.admin = {

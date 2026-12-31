@@ -4,12 +4,12 @@ String.prototype.size=function(){return this.length};String.prototype.matches=fu
 Array.prototype.size=function(){return this.length};Array.prototype.hasOnly=function(L){return this.every(x=>L.includes(x))};/* no toList(): a Set of the real rules has none */
 const W=o=>o===null||typeof o!=="object"||Array.isArray(o)?o:new Proxy(o,{get(t,k){if(typeof k==="symbol")return t[k];if(k==="keys")return ()=>Object.keys(t);if(k==="get")return (a,b)=>a in t?W(t[a]):b;if(k==="size")return ()=>Object.keys(t).length;if(k==="__raw")return t;
   if(k==="diff")return b=>({affectedKeys:()=>{const r=b.__raw;return [...new Set([...Object.keys(t),...Object.keys(r)])].filter(q=>JSON.stringify(t[q])!==JSON.stringify(r[q]))}});if(!(k in t))throw new Error("missing "+k);return W(t[k])}});
-const T=(v,t)=>t==="string"?typeof v==="string":t==="int"?Number.isInteger(v):t==="number"?typeof v==="number":t==="bool"?typeof v==="boolean":(()=>{throw new Error("type "+t)})();
+const T=(v,t)=>t==="string"?typeof v==="string":t==="int"?Number.isInteger(v):t==="number"?typeof v==="number":t==="bool"?typeof v==="boolean":t==="list"?Array.isArray(v):(()=>{throw new Error("type "+t)})();
 const IN=(a,b)=>Array.isArray(b)?b.includes(a):a in b.__raw;
 let src=fs.readFileSync(process.argv[2],"utf8").replace(/\/\/ .*$/gm,"");let i=0;
 const ws=()=>{while(/\s/.test(src[i]))i++},eat=s=>{ws();if(!src.startsWith(s,i))throw new Error("expected "+s+" at "+src.slice(i,i+60));i+=s.length};
 function toJs(e){let o="",k=0;while(k<e.length){const m=/^(get|exists)\(\s*\//.exec(e.slice(k));if(m&&(k===0||!/[\w.]/.test(e[k-1]))){k+=m[0].length-1;let d=1,p="";while(d){const c=e[k];if(c==="(")d++;if(c===")"){d--;if(!d)break}p+=c;k++}k++;o+=m[1]+"_(`"+p.replace(/\$\(((?:[^()]|\([^()]*\))*)\)/g,"${$1}")+"`)"}else o+=e[k++]}
-  return o.replace(/([\w.\[\]']+(?:\(\))?) is (string|int|number|bool)/g,"T($1,'$2')").replace(/('[^']*'|[\w.]+) in (\[[^\]]*\]|[\w.]+)/g,"IN($1,$2)")}
+  return o.replace(/([\w.\[\]']+(?:\(\))?) is (string|int|number|bool|list)/g,"T($1,'$2')").replace(/('[^']*'|[\w.]+) in (\[[^\]]*\]|[\w.]+)/g,"IN($1,$2)")}
 function block(){const b={rules:[],kids:[],fns:""};eat("{");for(;;){ws();if(src[i]==="}"){i++;return b}
   if(src.startsWith("match",i)){i+=5;ws();const m=/^\S+/.exec(src.slice(i));i+=m[0].length;const k=block();k.path=m[0];b.kids.push(k)}
   else if(src.startsWith("function",i)){const m=/^function (\w+)\(([^)]*)\)\s*\{\s*return ([\s\S]*?);\s*\}/.exec(src.slice(i));i+=m[0].length;b.fns+=`const ${m[1]}=(${m[2]})=>(${toJs(m[3])});`}
