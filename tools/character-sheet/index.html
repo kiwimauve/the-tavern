@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.52.0">
+<meta name="version" content="1.52.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -784,7 +784,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.52.0";
+const APP_VERSION="1.52.1";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -1664,7 +1664,12 @@ const skillBonus=k=>{const sk=SKILLS.find(x=>x[0]===k),m=classMech(),B=shapeNow(
 const svProf=a=>!!(S.saveProf[a]||FX().saves[a]||classMech().saveProfAll||classMech().saveProf[a]);
 const saveBonus=a=>{const e=effFx(),b=mod(a)+(svProf(a)?pb():0);return (shapeNow()?shapeSave(a,b):b)+itemFx().save+e.saveAll+(e.save[a]||0)+classMech().saveAll};
 const atkBonus=a=>mod(a.abil)+(a.prof?pb():0)+num(a.bonus)+itemAtk(a)+(isSpellAtk(a)?spIt("satk",spAtkCls(a)):0)+effAtk(a)+(archOn(a)?2:0);
-const dmgBonus=a=>(a.grip==="x"&&!agonized(a)?0:mod(a.abil))+num(a.bonus)+num(a.dmgAdj)+atkItems(a).reduce((t,it)=>t+num(it.fx.dmg),0)+(isSpellAtk(a)?spIt("sdmg",spAtkCls(a)):0)+effDmg(a)+styleDmg(a);
+/* your modifier in the damage: weapons add it; spells don't, except these. An imported attack, or one with a damage adjustment, keeps its own numbers. */
+const SPMOD=["Spiritual Weapon","Flame Blade","Conjure Fey","Mordenkainen's Sword"];
+const dmgMod=a=>{if(agonized(a))return mod(a.abil);const s=a.grip==="x"||isSpellAtk(a);if(!s)return mod(a.abil);if(a.imp||num(a.dmgAdj))return a.grip==="x"?0:mod(a.abil);return SPMOD.includes(String(a.name||"").trim())||potent(a)?mod(a.abil):0};
+/* Potent Spellcasting (cleric or druid 7): WIS on the damage of that class's cantrips */
+const potent=a=>{const d=spInfo(String(a.name||"").trim());if(!d||d.lvl)return false;const C=spAtkCls(a);return [["cleric","blessed"],["druid","fury"]].some(([c,k])=>C.includes(c)&&S.classes.some(x=>x.cls===c&&cLvl(x)>=7)&&chv("c:"+c+":"+k,"")==="potent")};
+const dmgBonus=a=>dmgMod(a)+num(a.bonus)+num(a.dmgAdj)+atkItems(a).reduce((t,it)=>t+num(it.fx.dmg),0)+(isSpellAtk(a)?spIt("sdmg",spAtkCls(a)):0)+effDmg(a)+styleDmg(a);
 let agonized=()=>false;
 /* ---------- magic items ---------- */
 function uid(){return "i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -3144,6 +3149,8 @@ const archOn=a=>hasF("st_archery")&&atkProps(a).ranged;
 function atkDice(a){const own=ownDie(a),L=S.classes.reduce((t,c)=>t+(c.cls==="monk"?cLvl(c):0),0);if(!L||!["str","dex"].includes(a.abil))return own;
   const p=atkProps(a),c=p.w;if(!c||c===PSYB||!p.melee||!(c.g[0]==="S"||p.light)||wears("LMHS"))return own;
   const m=/^(1d(\d+))(.*)$/.exec(own.replace(/\s/g,"")),d=L>=17?12:L>=11?10:L>=5?8:6;return m&&Number(m[2])<d?"1d"+d+m[3]:own}
+/* an entry of the Attacks list that is a spell of level 1 or higher: attacking with it is casting it, so it needs a slot */
+const spOf=a=>{if(!a||a.beast||atkWeapon(a))return null;const n=String(a.name||"").replace(/\(.*?\)/g,"").trim().toLowerCase();const d=n&&SPELLS.find(s=>s.name.toLowerCase()===n);return d&&d.lvl>0?d:null};
 /* which weapons a class bonus works with; true for everything that isn't listed */
 const FITS={
   "c:barbarian:raging":[a=>a.abil==="str","Strength attacks"],"c:barbarian:frenzy":[a=>a.abil==="str","Strength attacks"],"c:barbarian:fury":[(a,p)=>p.weapon,"weapons"],
@@ -3165,7 +3172,7 @@ const duelFits=a=>{const p=atkProps(a);return p.known&&p.weapon&&p.melee&&!p.two
 const lightExtra=a=>/^(Two-Weapon Fighting|Dual Wielder)$/.test(baSrc())&&mod(a.abil)>0&&!hasF("st_twf")&&!swordsStyle("twf")&&!(hasF("xbowexp")&&(atkProps(a).w||{}).n==="Hand Crossbow");
 function gwNotes(a){const p=atkProps(a),o=[],F=k=>hasF(k)&&FEATS[k].n;
   if(!p.known)return [a.name?"Weapon not recognized: choose its type here so that your feats and features apply.":""].filter(Boolean);
-  if(!p.weapon){if(mod(a.abil)>0&&a.grip!=="x"&&!num(a.dmgAdj))o.push("A spell doesn't add your modifier to its damage unless a feature says so. If yours doesn't, choose “Spell” as the type.");
+  if(!p.weapon){if(mod(a.abil)>0&&a.grip!=="x"&&!num(a.dmgAdj)&&!isSpellAtk(a))o.push("A spell doesn't add your modifier to its damage unless a feature says so. If yours doesn't, choose “Spell” as the type.");
     if(F("spellsniper"))o.push(F("spellsniper")+": ignores Half and Three-Quarters Cover, no Disadvantage in melee, +60 ft of range.");return o}
   if(p.range)o.push("Range "+p.range+" ft"+(p.melee?" when thrown":"")+": Disadvantage beyond "+p.range.split("/")[0]+" ft"+(p.ranged&&F("sharpshooter")?" (not for you: "+F("sharpshooter")+")":"")+".");
   if(archOn(a))o.push("Archery: +2 to hit (included).");
@@ -3177,7 +3184,7 @@ function gwNotes(a){const p=atkProps(a),o=[],F=k=>hasF(k)&&FEATS[k].n;
   if(/Crossbow/.test((p.w||{}).n||"")&&F("xbowexp"))o.push(F("xbowexp")+": ignores Loading, no Disadvantage in melee.");
   else if(p.loading)o.push("Loading: one shot per action, Bonus Action or Reaction.");
   if(p.heavy&&!heavyOK(p))o.push("Heavy: Disadvantage, your "+(p.ranged?"DEX":"STR")+" is under 13.");
-  if(atkDice(a)!==ownDie(a))o.push("Martial Arts die: "+atkDice(a)+" in place of "+a.dmg+".");
+  if(atkDice(a)!==ownDie(a)&&!spOf(a))o.push("Martial Arts die: "+atkDice(a)+" in place of "+a.dmg+".");
   if(F("piercer")&&a.type==="piercing")o.push(F("piercer")+": one more damage die on a Critical Hit (added).");
   return o}
 const heavyOK=p=>score(p.ranged?"dex":"str")>=13;
@@ -4568,7 +4575,7 @@ function spellBtn(d,kind){
   const ci=casterIdx(d),x=ci>=0?casterInfo(S.classes[ci]):null,dc=x?spDC(x.abil,x.c.cls):null,sa=x?spHit(x.abil,x.c.cls)+effFx().atk:null;
   const tags=(lv?`<span class="tg">Level ${lv}</span>`:`<span class="tg">Cantrip</span>`);
   const det=[atk&&sa!=null?"spell attack "+fmt(sa):"",save&&dc?save[1]+" save DC "+dc:"",d.c?"Concentration":"",cdOk?"or "+freeCasts(d.name).filter(p=>resLeft(p.x)>=p.cost).map(p=>p.label).join(" / ")+": no slot":""].filter(Boolean).join(" · ");
-  return `<div class="trow"><button class="topt" data-act="turnCast" data-v="${esc(kind+"|"+d.name)}"${why?` disabled title="${esc(why)}"`:""}><b>${esc(d.name)}</b>${tags}<small>${why?esc(why):esc(det||ds.slice(0,110))}</small></button>${kind==="A"&&cl("sorcerer")>=2&&metaKnown("quickened")?quickBtn(d):""}${atk&&ci>=0?`<button class="mini" data-act="spAtk" data-v="${ci}" data-sp="${esc(d.name)}" title="Roll a spell attack">Attack roll</button>`:""}</div>`;
+  return `<div class="trow"><button class="topt" data-act="turnCast" data-v="${esc(kind+"|"+d.name)}"${why?` disabled title="${esc(why)}"`:""}><b>${esc(d.name)}</b>${tags}<small>${why?esc(why):esc(det||ds.slice(0,110))}</small></button>${kind==="A"&&cl("sorcerer")>=2&&metaKnown("quickened")?quickBtn(d):""}${atk&&ci>=0?`<button class="mini" data-act="spAtk" data-v="${ci}" data-sp="${esc(d.name)}" title="Roll a spell attack">Attack roll</button>${spDmgA(d.name,ci)?`<button class="mini" data-act="spDmg" data-v="${esc("1|"+ci+"|"+d.name)}" title="Roll the damage: ${esc((q=>atkDice(q)+(dmgBonus(q)?" "+fmt(dmgBonus(q)):"")+(q.type?" "+q.type:""))(spDmgA(d.name,ci)))}">Damage</button><button class="mini" data-act="spDmg" data-v="${esc("2|"+ci+"|"+d.name)}" title="Critical damage">Crit</button>`:""}`:""}</div>`;
 }
 // Quickened Spell (Sorcerer Metamagic, 2 Sorcery Points): cast a spell that takes an action as a Bonus Action.
 function quickBtn(d){const x=res("cls:sorcerer:sp");let why="";
@@ -4678,7 +4685,7 @@ function renderTurn(){
   const w=weapons(),u=unarmed();
   const atkState=T.atkLeft>0?`${T.atkLeft} of ${nA} attack${nA>1?"s":""} left`:T.baAtk>0?`Bonus attack: ${T.baAtkSrc}`:T.ua>0?`${T.ua} Unarmed Strike${T.ua>1?"s":""} left`:nA>1?`${nA} attacks per Attack action`:"1 attack per Attack action";
   const atkWhy=()=>T.atkLeft>0||T.baAtk>0?"":!canAct()?(incap()?"You can't take actions":"No action left"):"";
-  const atkRow=(i,name,bonus,dmg,extra)=>{const why=atkWhy();const rg=i==="ua"?"":rngTurn(i);return `<div class="trow"><button class="topt" data-act="turnAtk" data-v="${i}"${why?` disabled title="${esc(why)}"`:""}><b>${esc(name)}</b><span class="tg">${fmt(bonus)}</span><small>${why?esc(why):esc(dmg)+(extra?" · "+esc(extra):"")}</small></button><button class="mini" data-act="${i==="ua"?"turnUaDmg":"dmgRoll"}" data-v="${i==="ua"?"":i}" title="Roll damage">Damage</button>${i==="ua"?"":`<button class="mini" data-act="critRoll" data-v="${i}" title="Critical damage">Crit</button>`}</div>${rg}`};
+  const atkRow=(i,name,bonus,dmg,extra)=>{const sp=i==="ua"||String(i)[0]==="b"?null:spOf(S.attacks[i]),why=sp?"":atkWhy();if(sp)extra="level "+sp.lvl+" spell"+(spLast&&spLast.n===sp.name&&spLast.T===T?", cast":": asks for the slot")+(extra?" · "+extra:"");const rg=i==="ua"?"":rngTurn(i);return `<div class="trow"><button class="topt" data-act="turnAtk" data-v="${i}"${why?` disabled title="${esc(why)}"`:""}><b>${esc(name)}</b><span class="tg">${fmt(bonus)}</span><small>${why?esc(why):esc(dmg)+(extra?" · "+esc(extra):"")}</small></button><button class="mini" data-act="${i==="ua"?"turnUaDmg":"dmgRoll"}" data-v="${i==="ua"?"":i}" title="Roll damage">Damage</button>${i==="ua"?"":`<button class="mini" data-act="critRoll" data-v="${i}" title="Critical damage">Crit</button>`}</div>${rg}`};
   const uaRow=()=>{const why=T.ua>0?"":atkWhy();return `<div class="trow"><button class="topt" data-act="turnAtk" data-v="ua"${why?` disabled title="${esc(why)}"`:""}><b>${esc(u.name)}</b><span class="tg">${fmt(u.bonus)}</span><small>${why?esc(why):esc(u.dmg)+(T.ua>0?" · "+T.ua+" left":"")}</small></button><button class="mini" data-act="turnUaDmg" title="Roll damage">Damage</button></div>`};
   const attacks=`<section class="tsec"><h3>Attack <span>${esc(atkState)}</span></h3>${rngBar()}<div class="topts">${w.map(x=>atkRow(x.i,x.name,x.bonus,x.dmg,x.mast&&MAST[x.mast]?MAST[x.mast][0]+" mastery":"")).join("")}${uaRow()}</div>
     ${!w.length?`<p class="muted" style="margin:4px 0 0">${goLink("play|#attacks","Add your weapons in Attacks")} to roll them here.</p>`:""}</section>`;
@@ -7126,16 +7133,47 @@ document.addEventListener("keydown",e=>{const d=$("rngDlg");if(!d||d.hidden)retu
 {const _r=refresh;refresh=function(){_r();try{const b=$("rngBar");if(b)b.innerHTML=S.attacks.length||shapeNow()?rngBar():"";
     S.attacks.forEach((a,i)=>{const e=$("rng-"+i);if(!e)return;const h=rngHTML(a,i);if(e.innerHTML!==h)e.innerHTML=h;const x=rngEv(a),b=$("atk-"+i);if(b&&x.net!=="norm")b.textContent+=x.net==="adv"?" · Adv.":" · Dis."});
     const d=$("rngDlg");if(d&&!d.hidden)rngDraw()}catch(e){console.error(e)}}}
+/* Attacking with a spell: spend its slot first. spLast = the last spell cast {n name, lv, T turn, at time, fresh not rolled yet} */
+let spLast=null;
+const slotsNow=()=>[...Array.from({length:9},(_,i)=>num(S.slots[i+1].used)),num(S.pact.used)];
+const spNote=(n,b)=>{const c=slotsNow(),i=c.findIndex((v,k)=>v!==b[k]);spLast={n,lv:i<0?(spInfo(n)||{}).lvl||0:i===9?num(S.pact.level):i+1,T,at:Date.now(),fresh:true}};
+{const _c=castSpell;castSpell=function(n){const b=slotsNow(),s=String(b);_c.apply(this,arguments);if(String(slotsNow())!==s)spNote(n,b)};
+  const _a=ACT.castAt;ACT.castAt=(v,...x)=>{const c=castCtx,b=slotsNow();_a(v,...x);if(c&&!castCtx)spNote(c.name,b)};
+  const _f=ACT.castFree;ACT.castFree=(v,...x)=>{const c=castCtx,b=slotsNow();_f(v,...x);if(c&&!castCtx)spNote(c.name,b)}}
+const spLong=n=>effOn().some(e=>!e.perm&&e.name===n&&e.du!=="round");
+const spMine=n=>!!spLast&&spLast.n===n&&(T&&spLast.T===T||Date.now()-spLast.at<60000||spLong(n));
+{const _d=atkDice;atkDice=function(a){const b=_d(a),d=spOf(a);if(!d||!spMine(d.name)||spLast.lv<=d.lvl)return b;const m=/\+(\d+)d(\d+) per slot level above (\d+)/.exec((DESC[d.name]||[])[3]||"");return m?b+"+"+Number(m[1])*(spLast.lv-Number(m[3]))+"d"+m[2]:b}}
+function spAsk(a,f){const d=spOf(a);if(!d||shapeNow())return f();const n=d.name;
+  if(spLast&&spLast.n===n&&(T&&spLast.T===T||!T&&spLast.fresh&&Date.now()-spLast.at<60000)){spLast.fresh=false;return f()}
+  const kind=((DESC[n]||[])[0]||"A").split(/[^A-Z]/)[0],why=!T?"":kind==="BA"?canBonus()?"":"Bonus Action already used":kind==="R"?canReact()?"":"Reaction already used":canMagic()?"":"No action left for a spell this turn",
+    mark=k=>{if(!T)return;if(k==="BA")useBonus(n);else if(k==="R")useReaction(n);else useAction("Magic: "+n,true)},up=upText(n),O=[];
+  freeCasts(n).forEach((p,i)=>{const l=p.will?1:resLeft(p.x);O.push(["f|"+i+"|"+(p.noConc?"n":"c"),p.label,why||p.desc,!!why||!p.will&&l<p.cost])});
+  const s2=T&&T.slot?"You already spent a spell slot this turn":why,sl=(k,L,left)=>O.push(["s|"+k+"|"+L,k==="pact"?"Pact slot · level "+L:"Level "+L+" slot",s2||left+" left"+(L>d.lvl&&upGain(up,d.lvl,L)?" · "+upGain(up,d.lvl,L):""),!!s2||left<=0]);
+  for(let L=d.lvl;L<=9;L++){const s=S.slots[L];if(num(s.max)>0)sl("slot",L,num(s.max)-num(s.used))}
+  if(num(S.pact.max)>0&&num(S.pact.level)>=d.lvl)sl("pact",num(S.pact.level),num(S.pact.max)-num(S.pact.used));
+  const on=spLong(n),k2=n==="Flame Blade"?"A":kind,no=["no",on?"Attack again: it is already cast":"Just roll: the slot is already spent",on&&T?"No slot. Uses your "+(k2==="BA"?"Bonus Action":"action"):"No slot",false];
+  if(on)O.unshift(no);else O.push(no);
+  kxAsk("Cast "+n,"Level "+d.lvl+" spell. Choose the slot, then the attack is rolled.",O,v=>{const q=v.split("|");
+    if(v==="no"){if(on&&(k2==="BA"?canBonus():canMagic()))mark(k2);f();return}
+    castCtx={name:n,L:d.lvl,conc:d.c};if(T)castFromTurn={name:n,mark:()=>mark(kind)};
+    if(q[0]==="f")ACT.castFree(q[1]+"|"+q[2]);else{ACT.castAt(q[1]+"|"+q[2]);if(T){mark(kind);T.slot=true;addEffect(n,d.c);renderEffects()}}
+    castFromTurn=null;if(spLast)spLast.fresh=false;f();renderTurn()})}
+/* damage of an attack spell that isn't in the Attacks list: dice and type read from its description, cantrips grow at levels 5, 11 and 17 */
+function spDmgA(n,ci){const t=(DESC[n]||[])[3]||"",m=/(\d+)d(\d+)(?: \+ your spellcasting modifier)?(?: (\w+))?/.exec(t),d=spInfo(n);if(!m||!d)return null;
+  const L=lvl(),k=!d.lvl&&/\+1d\d+ at levels 5/.test(t)?(L>=5)+(L>=11)+(L>=17):0,ty=ALLDMG.find(x=>x===String(m[3]||"").toLowerCase())||"",c=S.classes[ci];
+  return Object.assign(NEW.attacks(),{name:n,grip:"x",abil:c?castAbil(c):"wis",prof:true,dmg:(Number(m[1])+k)+"d"+m[2],type:ty})}
+ACT.spDmg=v=>{const [x,ci,n]=v.split("|"),a=spDmgA(n,Number(ci));if(!a)return;S.attacks.push(a);try{rollAtkDmg(S.attacks.length-1,Number(x))}finally{S.attacks.pop()}};
+KEEP.push("spDmg");
 /* the rolls */
 {let go=false;const say=e=>{const o=[];if(e.dis.length)o.push("Disadvantage: "+e.dis.join(", "));if(e.adv.length)o.push("Advantage: "+e.adv.join(", "));if(e.cov)o.push(e.cn+": its AC is "+e.cov+" higher");if(e.crit)o.push("a hit is a Critical Hit");if(e.ign.length)o.push("ignored: "+e.ign.join(", "));return o.length?" · "+o.join(" · "):""};
   const run=(a,f)=>{const e=rngEv(a),m0=mode;mode=rngMode(e);rollNote=say(e);try{return f()}finally{mode=m0;rollNote=""}};
   const hint=a=>()=>evTxt(rngEv(a));
-  const ask=(a,f0)=>{const f=()=>rollLater(a.name||"This attack",hint(a),f0),e=!go&&rngEv(a);if(!e||!e.stop)return f();kxAsk(e.na?"You can't act":/^You threw/.test(e.stop)?"None in hand":e.band==="out"?"Out of range":"Total Cover",(a.name||"This attack")+": "+e.stop.charAt(0).toLowerCase()+e.stop.slice(1),[e.na?["c","Go to your conditions",""]:/^You threw/.test(e.stop)?["p","Pick it up","All of them are back in your hand"]:["t","Change the target",""],["y","Roll anyway",""]],v=>{if(v==="c"){ACT.goto("play|#conds");return}if(v==="t"){ACT.rngOpen();return}if(v==="p"){e.ti.out=0;return}go=true;try{f()}finally{go=false}})};
+  const ask=(a,f0)=>{const f=()=>spAsk(a,()=>rollLater(a.name||"This attack",hint(a),f0)),e=!go&&rngEv(a);if(!e||!e.stop)return f();kxAsk(e.na?"You can't act":/^You threw/.test(e.stop)?"None in hand":e.band==="out"?"Out of range":"Total Cover",(a.name||"This attack")+": "+e.stop.charAt(0).toLowerCase()+e.stop.slice(1),[e.na?["c","Go to your conditions",""]:/^You threw/.test(e.stop)?["p","Pick it up","All of them are back in your hand"]:["t","Change the target",""],["y","Roll anyway",""]],v=>{if(v==="c"){ACT.goto("play|#conds");return}if(v==="t"){ACT.rngOpen();return}if(v==="p"){e.ti.out=0;return}go=true;try{f()}finally{go=false}})};
   const get=v=>{v=String(v);if(/^b\d/.test(v)){const b=shapeNow(),x=b&&bAtks()[Number(v.slice(1))];return x?bAtkObj(b,x):null}return S.attacks[v]||null};
   const uaR={beast:true,name:"Unarmed Strike",r:"reach 5 ft"};
   const _a=ACT.atk,_t=ACT.turnAtk,_d=ACT.dmgRoll,_s=ACT.spAtk,_u=rollUa;
   ACT.atk=(v,...x)=>{const a=get(v);return a?ask(a,()=>{const e=rngEv(a);run(a,()=>_a(v,...x));if(T){T.aimed=!!T.aim;T.aim=false}if(e.thr&&e.ti&&thrLeft(e.ti)>0)e.ti.out=thrOut(e.ti)+1}):_a(v,...x)};
-  ACT.turnAtk=(v,...x)=>{const a=v==="ua"?null:get(v);if(!a&&v!=="ua")return _t(v,...x);const none=T&&T.actions<=0&&T.atkLeft<=0&&T.baAtk<=0&&!(v==="ua"&&T.ua>0);if(none)return _t(v,...x);const f=()=>{const g=go;go=true;try{return _t(v,...x)}finally{go=g}};return a?ask(a,f):rollLater("Unarmed Strike",hint(uaR),f)};
+  ACT.turnAtk=(v,...x)=>{const a=v==="ua"?null:get(v);if(!a&&v!=="ua")return _t(v,...x);if(spOf(a))return ACT.atk(v,...x);const none=T&&T.actions<=0&&T.atkLeft<=0&&T.baAtk<=0&&!(v==="ua"&&T.ua>0);if(none)return _t(v,...x);const f=()=>{const g=go;go=true;try{return _t(v,...x)}finally{go=g}};return a?ask(a,f):rollLater("Unarmed Strike",hint(uaR),f)};
   ACT.dmgRoll=(v,...x)=>{const a=get(v);return a&&rngEv(a).crit?ACT.critRoll(v):_d(v,...x)};
   ACT.spAtk=(v,b,...x)=>{const n=b&&b.dataset&&b.dataset.sp||"",a={name:n||"This spell",grip:"x",dmg:"",rng:n?"":"9999"};return ask(a,()=>run(a,()=>_s(v,b,...x)))};
   rollUa=function(...x){return rollLater("Unarmed Strike",hint(uaR),()=>run(uaR,()=>_u(...x)))}}
