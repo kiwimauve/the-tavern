@@ -57,14 +57,19 @@ function text(m){const kv=(k,v)=>v?k+" "+v+"\n":"",A=m.ab.map((a,i)=>AB[i]+" "+a
   return m.n+"\n"+m.t+"\nAC "+m.ac+"\nInitiative "+m.init+"\nHP "+m.hp+"\nSpeed "+m.sp+"\n"+A.slice(0,3).join("  ")+"\n"+A.slice(3).join("  ")+"\n"+kv("Skills",m.sk)+kv("Vulnerabilities",m.vul)+kv("Resistances",m.res)+kv("Immunities",m.imm)+kv("Gear",m.gear)+kv("Senses",m.sen)+kv("Languages",m.lang)+"CR "+m.crt+"\n"
     +m.s.map(([s,L])=>"\n"+s+"\n"+L.map(([n,t])=>(n?n+(/[:.]$/.test(n)?" ":". "):"")+t).join("\n")+"\n").join("")}
 const isAC=x=>/^(?:AC|Armor C[l1I]ass)\s*:?\s*['.]?[\dlI|]/.test(x),isHP=x=>/^(?:HP|Hit Points)\s*:?\s*['’.(]?[\dlI|]/.test(x);
+/* some web pages (aidedd.org) lose their line breaks when copied: "Medium Elemental, NeutralInitiative +3 (13)AC 16", "Str10+0+0Dex16+3+5". Initiative can also come before AC. */
+const glue=s=>s.replace(new RegExp("^([A-Z][^\\n]*?[a-z)])(?=(?:"+SZ.join("|")+")(?: or [A-Z][a-z]+)? (?:[Ss]warm of [A-Z][a-z]+ )?(?:"+TY.join("|")+")s?\\b[^,\\n]{0,40},)","gm"),"$1\n")
+  .replace(/([a-z)])(?=Initiative\s*[+−–-]?\d)/g,"$1\n").replace(/([a-z\d)])(?=(?:AC|Armor Class)\s?\d)/g,"$1\n").replace(/^Initiative[ ]*\n+(?=[+−–-]\d)/gm,"Initiative ").replace(/^(Initiative [^\n]*)\n+((?:AC|Armor Class)\s?\d[^\n]*)$/gm,"$2\n$1")
+  .replace(/^(?:MOD\s?SAVE ?)+$/gm,"MOD SAVE").replace(/(Str|Dex|Con|Int|Wis|Cha) ?(\d{1,2})([+−–-]\d{1,2})([+−–-]\d{1,2})/gi," $1 $2 $3 $4 ").replace(/\b(XP \d{1,3})\s(?=\d{3}\b)/g,"$1,").replace(/(\(\d{1,3})\s(?=\d{3} XP\b)/g,"$1,");
 /* a whole book or a page with several creatures: one text for each. The table of contents, if there is one, gives the right spelling of the names. */
-function split(raw){const L=String(raw||"").replace(/\r\n?/g,"\n").split("\n").map(x=>x.trim()),ocr=true,P=[],toc=[];
+function split(raw){const L=glue(String(raw||"").replace(/\r\n?/g,"\n")).split("\n").map(x=>x.trim()),ocr=true,P=[],toc=[];
   L.forEach((x,i)=>{const q=/^([A-Z][A-Za-z'’ ()-]{2,40}?)\s*[.…]{3,}[\s.…]*\d{1,3}\s*$/.exec(x);if(q)toc.push(q[1].trim());if(isAC(x)){let n=0,h=false;for(let j=i+1;j<L.length&&n<8&&!h;j++)if(L[j]){n++;h=isHP(L[j])}if(h)P.push(i)}});
   const A=P.map((a,k)=>{let t=a,n=0;for(let j=a-1;j>(k?P[k-1]+8:-1)&&n<9;j--)if(L[j]){n++;if(typeLine(L[j],ocr)){t=j;break}}if(t<a){let n2=0;for(let j=t-1;j>=0&&j>(k?P[k-1]+8:-1);j--)if(L[j]){t=j;if(++n2>=1)break}}return t});
   return {toc:[...new Set(toc)],parts:A.map((a,k)=>L.slice(a,k+1<A.length?A[k+1]:Math.min(L.length,a+400)).join("\n"))}}
 function all(raw,names){const Q=split(raw),T=[...new Set([...(names||[]),...Q.toc])],R=Q.parts.map(p=>{try{return read(p,{bulk:1,names:T})}catch(e){return {err:String(e)}}});return R}
 function read(raw,opt){opt=opt||{};
   let s=String(raw||"").replace(/\r\n?/g,"\n").replace(/\u00ad\n?/g,"").replace(/[\u00a0\u2007\u2009\u202f\t]/g," ").replace(/ﬁ/g,"fi").replace(/ﬂ/g,"fl").replace(/ﬀ/g,"ff").replace(/ﬃ/g,"ffi").replace(/[\u2010\u2011]/g,"-").replace(/[\u200b\ufeff]/g,"").replace(/^[ >#]*(?:[◆•●▪]\s*)?/gm,"").replace(/\*\*|__/g,"").replace(/(^|\s)[*_]+(?=\S)|(\S)[*_]+(?=\s|$)/gm,"$1$2").replace(/([A-Za-z])'(?=[a-z])/g,"$1’").replace(/([a-z]s)'(?=\s)/g,"$1’").replace(/ {2,}/g," ");
+  s=glue(s);
   if(s.trim().length<40)return {err:"Paste the whole stat block: name, AC, HP, scores and actions."};if(s.length>60000)return {err:"This text is too long. Paste one creature at a time."};
   const ocr=/(^|\s)[l1|]nitiative|[+−-]\s?[.']?[lI|](?![A-Za-z])|(^|\s)l[fnts]\s|[l1|]mmunit|SavingThrow|\bC(?:rappled|argantuan)|\bd\]|\bl\d\b|\b[lI]d\d/m.test(s),old=/^(?:Armor Class|Challenge)\b|\d to hit\b/m.test(s),st={w:0},fix=[],chk=[],out=[];
   if(ocr)s=nums(s);
@@ -141,7 +146,7 @@ function read(raw,opt){opt=opt||{};
   body.forEach(x=>{if(!x){blank=true;gap++;return}const far=gap>1;gap=0;if(stop){out.push(x);return}if(/^(?:(?:View More )?Related Content|Previous|Next)$/i.test(x)){stop=true;out.push(x);return}if(/^(?:Hab[il1]tau?t?\s*[:;]|.{0,60}Treasure\s*[:;])/i.test(x)){stop=true;for(let k=0;k<3&&E&&E.L.length;k++){const z=E.L[E.L.length-1];if(E.L.length>1&&/[.!?)]$/.test(E.L[E.L.length-2])&&!/[.]$/.test(z)&&!RULE.test(z)){out.push(E.L.pop())}else break}out.push(x);return}if(ocr)x=x.replace(/^[l1|](?=[lmn][a-z])/,"I");const z=secOf(x,S.length||E?sec:0,ocr);if(z>=0){sec=z;sect(z);E=null;skip=false;spell=false;pre="";blank=false;return}
     if(junk(x)){out.push(x);return}
     const sp=/^((?:At Will|\d+\/Day(?: Each)?|\d+\/Rest(?: Each)?|Cantrips? \([^)]*\)|\d(?:st|nd|rd|th)[ -][Ll]evel[^:]{0,30}))\s*:\s*(.*)$/i.exec(x);
-    if(sp&&E){push(sp[1].replace(/^at will/i,"At Will")+":",sp[2]);spell=true;pre=x;blank=false;return}
+    if(sp&&E){push(sp[1].replace(/^at will/i,"At Will").replace(/\/day/i,"/Day")+":",sp[2]);spell=true;pre=x;blank=false;return}
     const rl=!ocr&&E&&/^(\d(?:–\d)?)\. +(.*)$/.exec(x);if(rl){push(rl[1],rl[2]);pre=x;blank=false;return}
     const q=ENT.exec(x),done=!pre||/[.!?:)”"]$/.test(pre)||spell||blank&&!ocr;
     if(q&&done){const w=q[1].replace(/\(.*$/,"").trim().split(/\s+/);if(w.length<9&&w.every((y,i)=>SMALL.test(y)&&i||/^["“(]?[A-Z\d+]/.test(y))&&!/^(Hit|Failure|Success|Trigger|Response|DC|Melee|Ranged)$/.test(q[1])){push(q[1],x.slice(q[0].length));skip=false;spell=false;pre=x;blank=false;return}}
