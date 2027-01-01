@@ -6,12 +6,13 @@ Un echec est relance seul une fois : s'il passe, il est note « instable » (mac
 import subprocess,sys,time,re,os,threading,queue,urllib.request
 H=os.path.dirname(os.path.abspath(__file__)); REPO=os.environ.get('TAVERN','/home/claude/the-tavern'); OUT='/tmp/tests'; os.makedirs(OUT,exist_ok=True)
 G=dict(
- sheet='reopen magic pdfgear xclass spslot spitem forest castz smoke askm bard book ch1 cnt condi critw duel expert gap gloss gwm heal mv passp pslots ranged rng rolls se skd sum tabo tabp tmpk todo ws wshp',
- tracker='diffi paste cround rnpc facs humn clrall deal death neg pdeal pfull ppt saves social tcrit',
+ sheet='itemread itemsweep reopen magic pdfgear xclass spslot spitem forest castz smoke askm bard book ch1 cnt condi critw duel expert gap gloss gwm heal mv passp pslots ranged rng rolls se skd sum tabo tabp tmpk todo ws wshp',
+ tracker='layout twowin monkey diffi paste cround rnpc facs humn clrall deal death neg pdeal pfull ppt saves social tcrit',
  table='tpic table table2 tcloud dock envt stuff lib prep gridm trkwin',
  online='chat dsave dstable rulestat socg multi combat shjoin aoe inireq fxlink online online2 trksh adminru',      # partagent le port 8766 : toujours l'un apres l'autre
  site='stats pages')
 G={k:v.split() for k,v in G.items()}
+NEWUI=('layout','monkey','twowin')  # these use the tracker as a new visitor sees it; the others use its Classic style
 def changed():
     f=subprocess.run('git diff --name-only origin/main; git ls-files -o --exclude-standard',shell=True,cwd=REPO,capture_output=True,text=True).stdout.split('\n'); g=set()
     for x in f:
@@ -25,9 +26,9 @@ def server():
     try: urllib.request.urlopen('http://localhost:8765/',timeout=3); return None
     except Exception: pass
     p=subprocess.Popen([sys.executable,'-m','http.server','8765','-d',REPO],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,stdin=subprocess.DEVNULL); time.sleep(1); return p
-def one(t,limit=280):
+def one(t,limit=420):
     t0=time.time()
-    try: r=subprocess.run([sys.executable,os.path.join(H,t+'.py')],capture_output=True,text=True,timeout=limit,stdin=subprocess.DEVNULL,cwd=H); o=r.stdout+('\n'+r.stderr[-1500:] if r.returncode else ''); rc=r.returncode
+    try: r=subprocess.run([sys.executable,os.path.join(H,t+'.py')],env={**os.environ,**({} if t in NEWUI else {'PYTHONPATH':os.path.join(H,'compat')})},capture_output=True,text=True,timeout=limit,stdin=subprocess.DEVNULL,cwd=H); o=r.stdout+('\n'+r.stderr[-1500:] if r.returncode else ''); rc=r.returncode
     except subprocess.TimeoutExpired as e: o=(e.stdout or b'').decode() if isinstance(e.stdout,bytes) else (e.stdout or ''); o+='\nTIMEOUT'; rc=9
     open(f'{OUT}/{t}.txt','w').write(o); L=[l for l in o.strip().split('\n') if l.strip()]; ko=[l for l in L if re.match(r'\s*(KO|FAIL|XX)\b',l)]
     m=[re.match(r'\s*(\d+)\s*/\s*(\d+)\s*$',l) for l in L]; m=[x for x in m if x]; bad=rc!=0 or ko or any(x[1]!=x[2] for x in m[-1:]); return dict(t=t,s=time.time()-t0,bad=bool(bad),ko=ko,last=L[-1][:110] if L else '')

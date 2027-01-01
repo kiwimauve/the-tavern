@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.56.0">
+<meta name="version" content="1.57.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -789,7 +789,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.56.0";
+const APP_VERSION="1.57.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -3562,9 +3562,9 @@ function buildFromPdf(raw){
     s.attacks.push(at);
   }
   for(const c of ["cp","sp","ep","gp","pp"]){const v=pn(g(c));if(v!==null)s.coins[c]=v}
-  for(let i=0;i<60;i++){const nm=g("eqname"+i);if(!nm)continue;s.items.push({qty:pn(g("eqqty"+i))||1,name:nm,notes:""})}
+  for(let i=0;i<60;i++){const nm=g("eqname"+i);if(!nm)continue;const b=catBare(nm),k=b.q&&(catFind(b.n)||miFind(b.n));s.items.push({qty:pn(g("eqqty"+i))||(k?b.q:1),name:k?b.n:nm,notes:""})}
   const eq=[g("equipment"),g("equipment2"),g("equipement")].filter(Boolean).join("\n");
-  eq.split(/\n|;|,(?!\d)/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const q=x.match(/^(\d+)\s*x?\s+(.+)$/i);s.items.push(q?{qty:+q[1],name:q[2],notes:""}:{qty:1,name:x,notes:""})});
+  eqRead(eq).forEach(x=>s.items.push({qty:x.qty,name:x.name,notes:""}));
   const ft=[];
   Object.keys(F).forEach(k=>{if(/^(featurestraits|featuresandtraits|feattraits|features|traits|actions|capacites)\d*$/.test(k)){used.add(k);ft.push(F[k])}});
   s.features=ft.join("\n");
@@ -4196,8 +4196,28 @@ const ARMK={L:"Light armor",M:"Medium armor",H:"Heavy armor",S:"Shield"};
 const CATALIAS={"padded":"Padded Armor","leather":"Leather Armor","studded leather":"Studded Leather Armor","hide":"Hide Armor","half plate":"Half Plate Armor","half-plate":"Half Plate Armor","splint":"Splint Armor","splint mail":"Splint Armor","plate":"Plate Armor","plate mail":"Plate Armor","full plate":"Plate Armor","chainmail":"Chain Mail","chain shirt armor":"Chain Shirt","scale mail armor":"Scale Mail","breastplate armor":"Breastplate","holy symbol":"Holy Symbol: Amulet","amulet":"Holy Symbol: Amulet","crossbow bolt":"Bolts","arrow":"Arrows","healing potion":"Potion of Healing","crossbow, light":"Light Crossbow","crossbow, heavy":"Heavy Crossbow","crossbow, hand":"Hand Crossbow"};
 const catKey=s=>String(s||"").toLowerCase().replace(/[’‘]/g,"'").replace(/\(.*?\)/g," ").replace(/^\s*[+＋]\s*\d+\s+/,"").replace(/\s+[+＋]\d+\s*$/,"").replace(/\s+/g," ").trim();
 const CATIX={};CAT.forEach(c=>{const k=c.n.toLowerCase();CATIX[k]=c;const b=catKey(c.n);if(!CATIX[b])CATIX[b]=c});
-function catFind(name){const raw=String(name||"").toLowerCase().trim(),k=catKey(name);if(!k)return null;
-  return CATIX[raw]||CATIX[k]||(CATALIAS[k]&&CATIX[CATALIAS[k].toLowerCase()])||(/s$/.test(k)&&CATIX[k.slice(0,-1)])||CATIX[k+"s"]||null}
+/* the same name written another way: "• 2x Healers Kit (attuned), 5 gp", "Shield - +1", "Lantern, hooded"… catBare takes away what isn't the name; one = how many, when it says so */
+const CATOLD={"rope, hempen":"Rope","rope, silk":"Rope","hempen rope":"Rope","silk rope":"Rope","greater healing potion":"Potion of Healing (greater)","superior healing potion":"Potion of Healing (superior)","supreme healing potion":"Potion of Healing (supreme)","potion of greater healing":"Potion of Healing (greater)","potion of superior healing":"Potion of Healing (superior)","potion of supreme healing":"Potion of Healing (supreme)","potion of healing, greater":"Potion of Healing (greater)","potion of healing, superior":"Potion of Healing (superior)","potion of healing, supreme":"Potion of Healing (supreme)","health potion":"Potion of Healing","crossbow bolts":"Bolts","case, map or scroll":"Case, Map or Scroll","iron rations":"Rations","trail rations":"Rations","torches":"Torch"};
+function catBare(name){let t=String(name||"").replace(/[’‘`´]/g,"'").replace(/[\u2010-\u2015\u2212]/g,"-").replace(/\s+/g," ").trim(),q=0,m;const w=x=>{if(!q)q=Number(x)||0;return ""};
+  t=t.replace(/^[•·▪◦‣∙*\-–>]+\s*(?!\d*\+)/,"").replace(/\(\s*x?\s*(\d{1,4})\s*x?\s*\)/gi,(s,x)=>w(x)).replace(/\(\s*(?:attuned|equipped|worn|carried|magic(?:al)?|requires attunement[^)]*|common|uncommon|rare|very rare|legendary|artifact)\s*\)/gi,"");
+  t=t.replace(/[\s,;:(-]+\d[\d,.]*\s*(?:gp|sp|cp|pp|ep|po|pa|lbs?|pounds?|kg)\b\.?\)?(?:\s*(?:each|ea\.?))?\s*$/i,"");
+  if(m=/^(\d{1,4})\s*[x×]?\s+(?=\p{L})/iu.exec(t)){w(m[1]);t=t.slice(m[0].length)}else if(m=/^[x×]\s?(\d{1,4})\s+/i.exec(t)){w(m[1]);t=t.slice(m[0].length)}
+  if(m=/\s*[,-]?\s+[x×]\s?(\d{1,4})\s*$/i.exec(t)||/\s+(\d{1,4})\s?[x×]\s*$/i.exec(t)){w(m[1]);t=t.slice(0,m.index)}
+  return {n:t.replace(/\s+/g," ").replace(/[\s,;:.-]+$/,"").trim(),q}}
+let CATNA=null,catNaN=0;const noAp=s=>s.replace(/'/g,"");
+function catFind(name){const raw=String(name||"").toLowerCase().trim(),k0=catKey(name);if(!k0)return null;const at=k=>CATIX[k]||(CATALIAS[k]&&CATIX[CATALIAS[k].toLowerCase()])||(CATOLD[k]&&CATIX[CATOLD[k].toLowerCase()])||(/s$/.test(k)&&CATIX[k.slice(0,-1)])||CATIX[k+"s"]||null;
+  if(CATIX[raw])return CATIX[raw];const b=catBare(name).n.toLowerCase();if(b!==raw&&CATIX[b]||CATOLD[b])return at(b);const sh=/^shield[\s,-]*\+\s?([1-3])$/.exec(b)||/^\+\s?([1-3]) shield$/.exec(b);if(sh&&CATIX["shield, +"+sh[1]])return CATIX["shield, +"+sh[1]];let r=at(k0);if(r)return r;const k=catKey(b);if(!k)return null;if(r=at(k))return r;
+  // "Armor +1", "+1 Wand of the War Mage"
+  const p=/^(.*?)[\s,-]*\+\s?([1-3])$/.exec(b)||(m=>m&&[0,m[2],m[1]])(/^\+\s?([1-3])\s+(.+)$/.exec(b));if(p&&(r=CATIX[p[1].trim()+", +"+p[2]]))return r;
+  if(!CATNA||catNaN!==CAT.length){CATNA={};catNaN=CAT.length;Object.keys(CATIX).forEach(x=>{const y=noAp(x);if(!CATNA[y])CATNA[y]=CATIX[x]})}if(r=CATNA[noAp(b)]||CATNA[noAp(k)])return r;
+  if(/^\w+s of /.test(b)&&(r=catFind(b.replace(/^(\w+)s of /,"$1 of "))))return r;
+  // "Lantern, hooded" and "Clothes, common": the older books put the first word last
+  const c=/^([^,]+), ([^,]+)$/.exec(k);return c&&at(c[2]+" "+c[1])||null}
+/* the equipment written as a text, on one line or several: [{qty, name}]. A comma inside brackets, before "+1" or inside a known name doesn't cut */
+function eqRead(txt){const out=[];String(txt||"").replace(/[•▪◦‣]/g,"\n").split(/\n|;/).forEach(line=>{line=line.trim();if(!line)return;const P=[];let d=0,s="";
+    for(let i=0;i<line.length;i++){const c=line[i];if(c==="(")d++;if(c===")")d=Math.max(0,d-1);if(c===","&&(!d||!line.slice(i).includes(")"))&&!/^,(?:\d|\s*\+\s?\d\s*(?:$|[,;(])|\s*\d[\d.]*\s*(?:gp|sp|cp|pp|ep|lbs?|pounds?)\b)/i.test(line.slice(i))){P.push(s);s=""}else s+=c}P.push(s);
+    for(let i=0;i<P.length;i++){let t=P[i].trim();if(!t)continue;const two=i+1<P.length&&catBare(t+", "+P[i+1].trim());if(two&&!catFind(P[i+1])&&catFind(two.n)){t+=", "+P[i+1].trim();i++}
+      const b=catBare(t),q=/^(\d+)\s*x?\s+(.+)$/i.exec(t.replace(/^[-*]\s+/,""));out.push(b.n&&(catFind(b.n)||miFind(b.n))?{qty:b.q||1,name:b.n}:q?{qty:+q[1],name:q[2]}:{qty:b.q&&b.n&&b.n!==t?b.q:1,name:b.q?b.n||t:t.replace(/^[-*]\s+/,"")})}});return out}
 /* ---------- magic items: 258 of the SRD 5.2.1 here, the others with the rest of the locked content (TAVP.mi) ----------
    name|kind|rarity|attunement (1, or who)|weight|base (names, or @any @melee @LMH @MHx)|effects|a short text, or the name of its rules in magic-items.json */
 const MIK={A:"Armor",P:"Potion",R:"Ring",O:"Rod",S:"Scroll",T:"Staff",N:"Wand",W:"Weapon",I:"Wondrous Item"},MIR={C:["Common",100],U:["Uncommon",400],R:["Rare",4000],V:["Very Rare",40000],L:["Legendary",200000],A:["Artifact",0],"?":["Rarity varies",0]};
@@ -4483,12 +4503,13 @@ Weapon of Warning|W|U|1||@any||
 Well of Many Worlds|I|L|||||
 Wind Fan|I|U|||||
 Winged Boots|I|U|1||||
-Wings of Flying|I|R|1||||`.split("\n").forEach(l=>miAdd(l,true));if(TAVP&&Array.isArray(TAVP.mi))TAVP.mi.forEach(l=>miAdd(l,false));
+Wings of Flying|I|R|1||||`.split("\n").forEach(l=>miAdd(l,true));{const c=CAT.find(x=>x.k==="i"&&x.n==="Spell Scroll");if(c)CATIX["spell scroll"]=c}if(TAVP&&Array.isArray(TAVP.mi))TAVP.mi.forEach(l=>miAdd(l,false));
 const miBases=c=>{const b=c.base;if(!b)return [];if(b[0]!=="@")return b.split(",").map(n=>CATIX[n.toLowerCase()]).filter(Boolean);
   return CAT.filter(x=>b==="@any"?x.k==="w":b==="@melee"?x.k==="w"&&x.g[1]==="M":x.k==="a"&&x.arm.k!=="S"&&(b!=="@MHx"||x.arm.k!=="L"&&x.n!=="Hide Armor"))};
 const miLine=c=>MIK[c.mk]+(c.base&&c.base[0]!=="@"&&!c.base.includes(",")&&c.base!=="Shield"?" ("+c.base+")":c.base==="Shield"?" (Shield)":"")+" · "+MIR[c.mr][0]+(c.att?" · attunement"+(c.att==="1"?"":" "+c.att):"");
+const NOTMAG=/\b(sheath|scabbard|case for|box for|recipe|formula|map|drawing|fake|broken|empty|copy|replica|notes?|key)\b/i;
 /* the magic item named in a text: its name, or its name inside a longer one ("Flame Tongue Longsword") */
-function miFind(n){const c=catFind(n);if(c&&c.k==="i")return c;const w=t=>" "+String(t).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']+/g," ").trim()+" ",k=w(n);let r=null;CAT.forEach(x=>{if(x.k==="i"&&x.base&&!/, \+\d$/.test(x.n)&&k.includes(w(x.n))&&(!r||x.n.length>r.n.length))r=x});return r}
+function miFind(n){const c=catFind(n);if(c&&c.k==="i")return c;const w=t=>" "+String(t).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']+/g," ").trim()+" ",k=w(n);let r=null;CAT.forEach(x=>{if(x.k==="i"&&(x.base||x.n.split(" ").length>2&&!NOTMAG.test(n))&&!/, \+\d$/.test(x.n)&&k.includes(w(x.n))&&(!r||x.n.length>r.n.length))r=x});return r}
 /* its name, effects and armor on an item of the inventory. b: the weapon or armor it is made from, rt: the damage type of a Resistance */
 function miApply(it,c,b,rt){it.mi=c.n;it.ck=b?b.k:"i";const f=Object.assign({},c.fx);if(f.rt){delete f.rt;if(rt)f.res=rt}if(!itemSummary(it))it.fx=Object.assign({scope:"weapon"},f);if(b&&b.arm&&!it.arm)it.arm=Object.assign({},b.arm);if(c.att)it.req=true;
   if(!String(it.notes||"").trim())it.notes=MIR[c.mr][0]+(c.note?". "+c.note:"");return it}
@@ -4640,7 +4661,7 @@ Object.assign(ACT,{
     if(c)miBody(c,d.querySelector(".miR"));else d.querySelector(".miR").textContent="This item comes from the full content of the table: enter the table code with the 🔒 button to read it."},
   miClose:()=>{$("miDlg").hidden=true},
   itFill:v=>{const it=S.items[Number(v)],c=it&&catFind(it.name);if(!c)return;snapshot();
-    if(c.k==="i"){const B=miBases(c);miApply(it,c,B.length===1?B[0]:null,dmgList(it.name)[0]);if(!num(it.val))it.val=c.val;if(!num(it.wt))it.wt=c.wt;const was=acTouch(it);fxReset();renderLists();toast(it.name,"Filled from the list: "+(itemSummary(it)||MIR[c.mr][0])+(it.req&&!it.att?". Requires attunement":""),"","",true);return}const n=catItem(c);if(!num(it.wt))it.wt=n.wt;if(!num(it.val))it.val=n.val;it.ck=c.k;if(c.arm&&!it.arm){it.arm=n.arm}if(!String(it.notes||"").trim())it.notes=n.notes;
+    if(c.k==="i"){const B=miBases(c);miApply(it,c,B.length===1?B[0]:null,dmgList(it.name)[0]);if(!num(it.val))it.val=c.val;if(!num(it.wt))it.wt=c.wt;const was=acTouch(it);fxReset();renderLists();toast(it.name,"Filled from the list: "+(itemSummary(it)||MIR[c.mr][0])+(it.req&&!it.att?". Requires attunement":""),"","",true);return}const n=catItem(c);if(!num(it.wt))it.wt=n.wt;if(!num(it.val))it.val=n.val;it.ck=c.k;if(c.arm&&!it.arm){it.arm=n.arm;const p=/\+\s?([1-3])(?!\d|d)/.exec(it.name);if(p&&!num(it.fx.ac))it.fx.ac=+p[1]}if(!String(it.notes||"").trim())it.notes=n.notes;
     const was=acTouch(it);fxReset();renderLists();toast(it.name,"Weight, price"+(c.arm?" and armor":"")+" filled from the list."+(was!==null?" Your base AC now follows your armor: "+acInfo().v+" (it was "+was+").":""),"","",true)},
   itUnpack:v=>{const i=Number(v),it=S.items[i],c=it&&catFind(it.name);if(!c||!c.pack)return;snapshot();const q=Math.max(1,num(it.qty)),loc=it.loc==="worn"?"pack":it.loc;S.items.splice(i,1);
     c.pack.forEach(([n,k])=>{const x=catFind(n);if(x)itemAdd(catItem(x,{qty:k*q,loc}))});renderLists();toast(c.n+" unpacked",c.pack.length+" kinds of items are now in your inventory","","",true)},

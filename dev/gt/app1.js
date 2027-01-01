@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION="1.14.0";
+const APP_VERSION="1.14.1";
 const PV=/[?&]view=players/.test(location.search); // the second window, for the players
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -114,7 +114,7 @@ function inIt(a){const m=M(),C=new Set(cellsOf(a).map(c=>c.join()));return creat
 const cv=$("cv"),cx=cv.getContext("2d");let cam={x:0,y:0,z:1},pq=0,W=0,H=0,dpr=1;
 function paint(){if(!pq&&!swQ)pq=requestAnimationFrame(()=>{pq=0;draw()})}
 function sizeCv(){const r=$("stage").getBoundingClientRect(),z0=W;dpr=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);if(!z0&&W)fit();if(PV&&!camMine)fit();paint()}
-function fit(){const m=PV||RM?pS&&pS.map:M();if(!m||!W)return;const ph=W<=760&&(!isP()||RM),P=isP(),pad=P?0:ph?8:20,t=P&&pS.round?58:pad,b=ph?76:pad,z=Math.min((W-pad*2)/m.w,(H-t-b)/m.h);cam={z,x:m.w/2-W/2/z,y:m.h/2-(t+(H-t-b)/2)/z};paint()}
+function fit(){const m=PV||RM?pS&&pS.map:M();if(!m||!W)return;const ph=W<=760&&(!isP()||RM),P=isP(),pad=P?0:ph?8:20,t=P&&pS&&pS.round?58:pad,b=ph?76:pad,z=Math.min((W-pad*2)/m.w,(H-t-b)/m.h);cam={z,x:m.w/2-W/2/z,y:m.h/2-(t+(H-t-b)/2)/z};paint()}
 const isP=()=>PV||here||!!RM,PM=()=>isP()?pS&&pS.map:M();
 const scr=(x,y)=>{const m=isP()?pS.map:M();return [(m.g.ox+x*m.g.s-cam.x)*cam.z,(m.g.oy+y*m.g.s-cam.y)*cam.z]}; // squares -> screen
 const cell=(px,py)=>{const m=PM();return [((px/cam.z+cam.x)-m.g.ox)/m.g.s,((py/cam.z+cam.y)-m.g.oy)/m.g.s]};

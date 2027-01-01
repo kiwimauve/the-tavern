@@ -5,4 +5,5 @@
   - `bash dev/test/setup.sh <code>` : installe l'atelier dans `/home/claude/test` et `/home/claude/gt`.
   - `python3 run.py` : seulement les outils modifiés, pendant le travail. `python3 run.py all` : tout, une fois avant de publier (environ 8 minutes).
   - `edit.py` : remplacements exacts et changement de version partout.
+  - Le tracker a deux styles (« Streamlined » et « Classic ») : `run.py` lance les anciens tests en Classic (`compat/`), `layout.py` et `monkey.py` dans le nouveau style. `monkey.py [pas] [graines]` joue au hasard dans les trois outils ; `itemsweep.py` et `itemread.py` vérifient tous les objets.
   - `bash save.sh` : recopie l'atelier ici avant de publier.
