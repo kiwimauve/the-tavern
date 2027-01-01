@@ -6,17 +6,17 @@ Un echec est relance seul une fois : s'il passe, il est note « instable » (mac
 import subprocess,sys,time,re,os,threading,queue,urllib.request
 H=os.path.dirname(os.path.abspath(__file__)); REPO=os.environ.get('TAVERN','/home/claude/the-tavern'); OUT='/tmp/tests'; os.makedirs(OUT,exist_ok=True)
 G=dict(
- sheet='species itemread itemsweep reopen magic pdfgear xclass spslot spitem forest castz smoke askm bard book ch1 cnt condi critw duel expert gap gloss gwm heal mv passp pslots ranged rng rolls se skd sum tabo tabp tmpk todo ws wshp',
+ sheet='mine species itemread itemsweep reopen magic pdfgear xclass spslot spitem forest castz smoke askm bard book ch1 cnt condi critw duel expert gap gloss gwm heal mv passp pslots ranged rng rolls se skd sum tabo tabp tmpk todo ws wshp',
  tracker='layout twowin monkey diffi paste cround rnpc facs humn clrall deal death neg pdeal pfull ppt saves social tcrit',
  table='tpic table table2 tcloud dock envt stuff lib prep gridm trkwin',
- online='access chat dsave dstable rulestat socg multi combat shjoin aoe inireq fxlink online online2 trksh adminru',      # partagent le port 8766 : toujours l'un apres l'autre
+ online='access minesync chat dsave dstable rulestat socg multi combat shjoin aoe inireq fxlink online online2 trksh adminru',      # partagent le port 8766 : toujours l'un apres l'autre
  site='stats pages')
 G={k:v.split() for k,v in G.items()}
 NEWUI=('layout','monkey','twowin')  # these use the tracker as a new visitor sees it; the others use its Classic style
 def changed():
     f=subprocess.run('git diff --name-only origin/main; git ls-files -o --exclude-standard',shell=True,cwd=REPO,capture_output=True,text=True).stdout.split('\n'); g=set()
     for x in f:
-        if x.startswith('tools/character-sheet/') or x=='class-import.js': g.add('sheet')
+        if x.startswith('tools/character-sheet/') or x in('class-import.js','my-content.js'): g.add('sheet')
         elif x.startswith('tools/combat-tracker/'): g|={'tracker'}
         elif x.startswith('tools/game-table/'): g.add('table')
         elif x in('account.js','game-link.js','effects-link.js','chat.js','token-pics.js','area-spells.js','firestore.rules'): g|={'online','site'}

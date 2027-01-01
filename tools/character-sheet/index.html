@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.59.0">
+<meta name="version" content="1.60.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -424,6 +424,8 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 <script src="../../chat.js"></script>
 <script src="../../effects-link.js"></script>
 <script src="../../class-import.js"></script>
+<script src="../../stat-paste.js?v=2"></script>
+<script src="../../my-content.js?v=1"></script>
 <style>#glTag.call{background:var(--accent);color:var(--accent-ink);font-weight:700}html.embed #tavernDock,html.embed #tavernHome{display:none!important}#glBox a{text-decoration:none}#glTag{cursor:pointer;border-color:var(--accent);color:var(--accent);background:none;font:inherit;font-size:.75rem;border-radius:99px;padding:2px 9px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.phone #glTag{max-width:78px;padding:2px 7px}</style>
 </head>
 <body>
@@ -789,7 +791,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.59.0";
+const APP_VERSION="1.60.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -1534,7 +1536,7 @@ function descHtml(s){
     return `<div class="ds off"><div class="ofh"><i>${esc(o.h)}</i></div>
       <div class="off-f"><span><b>Casting Time:</b> ${esc(o.t)}</span><span><b>Range:</b> ${esc(o.r)}</span><span><b>Components:</b> ${esc(o.c)}</span><span><b>Duration:</b> ${esc(o.d)}</span></div>
       ${o.p.map(para).join("")}${st}
-      ${o.x?`<span class="tag">From your class file · ${esc(o.x)}</span>`:`<span class="tag ok" title="${esc(SRD_ATTR)}">Official text · SRD 5.2.1 (CC-BY-4.0)</span>`}</div>`;
+      ${o.own?`<span class="tag">Your own content · ${esc(o.x)}</span>`:o.x?`<span class="tag">From your class file · ${esc(o.x)}</span>`:`<span class="tag ok" title="${esc(SRD_ATTR)}">Official text · SRD 5.2.1 (CC-BY-4.0)</span>`}</div>`;
   }
   const d=DESC[s.name];if(!d)return "";
   return `<div class="ds"><b>${TIME[d[0]]||d[0]} · ${d[1]} · ${d[2]==="Inst"?"Instantaneous":d[2]}${s.c?" (Concentration)":""}${s.r?" · Ritual":""}</b><br>${esc(d[3])}
@@ -2320,9 +2322,9 @@ function applyPreset(i,k){
   if(m.note&&!String(it.notes||"").includes(m.note))it.notes=(it.notes?it.notes+" · ":"")+m.note;
 }
 const die=n=>1+Math.floor(Math.random()*n);
-const isThird=c=>(c.sub==="Eldritch Knight"||c.sub==="Arcane Trickster"||c.sub==="Warrior of the Mystic Arts")&&cLvl(c)>=3;
-const castAbil=c=>isThird(c)?(c.cls==="monk"?"wis":"int"):CLASSES[c.cls].cast;
-const myLetters=()=>[...new Set(S.classes.map(c=>isThird(c)?(c.cls==="monk"?"S":"W"):CLASSES[c.cls].L).filter(Boolean))];
+const isThird=c=>(!!mcTh(c)||c.sub==="Eldritch Knight"||c.sub==="Arcane Trickster"||c.sub==="Warrior of the Mystic Arts")&&cLvl(c)>=3;
+const castAbil=c=>mcTh(c)&&isThird(c)?mcTh(c).ab:isThird(c)?(c.cls==="monk"?"wis":"int"):CLASSES[c.cls].cast;
+const myLetters=()=>[...new Set(S.classes.map(c=>mcTh(c)&&isThird(c)?CLASSES[mcTh(c).L].L:isThird(c)?(c.cls==="monk"?"S":"W"):CLASSES[c.cls].L).filter(Boolean))];
 
 /* ---------- classes added by the player (class-import.js) ----------
    XC: id → class. Kept on this device (XCKEY) and inside each character that uses one (S.xc): the class follows the character to another device, in a backup or to a friend.
@@ -2360,6 +2362,46 @@ const xcTrain=c=>xcParts(c).map(x=>x.p.train==="H"?"H":"").join(""),xcWpn=(c,w)=
 /* the classes this character carries with it */
 function xcCarry(){const L=S.classes.filter(c=>XC[c.cls]);if(!L.length){delete S.xc;return}const o={};L.forEach(c=>{const d=XC[c.cls];if(!d.stub)o[d.id]=d;else if(S.xc&&S.xc[c.cls])o[c.cls]=S.xc[c.cls]});if(Object.keys(o).length)S.xc=o;else delete S.xc}
 
+/* ---------- the player's own content (my-content.js): subclasses, species, lineages, backgrounds, feats, spells, items, class options, creatures ----------
+   MC: id → entry. Kept on this device (MCKEY), in the player's account (one document, "_mine") and, for what a character uses, inside the character (S.mine): it follows the character to another device, in a backup or to a friend.
+   MCT: what was deleted, id → when, so the account doesn't bring it back. MCD: entries left aside because the sheet already has one with that name. MCH: what later parts of the page do with an entry. */
+const MC={},MCT={},MCD={},MCH=[],MCKEY="dnd-2024-roster-v1:mine";SRC.OWN="Your own content";SRC_ORDER.push(SRC.OWN);
+const mcL=()=>Object.values(MC),mcOfSub=c=>{const e=c&&SUBS[c.cls]&&SUBS[c.cls].list[c.sub];return e&&e.own?MC[e.own]:null},mcTh=c=>{const e=mcOfSub(c);return e&&e.th&&CLASSES[e.th.L]?e.th:null};
+function mcReg(e){mcOff(e.id);MC[e.id]=e;delete MCT[e.id];const dup=()=>{MCD[e.id]=1;return e};
+  if(e.k==="sub"){const s=SUBS[e.cls];if(!s)return e;if(s.list[e.n])return dup();s.list[e.n]={src:SRC.OWN,own:e.id,f:s.lv.map(l=>e.feats.filter(f=>f.l===l).map(f=>xcT(f.n)).filter(Boolean).join(",")).join(";"),sp:e.sp.map(([l,N])=>l+":"+N.join(",")).join("|")}}
+  else if(e.k==="spell"){if(SPELLS.some(x=>x.name===e.n))return dup();SPELLS.push({name:e.n,lvl:e.lvl,sch:e.s,c:e.c,r:e.r,cl:e.cl.map(c=>(CLASSES[c]||{}).L||"").join(""),x:e.id});SPELLS.sort((x,y)=>x.lvl-y.lvl||x.name.localeCompare(y.name));
+    DESC[e.n]=[/^Bonus/i.test(e.ct)?"BA":/^Reaction/i.test(e.ct)?"R":/^(Magic )?action/i.test(e.ct)?"A":e.ct,e.rg,/^Inst/i.test(e.du)?"Inst":e.du,MCL.brief(e)];
+    OFFICIAL[e.n]={own:1,h:(e.lvl?"Level "+e.lvl+" ":"")+MCL.SCH[e.s]+(e.lvl?"":" cantrip"),t:e.ct,r:e.rg,c:e.cp,d:e.du,p:e.t.split("\n").filter(Boolean).map(p=>["",p]).concat(e.up?[[e.lvl?"Using a Higher-Level Spell Slot.":"",e.up]]:[]),x:e.src||"no book named"};const h=MCL.heal(e);if(h&&!HEAL[e.n]){HEAL[e.n]=h;h.own=1}}
+  else if(e.k==="feat")FEATS[e.id]={n:e.n,cat:e.cat,own:e.id,...(e.ab.length?{ab:e.ab}:{}),...(e.pre?{preTxt:e.pre}:{}),...(e.rep?{rep:true}:{}),...(e.ini?{init:"pb"}:{}),...(e.hpl?{hpLvl:e.hpl}:{}),...(e.ac?{ac:e.ac}:{}),...(e.sk?{skills:e.sk}:{}),d:[e.t,...e.feats.map(f=>(f.n&&f.n!==e.n?f.n+". ":"")+f.t)].filter(Boolean).join(" ")};
+  else if(e.k==="item"){if(CAT.some(c=>!c.dead&&c.n.toLowerCase()===e.n.toLowerCase()))return dup();let c=CAT.find(x=>x.own===e.id);if(!c){c={i:CAT.length};CAT.push(c)}const i=c.i;Object.keys(c).forEach(k=>delete c[k]);
+    Object.assign(c,{i,own:e.id,n:e.n,wt:e.wt,val:e.val,note:(t=>t.length>150?t.slice(0,t.lastIndexOf(" ",145))+"…":t)(e.t.replace(/\s+/g," "))});if(e.mk==="w")Object.assign(c,{k:"w"},e.w);else if(e.mk==="a")Object.assign(c,{k:"a",arm:Object.assign({},e.arm)});else if(e.mk==="g")c.k="g";else Object.assign(c,{k:"i",mk:e.mk,mr:e.mr,att:e.att,base:e.base,fx:Object.assign({},e.fx),ref:"",bk:"",one:e.mk==="P"||e.mk==="S"});
+    [e.n.toLowerCase(),catKey(e.n)].forEach(k=>{if(k&&!CATIX[k])CATIX[k]=c});CATNA=null;CATW=null}
+  MCH.forEach(f=>f(e,1));return e}
+function mcOff(id){const e=MC[id];if(!e)return;if(MCD[id])delete MCD[id];
+  if(e.k==="sub"){const s=SUBS[e.cls];if(s&&s.list[e.n]&&s.list[e.n].own===id)delete s.list[e.n]}
+  else if(e.k==="spell"){const i=SPELLS.findIndex(s=>s.x===id);if(i>=0){SPELLS.splice(i,1);delete DESC[e.n];delete OFFICIAL[e.n];if(HEAL[e.n]&&HEAL[e.n].own)delete HEAL[e.n]}}
+  else if(e.k==="feat")delete FEATS[id];
+  else if(e.k==="item"){const c=CAT.find(x=>x.own===id);if(c){Object.keys(CATIX).forEach(k=>{if(CATIX[k]===c)delete CATIX[k]});c.dead=1;c.k="-";CATNA=null;CATW=null}}
+  MCH.forEach(f=>f(e,0));delete MC[id]}
+/* an imported class changes: its own subclasses and spells are put back */
+XCH.push(d=>mcL().forEach(e=>{if(e.k==="sub"&&e.cls===d.id||e.k==="spell"&&e.cl.includes(d.id))mcReg(e)}));
+const mcKeep=()=>lsSet(MCKEY,JSON.stringify({L:mcL(),T:MCT}));
+/* an entry from a character, a file or the account: the most recent one wins */
+function mcAdd(o){const d=window.MCL&&MCL.clean(o);if(!d)return null;const w=MC[d.id];if(w&&w.u>=d.u)return w;if(MCT[d.id]>=d.u)d.u=Date.now();mcReg(d);mcKeep();return d}
+function mcLoad(){try{const o=JSON.parse(lsGet(MCKEY)||"{}");Object.entries(o.T||{}).slice(-400).forEach(([k,v])=>{MCT[k]=num(v)});(o.L||[]).slice(0,3000).forEach(x=>{const d=window.MCL&&MCL.clean(x);if(d&&!MC[d.id])mcReg(d)})}catch(e){}}
+/* does this character use this entry? */
+function mcUses(s,e){const t=x=>String(x||"").toLowerCase().trim(),n=t(e.n),J=JSON.stringify(e.n);if(!s)return false;
+  if(e.k==="sub")return (s.classes||[]).some(c=>c&&c.cls===e.cls&&c.sub===e.n);if(e.k==="species")return t(s.species).includes(n);if(e.k==="lin")return t(s.species).includes(t(e.of))&&(s.speciesSub===e.n||t(s.species).includes(n));if(e.k==="bg")return t(s.background)===n;
+  if(e.k==="feat")return Object.values(s.featPick||{}).some(v=>v&&v.id===e.id);if(e.k==="opt")return Object.values(s.classCh||{}).includes(e.id);if(e.k==="item")return (s.items||[]).some(i=>i&&(i.mi===e.n||t(i.name)===n));
+  if(e.k==="spell")return JSON.stringify([s.prep||0,s.classCh||0,s.featPick||0]).includes(J)||(s.attacks||[]).some(a=>a&&t(a.name)===n)||mcL().some(q=>q.k!=="spell"&&JSON.stringify([q.sp,(q.feats||[]).map(f=>[f.c,f.k]),q.c]).includes(J)&&mcUses(s,q));return false}
+/* what this character carries with it */
+function mcCarry(){const o={};mcL().forEach(e=>{if(mcUses(S,e))o[e.id]=e});if(Object.keys(o).length)S.mine=o;else delete S.mine}
+/* the account: one document next to the characters */
+let mcT=null;
+function mcPush(){if(!cloud.on||cloud.ro)return;clearTimeout(mcT);mcT=setTimeout(async()=>{const o={mine:{L:mcL(),T:MCT},updated:Date.now(),v:APP_VERSION};if(JSON.stringify(o).length>820000){cloudTag("Own content too big to sync","Your own content is too large for your account: it stays in this browser. Save it as a file to move it.");return}try{await cloud.col.doc("_mine").set(o)}catch(e){}},1200)}
+function mcPull(b){const m=b&&b.mine&&typeof b.mine==="object"?b.mine:{},R={};let ch=false;(Array.isArray(m.L)?m.L:[]).slice(0,3000).forEach(x=>{const d=window.MCL&&MCL.clean(x);if(!d)return;R[d.id]=d.u;if(MCT[d.id]>=d.u)return;const w=MC[d.id];if(!w||w.u<d.u){mcReg(d);ch=true}});
+  Object.entries(m.T&&typeof m.T==="object"?m.T:{}).forEach(([k,u])=>{if(MC[k]&&MC[k].u<=num(u)&&!mcUses(S,MC[k])){mcOff(k);MCT[k]=num(u);ch=true}});if(ch)mcKeep();if(mcL().some(e=>!(R[e.id]>=e.u))||Object.keys(MCT).some(k=>R[k]))mcPush();return ch}
+
 /* ---------- characters: several per player, kept in this browser and in the player's Tavern account ---------- */
 const RKEY="dnd-2024-roster-v1",ck=id=>KEY+":"+id;
 let roster={cur:"",list:{}};
@@ -2392,6 +2434,7 @@ function normalize(o){
   for(let i=1;i<=9;i++)if(!s.slots[i])s.slots[i]={max:0,used:0};
   for(const k of ["attacks","resources","spells","items","classes"])if(!Array.isArray(s[k]))s[k]=[];
   if(o.xc&&typeof o.xc==="object")Object.values(o.xc).slice(0,20).forEach(xcAdd);
+  if(o.mine&&typeof o.mine==="object")Object.values(o.mine).slice(0,300).forEach(mcAdd);
   s.classes=s.classes.filter(c=>c&&(CLASSES[c.cls]||xcStub(c.cls)));
   if(!s.classes.length)s.classes=[NEW.classes()];
   s.classes.forEach(c=>{c.hdUsed=num(c.hdUsed);if(TAVP&&!XC[c.cls]&&!SUBS[c.cls].list[c.sub])c.sub=""});
@@ -2418,7 +2461,7 @@ function normalize(o){
 let saveT;
 function saveNow(){
   clearTimeout(saveT);saveT=null;if(!roster.cur)return;
-  S.appVersion=APP_VERSION;xcCarry();try{if(window.spCarry)spCarry()}catch(e){}
+  S.appVersion=APP_VERSION;xcCarry();mcCarry();try{if(window.spCarry)spCarry()}catch(e){}
   const js=JSON.stringify(S);
   if(js===lsGet(ck(roster.cur))&&roster.list[roster.cur]&&roster.list[roster.cur].updated!==undefined){$("saveState").textContent=cloud.on?"Saved in this browser and in your account":"Saved in this browser";return}
   const ok=lsSet(ck(roster.cur),js);
@@ -2493,9 +2536,9 @@ async function cloudTomb(id){if(!cloud.on||cloud.ro)return;try{await cloud.col.d
 async function cloudPull(){
   if(!cloud.col)return;
   let snap;try{snap=await cloud.col.get()}catch(e){cloudTag("Offline","Your account can't be reached right now; changes are kept in this browser");return}
-  cloud.on=true;let curChanged=false,added=false;
+  cloud.on=true;let curChanged=false,added=false,mineDoc=null;
   for(const d of snap.docs){
-    const b=d.data()||{},id=d.id,loc=roster.list[id];
+    const b=d.data()||{},id=d.id,loc=roster.list[id];if(id==="_mine"){mineDoc=b;continue}
     if(b.deleted){if(loc&&(loc.updated||0)<=(b.updated||0)){delete roster.list[id];lsDel(ck(id));if(id===roster.cur)curChanged=true}continue}
     if(!b.state||typeof b.state!=="object")continue;
     if(!loc||(b.updated||0)>(loc.updated||0)){
@@ -2503,7 +2546,7 @@ async function cloudPull(){
       if(id===roster.cur)curChanged=true;
     }else if(loc&&(loc.updated||0)>(b.updated||0)&&!loc.example)cloud.q.add(id);
   }
-  const cloudIds=new Set(snap.docs.map(d=>d.id));
+  const cloudIds=new Set(snap.docs.map(d=>d.id));if(mcPull(mineDoc)){if(saveT)saveNow();curChanged=true}
   for(const [id,e] of Object.entries(roster.list))if(!cloudIds.has(id)&&!e.example&&e.updated)cloud.q.add(id);
   // a fresh device: drop the untouched example when real characters arrived
   const ex=Object.entries(roster.list).filter(([id,e])=>e.example);
@@ -2722,7 +2765,7 @@ function casterInfo(c){
   if(!c)return null;
   const k=CLASSES[c.cls],L=cLvl(c);
   let tbl,cant,maxLvl,letter=k.L;
-  if(isThird(c)){tbl=PREP.third;cant=CANT[c.sub==="Arcane Trickster"?"at":"ek"];letter=c.cls==="monk"?"S":"W";maxLvl=Math.min(4,Math.ceil(Math.ceil(L/3)/2))}
+  if(isThird(c)){tbl=PREP.third;cant=CANT[c.sub==="Arcane Trickster"?"at":"ek"];letter=mcTh(c)?CLASSES[mcTh(c).L].L:c.cls==="monk"?"S":"W";maxLvl=Math.min(4,Math.ceil(Math.ceil(L/3)/2))}
   else if(!k.cast)return null;
   else{
     tbl=PREP[c.cls];cant=CANT[c.cls]||[0,0,0];
@@ -4523,7 +4566,7 @@ function miItem(c,f){const it=NEW.items(),B=miBases(c),b=B.length===1?B[0]:B.fin
 /* the rules of an item: the text of the SRD, loaded when it is first asked for */
 let miTxt=null;const miLoad=()=>miTxt||(miTxt=fetch("magic-items.json").then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{miTxt=null;throw e}));
 const miHtml=t=>{let h="",tb=[];const end=()=>{if(tb.length){h+=`<table class="miT">${tb.map((r,i)=>`<tr>${r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join("")}</tr>`).join("")}</table>`;tb=[]}};t.split("\n").forEach(l=>{if(l[0]==="|"){tb.push(l.slice(1).split(" | ").map(x=>x.trim()));return}end();const m=/^([A-Z][^.]{2,48})\. (?=\S)/.exec(l);h+=`<p>${m&&m[1].split(" ").length<8&&!/^(You|The|This|While|When|As|If|Each|It|A|An|Once|These|On)\b/.test(m[1])?`<b>${esc(m[1])}.</b> `+esc(l.slice(m[0].length)):esc(l)}</p>`});end();return h};
-function miBody(c,el){if(!el)return;if(!c.ref){el.innerHTML=`<p>${esc(c.note||"No text for this item.")}</p><span class="tag">Summary, not the official wording</span>`;return}
+function miBody(c,el){if(!el)return;if(c.own){el.innerHTML=miHtml((MC[c.own]||{}).t||"No text for this item.")+`<span class="tag">Your own content${MC[c.own]&&MC[c.own].src?" · "+esc(MC[c.own].src):""}</span>`;return}if(!c.ref){el.innerHTML=`<p>${esc(c.note||"No text for this item.")}</p><span class="tag">Summary, not the official wording</span>`;return}
   el.innerHTML=`<p class="muted">Loading…</p>`;miLoad().then(T=>{const t=T[c.ref];el.innerHTML=(t?miHtml(t[1]):"<p>No text for this item.</p>")+(c.bk?`<p class="miBk"><b>${esc(c.bk)}</b></p>`:"")+`<span class="tag ok" title="${esc(SRD_ATTR)}">Official text · SRD 5.2.1 (CC-BY-4.0)</span>`},()=>{el.innerHTML=`<p>The text couldn't be loaded. Check your connection, then try again.</p>`})}
 const gpText=v=>{v=num(v);if(!v)return "free";const t=x=>String(Math.round(x*1000)/1000);return v>=1?v.toLocaleString("en-US",{maximumFractionDigits:2})+" gp":v>=.1?t(v*10)+" sp":t(v*100)+" cp"};
 const plur=(n,q)=>!(q>1)||/s$|^Oil$|^Paper$|^Parchment$/.test(n)?n:/ch$/.test(n)?n+"es":n+"s";
@@ -4603,7 +4646,7 @@ function attAsk(it,dup){let d=$("attDlg");
 
 /* ---------- window: add something from the list ---------- */
 let CT={q:"",k:"",open:-1,f:null,done:""};
-const catHits=()=>{const q=CT.q.toLowerCase().trim().split(/\s+/).filter(Boolean);return CAT.filter(c=>(!CT.k||c.k===CT.k)&&(CT.k!=="i"||(!CT.r||c.mr===CT.r)&&(!CT.t||c.mk===CT.t))&&q.every(t=>(c.n+" "+catText(c)+" "+(CATK.find(x=>x[0]===c.k)||["",""])[1]).toLowerCase().includes(t))).sort((a,b)=>{if(!q.length)return 0;const full=q.join(" "),s=c=>{const n=c.n.toLowerCase();return n.startsWith(full)?0:q.every(x=>n.includes(x))?1:n.includes(q[0])?2:3};return s(a)-s(b)})};
+const catHits=()=>{const q=CT.q.toLowerCase().trim().split(/\s+/).filter(Boolean);return CAT.filter(c=>!c.dead&&(!CT.k||c.k===CT.k)&&(CT.k!=="i"||(!CT.r||c.mr===CT.r)&&(!CT.t||c.mk===CT.t))&&q.every(t=>(c.n+" "+catText(c)+" "+(CATK.find(x=>x[0]===c.k)||["",""])[1]).toLowerCase().includes(t))).sort((a,b)=>{if(!q.length)return 0;const full=q.join(" "),s=c=>{const n=c.n.toLowerCase();return n.startsWith(full)?0:q.every(x=>n.includes(x))?1:n.includes(q[0])?2:3};return s(a)-s(b)})};
 function catForm(c){if(c.k==="i")return miForm(c);const f=CT.f,two=wpnTwo(c);const n=(id,l,v,st)=>`<label class="f">${l}<input type="number" min="0" step="${st}" inputmode="decimal" data-ct="${id}" value="${v}"></label>`;
   return `<div class="catF"><label class="f catName">Name<input data-ct="name" value="${esc(f.name)}"></label>
     <div class="catN">${n("qty","Quantity",f.qty,1)}${n("wt","Weight, each (lb)",f.wt,"any")}${n("val","Price, each (gp)",f.val,"any")}${c.arm?n("ac",c.arm.k==="S"?"AC bonus":"Armor Class",f.ac,1):""}</div>
@@ -4611,7 +4654,7 @@ function catForm(c){if(c.k==="i")return miForm(c);const f=CT.f,two=wpnTwo(c);con
     ${c.k==="w"?`<label class="chk"><input type="checkbox" data-ct="atk"${f.atk?" checked":""}> Add it to my attacks</label>${two?`<label class="f">Damage in the attack<select data-ct="two"><option value="">One hand: ${c.dmg}</option><option value="1"${f.two?" selected":""}>Two hands: ${two}</option></select></label>`:""}${wpnTrain(c)?"":`<div class="acWarn">You aren't proficient with this weapon: no Proficiency Bonus on its attacks.</div>`}`:""}
     <div class="catGo"><span class="muted" id="catSum"></span><button class="btn-accent" data-act="catAdd">Add to my inventory</button></div></div>`}
 function miForm(c){const f=CT.f,B=miBases(c),n=(id,l,v,st)=>`<label class="f">${l}<input type="number" min="0" step="${st}" inputmode="decimal" data-ct="${id}" value="${v}"></label>`,b=B.length===1?B[0]:B.find(x=>x.n===f.base),w=b&&b.k==="w";
-  return `<div class="catF"><div class="miR" id="miR">${c.ref?`<button class="btn-ghost" data-act="miRead" data-v="${c.i}">Read the rules</button>`:`<p>${esc(c.note)}</p>`}</div>
+  return `<div class="catF"><div class="miR" id="miR">${c.ref||c.own?`<button class="btn-ghost" data-act="miRead" data-v="${c.i}">Read the rules</button>`:`<p>${esc(c.note)}</p>`}</div>
     ${B.length>1?`<label class="f">${B[0].k==="w"?"Which weapon":"Which armor"}<select data-ct="base"><option value="">Not decided yet</option>${B.slice().sort((x,y)=>x.n.localeCompare(y.n)).map(x=>`<option${x.n===f.base?" selected":""}>${esc(x.n)}</option>`).join("")}</select></label>`:""}
     ${c.fx.rt?`<label class="f">Resistance to<select data-ct="rt"><option value="">Not decided yet</option>${ALLDMG.filter(t=>!DRPHYS.includes(t)).map(t=>`<option value="${t}"${t===f.rt?" selected":""}>${t[0].toUpperCase()+t.slice(1)}</option>`).join("")}</select></label>`:""}
     <label class="f catName">Name<input data-ct="name" value="${esc(f.name)}"></label>
@@ -4677,7 +4720,7 @@ Object.assign(ACT,{
 });
 
 document.querySelectorAll(".appVer").forEach(e=>e.textContent=APP_VERSION);
-xcLoad();loadRoster();S=load();syncSubSpells();build();renderLists();refresh();renderRoster(true);applyLayout();cloudInit();
+xcLoad();mcLoad();loadRoster();S=load();syncSubSpells();build();renderLists();refresh();renderRoster(true);applyLayout();cloudInit();
 </script>
 
 <!-- site: link back to the tavern home page -->
@@ -5518,7 +5561,7 @@ function spOwn(d,base){const t=spTxt(d.name,d.ed);if(!t)return d;const M=spParse
   d.po=d.p.map(s=>{const n=spHead(s);return !/^(Superior )?Darkvision|^Resistance/.test(n)&&M[spNk(n)]?n+": "+M[spNk(n)]:""});d.p=d.p.map((s,i)=>d.po[i]||s);return d}
 window.spCarry=()=>{if(S.example)return;const k=raceKey();if(S.spx&&(!k||S.spx.k!==k+"|"+raceEd())){const L=spLib();if(!L[S.spx.k]&&S.spx.t){L[S.spx.k]=S.spx.t;lsSet(SPXKEY,JSON.stringify(L))}delete S.spx}
   if(k&&!S.spx){const q=k+"|"+raceEd(),t=spLib()[q];if(t)S.spx={k:q,t}}};
-const spBtn=(k,e)=>{const own=!!spTxt(k,e);return `<button type="button" class="spTag${own?" own":""}" data-act="spOpen" data-v="${esc(k+"|"+e)}" title="${own?"You pasted the real text of this species. Press to change or remove it.":"The text shown here is a reworded summary. Press to paste the real text from your book."}">${own?"✓ Your text · Edit":"≈ Summary · Paste the real text"}</button>`};
+const spBtn=(k,e)=>{const me=((RACES[k]||{})[e]||{}).own;if(me)return `<button type="button" class="spTag own" data-act="mcEdit" data-v="${esc(me)}">Your own content · Edit</button>`;const own=!!spTxt(k,e);return `<button type="button" class="spTag${own?" own":""}" data-act="spOpen" data-v="${esc(k+"|"+e)}" title="${own?"You pasted the real text of this species. Press to change or remove it.":"The text shown here is a reworded summary. Press to paste the real text from your book."}">${own?"✓ Your text · Edit":"≈ Summary · Paste the real text"}</button>`};
 let spCur="";
 const spBase=()=>{const [k,e]=spCur.split("|");return RACES[k]&&RACES[k][e]};
 function spSee(){const b=spBase(),el=$("spSee"),ta=$("spTa");if(!b||!el)return;const t=ta.value.trim();$("spGo").disabled=!t;if(!t){el.textContent="";return}
@@ -5543,7 +5586,7 @@ Object.assign(ACT,{
   spDel:()=>{const L=spLib();delete L[spCur];lsSet(SPXKEY,JSON.stringify(L));if(S.spx&&S.spx.k===spCur)delete S.spx;spDone("Summary back",spCur.split("|")[0]+" shows the sheet's summary again.")}
 });
 const rsTxt=rs=>rs==="short"?"Short Rest":rs==="d4long"?"1d4 Long Rests":"Long Rest";
-const rUses=u=>u==="pb"?pb():u==="con"?Math.max(1,mod("con")):Number(u)||0;
+const rUses=u=>u==="pb"?pb():/^(str|dex|con|int|wis|cha)$/.test(u)?Math.max(1,mod(u)):Number(u)||0;
 const spSlug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,"");
 function raceRes(){const d=raceData();if(!d)return [];const L=lvl(),o=[];
   d.tr.forEach(t=>{const [,id,title,,u,rs,mn]=t;const n=rUses(u);if(n>0&&L>=(mn||1))o.push({key:"sp:"+id,name:title,max:n,reset:rs||"long",cls:"Species"})});
@@ -6092,7 +6135,7 @@ function wzRender(){
   if(W.step===2){const bg=BG24[W.bg];
     h=`<label class="f">Background<select data-wz="bg">${opts(BGS.map(x=>[x,x]),W.bg,"Choose a background")}</select></label>
       <label class="f">Alignment<select data-wz="align">${opts(ALIGN.map(x=>[x,x]),W.align,"Choose later")}</select></label>
-      ${bg?`<div class="wzNote">Ability scores: ${bg[0].map(a=>ABN[a]).join(", ")}<br>Skills: ${bg[1].map(s=>(SKILLS.find(x=>x[0]===s)||[,s])[1]).join(", ")}<br>Tool: ${esc(bgTool(W.bg,W.bgTool)[0])}<br>Origin feat: ${esc(bg[2])} (choices below)</div>`:""}
+      ${bg?`<div class="wzNote">Ability scores: ${bg[0].map(a=>ABN[a]).join(", ")}<br>Skills: ${bg[1].map(s=>(SKILLS.find(x=>x[0]===s)||[,s])[1]).join(", ")}<br>Tool: ${esc((bgTool(W.bg,W.bgTool)||["none"])[0])}<br>Origin feat: ${esc(bg[2])} (choices below)</div>`:""}
       ${bgToolKind(W.bg)?`<label class="f">${esc(TOOLK[bgToolKind(W.bg)])} you are proficient with<select data-wz="bgTool">${opts(Object.keys(TOOLC[bgToolKind(W.bg)]).map(x=>[x,x]),W.bgTool,"Choose one")}</select></label>`:""}
       ${BGEQ[W.bg]?`<fieldset class="wzBon"><legend>Starting equipment from your background</legend>
         <div class="seg" role="group" aria-label="Starting equipment">${[["A","A: the equipment"],["B","B: 50 GP instead"]].map(([v,l])=>`<button data-act="wzBgEq" data-v="${v}" aria-pressed="${(W.bgEq||"A")===v}">${l}</button>`).join("")}</div>
@@ -7048,6 +7091,7 @@ const INV=[["agonizing","Agonizing Blast","Add your CHA modifier to the damage o
   ["blade","Pact of the Blade","Bonus Action: conjure or bond with a melee weapon. Attack and damage with CHA; Necrotic, Psychic, Radiant or normal damage.",1],["chain","Pact of the Chain","Cast Find Familiar as a Magic action without a slot, with special forms. Give up one attack to let it attack.",1,,0,"Find Familiar"],["tome","Pact of the Tome","Book of Shadows: three cantrips and two level 1 rituals from any class.",1],["repelling","Repelling Blast","A Warlock cantrip that hits with an attack roll pushes a Large or smaller creature 10 ft.",2,,1],
   ["thirsting","Thirsting Blade","Two attacks with your pact weapon when you take the Attack action.",5,"blade"],["visions","Visions of Distant Realms","Cast Arcane Eye at will.",9,,0,"Arcane Eye"],["whispers","Whispers of the Grave","Cast Speak with Dead at will.",7,,0,"Speak with Dead"],["witchsight","Witch Sight","Truesight 30 ft.",15]].map(a=>{const x=[a[0],a[1],a[2]];x.lv=a[3];x.need=a[4];x.rep=!!a[5];x.sp=a[6];return x});
 const invN=()=>cl("warlock")?BYL(cl("warlock"),[[1,1],[2,3],[5,5],[7,6],[9,7],[12,8],[15,9],[18,10]]):0;
+Object.assign(KX,{INV,META,metaN,apo});
 const invs=()=>kxPicks("warlock","inv",invN()),inv=k=>invs().includes(k);
 KX.mech.push((o,H)=>{const L=cl("warlock");if(!L)return;H.P("warlock","inv","Invocation",INV,invN(),1,"Eldritch Invocations");
   const x=res0(o,"cls:warlock:cunning");if(L>=2)H.B("warlock",`Magical Cunning: ${num(S.pact.used)?`<button class="btn-ghost acUse" data-act="kxRun" data-v="cunning"${x&&resLeft(x)?"":" disabled"}>${x&&resLeft(x)?"Regain "+Math.min(num(S.pact.used),L>=20?99:Math.ceil(num(S.pact.max)/2))+" Pact slot"+(L>=20||num(S.pact.max)>2&&num(S.pact.used)>1?"s":"")+" (1 minute)":"Used until your next Long Rest"}</button>`:`<span class="muted">all Pact slots available</span>`}`);
@@ -7198,9 +7242,9 @@ function trkBeast(m,list,any){const T=s=>String(s||"").replace(/[−–]/g,"-").
   if(any&&!/\bBeasts?\b/i.test(h[2]))d.t=h[2];d.src=list||"your monsters";return d}
 let trkRaw=null,trkL=[];
 function trkBeasts(){let raw="";try{raw=localStorage.getItem("dnd-2024-dm-v1")||""}catch(e){}if(raw===trkRaw)return trkL;trkRaw=raw;trkL=[];
-  if(raw)try{const D=JSON.parse(raw),nm=Object.fromEntries((D.lists||[]).map(l=>[l.id,l.name]));(D.custom||[]).forEach(m=>{try{const b=trkBeast(m,nm[m.li]);if(b&&!bstBy[b.n])trkL.push(b)}catch(e){}})}catch(e){}return trkL}
+  if(raw)try{const D=JSON.parse(raw),nm=Object.fromEntries((D.lists||[]).map(l=>[l.id,l.name]));(D.custom||[]).forEach(m=>{try{const b=trkBeast(m,nm[m.li]);if(b&&!bstBy[b.n])trkL.push(b)}catch(e){}})}catch(e){}return trkL=trkL.concat(mcBeasts().filter(b=>!b.t&&!bstBy[b.n]&&!trkL.some(q=>q.n===b.n)))}
 let trkARaw=null,trkA=[];
-function trkAll(){let raw="";try{raw=localStorage.getItem("dnd-2024-dm-v1")||""}catch(e){}if(raw!==trkARaw){trkARaw=raw;trkA=[];if(raw)try{const D=JSON.parse(raw),nm=Object.fromEntries((D.lists||[]).map(l=>[l.id,l.name]));(D.custom||[]).forEach(m=>{try{const b=trkBeast(m,nm[m.li],true);if(b)trkA.push(b)}catch(e){}})}catch(e){}}return trkA}
+function trkAll(){let raw="";try{raw=localStorage.getItem("dnd-2024-dm-v1")||""}catch(e){}if(raw!==trkARaw){trkARaw=raw;trkA=[];if(raw)try{const D=JSON.parse(raw),nm=Object.fromEntries((D.lists||[]).map(l=>[l.id,l.name]));(D.custom||[]).forEach(m=>{try{const b=trkBeast(m,nm[m.li],true);if(b)trkA.push(b)}catch(e){}})}catch(e){}trkA=trkA.concat(mcBeasts().filter(b=>!trkA.some(q=>q.n===b.n)))}return trkA}
 const wsOwn=()=>S.beasts||[],trkPlants=()=>trkAll().filter(b=>isPlant(b)&&!bstBy[b.n]);
 /* Beasts of other publishers' open books (Open Game Content, see beasts-more-license.txt): loaded only when the DM allows them. */
 let moreL=null,moreT=0;
@@ -7334,7 +7378,7 @@ function renderShapeTab(){const btn=document.querySelector('[data-tab="shape"]')
   if(sec.hidden)return;
   if(!$("wsHead"))sec.innerHTML=`<div class="panel"><div id="wsHead" class="col" style="gap:8px"></div><div class="row"><label class="chk"><input type="checkbox" id="wsBgOn"> Show the creature in front of my picture, behind the sheet</label><label class="chk" id="wsBgL">Strength <input type="range" id="wsBgOp" min="15" max="90" step="5" style="width:130px"></label></div></div><div class="panel"><div id="wsBoxes" class="col" style="gap:10px"></div></div>
     <div class="panel"><header><h2>Creatures you can learn</h2><span class="muted" id="wsN"></span></header><div class="row"><input id="wsQ" type="search" placeholder="Search a creature or a trait…" aria-label="Search a creature" style="flex:2 1 180px"><select id="wsCrF" aria-label="Challenge Rating" style="flex:0 1 150px;width:auto"></select></div><div class="row" id="wsMvs"></div><label class="chk"><input type="checkbox" id="wsDm"> <span id="wsDmT"></span></label><label class="chk"><input type="checkbox" id="wsMoreB"> <span>My DM allows creatures from other publishers: 124 more, with stats made for the 2014 rules</span></label><div class="muted" id="wsMoreM" style="font-size:.85rem"></div><div id="wsList" class="col" style="gap:8px"></div>
-    <p class="muted" style="margin:0;font-size:.85rem">Beasts of the SRD 5.2.1. Want more? Create or import a creature of type Beast in the DM Combat Tracker on this device: it appears here with the “Tracker” tag. Ask your DM first. Pictures: The Battle for Wesnoth, Archaic Era and game-icons.net (<a href="beasts/CREDITS.txt" target="_blank" rel="noopener">credits and licences</a>).</p></div>`;
+    <p class="muted" style="margin:0;font-size:.85rem">Beasts of the SRD 5.2.1. Want more? Use “＋ Add your own creature”, or create or import a creature of type Beast in the DM Combat Tracker on this device. Ask your DM first. Pictures: The Battle for Wesnoth, Archaic Era and game-icons.net (<a href="beasts/CREDITS.txt" target="_blank" rel="noopener">credits and licences</a>).</p></div>`;
   const x=res("cls:druid:ws"),N=wsCount(),f=S.forms||[],n=f.filter(Boolean).length,cur=shapeNow();
   $("wsHead").innerHTML=`<header><h2>Wild Shape</h2>${x?useBtn("Wild Shape",resLeft(x),x.max,"key|cls:druid:ws"):""}</header>
     <div>Bonus Action, up to <b>${wsHours()} h</b>. Forms up to <b>CR ${crT(wsCr())}</b>${wsFly()?", Fly Speed allowed":", without a Fly Speed until level 8"}.${wsPl()?` Plant Shape: Plant creatures up to <b>CR ${Math.floor(wsL()/3)}</b>.`:""}</div>
@@ -7359,7 +7403,7 @@ function renderShapeTab(){const btn=document.querySelector('[data-tab="shape"]')
 function wsList(){const L=$("wsList");if(!L)return;const q=WSF.q.trim().toLowerCase(),all=wsPool(),M=all.filter(b=>(!WSF.cr||b.cr===WSF.cr)&&(!WSF.mv||(WSF.mv==="plant"?isPlant(b):b.sp[WSF.mv]))&&(!q||(b.n+" "+b.z+" "+(b.se||"")+" "+[...(b.tr||[]),...(b.ac_||[]),...(b.ba||[])].map(x=>Array.isArray(x)?x.join(" "):x.n+" "+(x.x||"")+" "+x.d.map(d=>d[1]).join(" ")).join(" ")).toLowerCase().includes(q))).sort((a,b)=>CRV(b.cr)-CRV(a.cr)||a.n.localeCompare(b.n));
   const full=(S.forms||[]).slice(0,wsCount()).filter(Boolean).length>=wsCount();
   $("wsN").textContent=M.length===all.length?all.length+" creatures":M.length+" of "+all.length;
-  L.innerHTML=M.map(b=>`<div class="item bRow"><div class="bHd">${bPic(b.n)}<div class="bNm"><b>${esc(b.n)}</b> <span class="tag">CR ${esc(b.cr)}</span>${isPlant(b)?` <span class="tag ok">Plant</span>`:""}${b.src?` <span class="tag ok" title="From ${esc(b.src)} in the DM Combat Tracker">Tracker</span>`:b.bk?` <span class="tag">${esc(b.bk)}</span>`:b.dm?` <span class="tag">${esc(b.dm)}</span>`:""} <span class="muted">${esc(b.z)} · AC ${bAc(b)}</span>${mvChips(b)}<div class="muted">${esc(bBest(b))}</div></div><div class="row"><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide":"Details"}</button><button data-act="wsLearn" data-v="${esc(b.n)}">${full?"Replace…":"Learn"}</button></div></div>${WSF.open.has(b.n)?bFull(b):""}</div>`).join("")||`<div class="muted">No creature matches.</div>`}
+  L.innerHTML=M.map(b=>`<div class="item bRow"><div class="bHd">${bPic(b.n)}<div class="bNm"><b>${esc(b.n)}</b> <span class="tag">CR ${esc(b.cr)}</span>${isPlant(b)?` <span class="tag ok">Plant</span>`:""}${b.src?` <span class="tag ok" title="${b.own?"Your own content":"From "+esc(b.src)+" in the DM Combat Tracker"}">${b.own?"Yours":"Tracker"}</span>`:b.bk?` <span class="tag">${esc(b.bk)}</span>`:b.dm?` <span class="tag">${esc(b.dm)}</span>`:""} <span class="muted">${esc(b.z)} · AC ${bAc(b)}</span>${mvChips(b)}<div class="muted">${esc(bBest(b))}</div></div><div class="row"><button class="btn-ghost" data-act="wsOpen" data-v="${esc(b.n)}" aria-expanded="${WSF.open.has(b.n)}">${WSF.open.has(b.n)?"Hide":"Details"}</button><button data-act="wsLearn" data-v="${esc(b.n)}">${full?"Replace…":"Learn"}</button></div></div>${WSF.open.has(b.n)?bFull(b):""}</div>`).join("")||`<div class="muted">No creature matches.</div>`}
 {const _r=refresh;refresh=function(){try{shapeCheck()}catch(e){console.error(e)}_r();try{shapeFields();renderShapePlay();renderShapeTab()}catch(e){console.error(e)}}}
 
 
@@ -7995,6 +8039,198 @@ const PROFTX=a=>[["L","Light"],["M","Medium"],["H","Heavy"],["S","Shields"]].fil
   const P=p.split("|");let o=d;P.slice(0,-1).forEach(k=>{o=o[k]});o[P[P.length-1]]=el.dataset.n?num(v):v;if(P[P.length-2]!==undefined&&P.includes("feats")&&e.type==="change"){delete o.q;const q=el.closest("details").querySelector("summary");if(q)q.innerHTML=`<b>${num(o.l)}</b> ${esc(o.n||"Untitled")}`}if(p==="cast"&&e.type==="change"){if(v&&!d.slots)d.slots="full";xcDraw()}},true));
 function xcList(){const e=$("xcList");if(!e)return;const L=Object.values(XC);e.hidden=!L.length;e.innerHTML=L.map(d=>d.stub?`<div>The rules of ${esc(d.n)} aren't on this device. Your level and choices are kept. <button class="golink" data-act="xcOpen">Import the class</button></div>`:`<div>Imported: <b>${esc(d.n)}</b> <button class="golink" data-act="xcEdit" data-v="${d.id}">Edit</button> <button class="golink" data-act="xcFile" data-v="${d.id}">Save as a file</button> <button class="golink" data-act="xcDel" data-v="${d.id}">Delete</button></div>`).join("")}
 {const _r=renderLists;renderLists=function(){const r=_r.apply(this,arguments);xcList();return r};xcList()}
+// ---------- The player's own content: what it does on the sheet, and the window to paste, import or write it ----------
+/* every list that comes from the SRD ends with “＋ Add your own…”: MCR gives the lists and the kind of entry. A new list needs one line here. */
+const MCR=[["#classes select.sub,#luSub,[data-wz=\"sub\"]","sub","subclass"],["select[data-fs],select[data-wzfeat]","feat","feat"],["select[data-pb],select[data-fc*=\"|sp|\"],select[data-wzfc*=\"|sp|\"]","spell","spell"],["[data-wz=\"species\"]","species","species"],["#spSub,[data-wz=\"lin\"]","lin","lineage"],["[data-wz=\"bg\"]","bg","background"],
+  ["select[data-cc^=\"c:warlock:inv\"],select[data-cc^=\"c:sorcerer:meta\"]","opt","option"],["[id^=\"cl-c-\"],#luNew,[data-wz=\"cls\"]","class","class"]];
+const mcCut=(t,n)=>{t=String(t).replace(/\s+/g," ");n=n||230;return t.length>n?t.slice(0,t.lastIndexOf(" ",n-10))+"…":t},mcPick=()=>({spells:SPELLS.map(s=>s.name),classes:Object.fromEntries(Object.entries(CLASSES).map(([k,c])=>[k,c.n])),feats:Object.values(FEATS).map(f=>f.n),weapons:CAT.filter(c=>c.k==="w"&&!c.dead).map(c=>c.n),armors:CAT.filter(c=>c.k==="a"&&!c.dead).map(c=>c.n),skills:SKILLS.map(x=>[x[0],x[1]])});
+RACE_ED.own="Your own";
+const mcSpKey=(e,i)=>"my"+MCL.nk(e.n).slice(0,24)+i,mcKey=(e,i)=>"my:"+e.id+":"+i;
+/* the traits of a species, in the form the sheet uses for the others */
+function mcTraits(e){const p=[],tr=[],cast=[];if(e.size&&!/^medium$/i.test(e.size))p.push("Size: "+e.size);if(e.dv)p.push("Darkvision "+e.dv+" ft");if(e.t&&!/^Creature type: [^.]*$/.test(e.t))p.push(mcCut(e.t,160));
+  e.feats.forEach((f,i)=>{if(f.c)cast.push([f.c,f.l,f.u||1,f.rs,f.n]);if(f.a&&!f.c||f.u&&!f.c)tr.push([f.a||"f",mcSpKey(e,i),f.n,mcCut(f.t),f.u||0,f.rs,f.l,f.o?"once":""]);else if(!f.c)p.push((f.l>1?"Level "+f.l+", ":"")+f.n+": "+mcCut(f.t,160))});return {p,tr,cast}}
+const mcMech=e=>({res:e.res,imm:e.imm,skills:e.sk,hpLvl:e.hpl,nat:e.nat,speed:e.k==="species"&&e.speed===30?0:e.speed||0});
+function mcHook(e,on){
+  if(e.k==="species"){if(on){if(RACES[e.n]){MCD[e.id]=1;return}RACES[e.n]={own:Object.assign({src:e.src||SRC.OWN,own:e.id,i:/^Creature type: /.test(e.t)?e.t.slice(15):"",m:mcMech(e)},mcTraits(e))};mcL().forEach(x=>{if(x.k==="lin"&&x.of===e.n)mcHook(x,1)})}
+    else if(RACES[e.n]&&RACES[e.n].own&&RACES[e.n].own.own===e.id)delete RACES[e.n];const dl=$("dlSpecies");if(dl)dl.innerHTML=[...new Set(SPECIES.concat(Object.keys(RACES)))].sort().map(x=>`<option value="${esc(x)}">`).join("")}
+  else if(e.k==="lin"){const R=RACES[e.of],ed=R&&(R[e.ed]?e.ed:Object.keys(R).sort().reverse()[0]),b=R&&R[ed];if(!b)return;if(on){if(b.subs&&b.subs[e.n]&&b.subs[e.n].own!==e.id){MCD[e.id]=1;return}b.subs=Object.assign({},b.subs||{},{[e.n]:Object.assign({own:e.id,m:mcMech(e)},mcTraits(e))})}
+    else if(b.subs&&b.subs[e.n]&&b.subs[e.n].own===e.id){delete b.subs[e.n];if(!Object.keys(b.subs).length)delete b.subs}}
+  else if(e.k==="bg"){if(on){if(BGS.includes(e.n)){MCD[e.id]=1;return}BGS.push(e.n);BGS.sort();BG24[e.n]=[e.ab.length?e.ab:AB.slice(),e.sk,e.feat||"your choice"];BG24[e.n].own=e.id;if(e.eq.length||e.gp)BGEQ[e.n]=[e.eq.map(([n,q])=>{const c=catFind(n);return [n,q,c?c.wt:0]}),e.gp];
+      if(e.tool){BGTOOL[e.n]=e.tool;if(e.tool[0]!=="*"&&!TOOLC.kit[e.tool]&&!TOOLC.art[e.tool])TOOLC.kit[e.tool]=[TOOLMAP[e.tool]||"dex",0]}}
+    else if(BG24[e.n]&&BG24[e.n].own===e.id){BGS.splice(BGS.indexOf(e.n),1);delete BG24[e.n];delete BGEQ[e.n];delete BGTOOL[e.n]}const dl=$("dlBg");if(dl)dl.innerHTML=BGS.map(x=>`<option value="${esc(x)}">`).join("")}
+  else if(e.k==="opt"){const L=e.g==="meta"?KX.META:KX.INV,i=L.findIndex(x=>x[0]===e.id);if(i>=0)L.splice(i,1);if(on){const x=[e.id,e.n+(e.g==="meta"?" ("+e.cost+")":""),mcCut(e.t,400)];if(e.g==="meta")x.push(e.cost);x.lv=e.lv;x.rep=e.rep;if(e.g==="inv"&&e.c)x.sp=e.c;L.push(x)}}
+  else if(e.k==="beast"){mcB=null;trkRaw=trkARaw=null}
+  /* buttons of the turn helper */
+  for(let i=XF.length-1;i>=0;i--)if(XF[i].my===e.id)XF.splice(i,1);if(!on)return;
+  if(e.k==="sub"||e.k==="feat")e.feats.forEach((f,i)=>{if(!f.a&&!f.o)return;kxX(f.a||"f",e.id+"_"+i,()=>MC[e.id]===e&&mcOn(e)>=f.l,f.n||e.n,mcCut(f.t),Object.assign({my:e.id,once:!!f.o&&(f.a||"f")==="f"},f.u?{r:mcKey(e,i)}:{}))});
+  if(e.k==="opt"&&e.g==="meta")kxX("f","mm_"+e.id,()=>cl("sorcerer")>=2&&kxPicks("sorcerer","meta",KX.metaN()).includes(e.id),"Metamagic: "+e.n,mcCut(e.t),{my:e.id,r:"cls:sorcerer:sp",c:()=>KX.apo()?0:e.cost,after:()=>{if(KX.apo())T.apo=true}})}
+/* the level at which this character has the entry, or 0 */
+function mcOn(e){if(MCD[e.id])return 0;if(e.k==="sub"){const c=S.classes.find(c=>c.cls===e.cls&&c.sub===e.n);return c?cLvl(c):0}if(e.k==="feat")return featPicks().some(x=>x.pk.id===e.id)?lvl():0;if(e.k==="species")return raceKey()===e.n?lvl():0;if(e.k==="lin")return raceKey()===e.of&&raceSub()===e.n?lvl():0;return 0}
+const mcEach=f=>mcL().flatMap(e=>{const L=e.feats?mcOn(e):0;return L?e.feats.flatMap((x,i)=>x.l<=L?f(x,e,i)||[]:[]):[]});
+let mcB=null;const mcBeasts=()=>mcB||(mcB=mcL().filter(e=>e.k==="beast").map(e=>{try{const b=trkBeast(e.m,"your own content",true);if(b)b.own=e.id;return b}catch(x){return null}}).filter(Boolean));
+MCH.push(mcHook);mcL().forEach(e=>mcHook(e,1));
+KX.mech.push(o=>mcEach((f,e,i)=>{if(f.u&&(e.k==="sub"||e.k==="feat"))o.res.push({key:mcKey(e,i),name:f.n||e.n,max:rUses(f.u),reset:f.rs,pool:false,cls:e.k==="sub"?CLASSES[e.cls].n:"Feat"});f.r.forEach(t=>{if(!o.res_dmg[t])o.res_dmg[t]=f.n||e.n});if(f.v)o.speed+=f.v}));
+KX.alw.push(()=>mcEach((f,e)=>[f.k,f.c].filter(n=>n&&spInfo(n)).map(n=>[n,f.n||e.n,e.k==="sub"?(e.th?e.th.ab:CLASSES[e.cls].cast)||undefined:undefined])));
+KX.free.push(n=>mcEach((f,e,i)=>f.c===n?[f.u||e.k==="species"||e.k==="lin"?{r:e.k==="species"||e.k==="lin"?"sp:c_"+spSlug(n):mcKey(e,i),label:(f.n||e.n)+" (free)",desc:"No spell slot."}:{will:true,label:f.n||e.n,desc:"No spell slot."}]:[]));
+{const _d=defenses;defenses=function(){const d=_d.apply(this,arguments);try{mcEach((f,e)=>{f.m.forEach(t=>{if(!d.imm[t])d.imm[t]=f.n||e.n})})}catch(x){}return d}}
+/* features at a level where the class usually gives nothing for its subclass */
+{const _f=featsAt;featsAt=function(c,L){const o=_f.apply(this,arguments),e=mcOfSub(c);if(e&&!SUBS[c.cls].lv.includes(L))e.feats.forEach(f=>{if(f.l===L)o.push(xcT(f.n)+" ("+c.sub+")")});return o}}
+{const _x=xcLink;xcLink=(c,x,L)=>{const e=mcOfSub(c),q=x.replace(/ \([^)]*\)$/,""),i=e&&x!==q?e.feats.findIndex(f=>f.l===L&&xcT(f.n)===q):-1;return i<0?_x(c,x,L):`<button type="button" class="golink" data-act="mcShow" data-v="${esc(e.id+"|"+i)}">${esc(q)}</button>`}}
+{const _r=renderRacePanel;renderRacePanel=function(){_r.apply(this,arguments);const p=$("racePanel"),e=p&&!p.hidden&&mcL().filter(x=>(x.k==="species"||x.k==="lin")&&mcOn(x));if(e&&e.length)p.insertAdjacentHTML("beforeend",`<div>${e.map(x=>`<button class="golink" data-act="mcShow" data-v="${esc(x.id)}">Full text: ${esc(x.n)}</button>`).join(" ")}</div>`)}}
+
+/* ---------- the window ---------- */
+let MI=null;const MCA={"":"—",b:"Bonus Action",r:"Reaction",a:"Action",f:"No action, once per turn"},MCU=[["","No limit"],["pb","Proficiency Bonus"],...ABILS.map(([k])=>[k,ABBR[k]+" modifier (at least 1)"]),...[1,2,3,4,5,6].map(n=>[n,String(n)])];
+const mcN=k=>k==="class"?"class":MCL.K[k][0].toLowerCase(),mcAn=t=>/^[aeiou]/.test(t)?"an "+t:"a "+t;
+/* what the sheet does with a feature, in a few words */
+const mcTags=f=>[f.a&&MCA[f.a]||f.o&&"Once per turn",f.u&&!f.c&&(f.u==="pb"?"Proficiency Bonus":ABS.includes(f.u)?ABBR[f.u]+" modifier":f.u)+(Number(f.u)===1?" use":" uses")+", "+(f.rs==="short"?"Short Rest":"Long Rest"),f.c&&"casts "+f.c+(f.u?" "+(f.u==="pb"?"PB times":Number(f.u)?f.u+"×":ABBR[f.u]+" times")+" for free":" at will"),f.k&&"knows "+f.k,(f.r||[]).length&&"Resistance: "+f.r.join(", "),(f.m||[]).length&&"Immunity: "+f.m.join(", "),f.v&&"Speed "+fmt(f.v)].filter(Boolean);
+const ABS=AB;
+function mcInfo(e){return e.k==="sub"?(CLASSES[e.cls]?CLASSES[e.cls].n:"class not on this device")+", "+e.feats.length+" feature"+(e.feats.length===1?"":"s"):e.k==="species"?e.feats.length+" trait"+(e.feats.length===1?"":"s"):e.k==="lin"?"of "+e.of:e.k==="bg"?e.sk.map(skName).join(", "):e.k==="feat"?MCL.CAT[e.cat]:e.k==="spell"?(e.lvl?"level "+e.lvl:"cantrip")+(e.cl.length?", "+e.cl.map(c=>(CLASSES[c]||{n:c}).n).join(", "):", no class"):e.k==="item"?MCL.MK[e.mk]+(/[A-Z]/.test(e.mk)?", "+MCL.MR[e.mr].toLowerCase():""):e.k==="opt"?(e.g==="meta"?"Metamagic":"Eldritch Invocation"):"CR "+e.m.cr}
+/* a name the sheet already has: "(mine)" is added, so both stay in the list */
+const mcTaken=(k,n,e)=>{const t=String(n).toLowerCase(),dif=(a,b)=>!a||a!==b,o=L=>L.some(x=>String(x).toLowerCase()===t);return k==="sub"?!!(SUBS[e.cls]&&Object.entries(SUBS[e.cls].list).some(([x,v])=>x.toLowerCase()===t&&dif(v.own,e.id))):k==="spell"?SPELLS.some(s=>s.name.toLowerCase()===t&&dif(s.x,e.id)):k==="species"?Object.entries(RACES).some(([x,v])=>x.toLowerCase()===t&&dif(v.own&&v.own.own,e.id)):k==="lin"?Object.values(RACES[e.of]||{}).some(b=>b.subs&&b.subs[n]&&dif(b.subs[n].own,e.id)):k==="bg"?BGS.some(x=>x.toLowerCase()===t&&dif((BG24[x]||{}).own,e.id)):k==="feat"?Object.values(FEATS).some(f=>f.n.toLowerCase()===t&&dif(f.own,e.id)):k==="item"?CAT.some(c=>!c.dead&&c.n.toLowerCase()===t&&dif(c.own,e.id)):k==="opt"?KX.INV.concat(KX.META).some(x=>dif(x[0],e.id)&&x[1].replace(/ \(\d\)$/,"").toLowerCase()===t):k==="beast"?!!bstBy[n]:false};
+function mcName(e){if(!mcTaken(e.k,e.n,e))return;const b=e.n.slice(0,50);let n=b+" (mine)",i=2;while(mcTaken(e.k,n,e)&&i<30)n=b+" (mine "+i+++")";e.n=n}
+/* existing entries one can start from */
+function mcSrc(k){const x=MI.ctx;return k==="sub"?Object.keys(SUBS[x.cls||"fighter"].list):k==="species"?Object.keys(RACES):k==="lin"?[...new Set(Object.values(RACES[x.of]||{}).flatMap(b=>Object.keys(b.subs||{})))]:k==="bg"?BGS.slice():k==="feat"?Object.values(FEATS).map(f=>f.n):k==="spell"?SPELLS.map(s=>s.name):k==="item"?CAT.filter(c=>!c.dead&&"iwa".includes(c.k)).map(c=>c.n):k==="opt"?(x.g==="meta"?KX.META:KX.INV).map(o=>o[1].replace(/ \(\d\)$/,"")):[]}
+async function mcCopy(k,n){const x=MI.ctx,own=mcL().find(e=>e.k===k&&e.n===n&&(k!=="sub"||e.cls===(x.cls||"fighter")));if(own){const c=JSON.parse(JSON.stringify(own));delete c.id;return c}
+  const b=MCL.blank(k,x),tr=(p,t,c)=>[...(p||[]).filter(q=>!/^Darkvision \d+ ft$/.test(q)).map(q=>{const i=q.indexOf(": ");return Object.assign({l:1,n:i>0?q.slice(0,i):q,t:i>0?q.slice(i+2):q},MCL.marks("",{}))}),...(t||[]).map(q=>({l:q[6]||1,n:q[2],t:typeof q[3]==="string"?q[3]:"",a:q[0]==="f"?"":q[0],u:q[4]||"",rs:q[5]||"long",...(/once/.test(q[7]||"")?{o:1}:{})})),...(c||[]).map(q=>({l:q[1]||1,n:q[4],t:"You can cast "+q[0]+" without a spell slot.",c:q[0],u:q[2]||1,rs:q[3]||"long"}))];
+  const rm=(m)=>{if(!m)return;b.res=m.res||[];b.imm=m.imm||[];b.sk=m.skills||[];b.hpl=m.hpLvl||0;b.nat=m.nat||null;if(m.speed)b.speed=m.speed};b.n=n;
+  if(k==="sub"){const c=x.cls||"fighter",e=SUBS[c].list[n],xc=XC[c]&&XC[c].subs[n];b.feats=xc?xc.feats.map(f=>Object.assign({l:f.l,n:f.n,t:f.t},MCL.marks(f.t,mcPick()))):String(e.f||"").split(";").flatMap((g,i)=>g.split(",").filter(Boolean).map(t=>({l:SUBS[c].lv[i],n:t,t:""})));b.sp=String(e.sp||"").split("|").filter(Boolean).map(g=>{const i=g.indexOf(":");return [+g.slice(0,i),g.slice(i+1).split(",")]})}
+  if(k==="species"){const ed=Object.keys(RACES[n]).sort().reverse()[0],r=RACES[n][ed];b.feats=tr(r.p,r.tr,r.cast);const d=/Darkvision (\d+) ft/.exec((r.p||[]).join(" "));b.dv=d?+d[1]:0;rm(r.m||(RM[n]||{})[ed]||(RM[n]||{})["*"])}
+  if(k==="lin"){const ed=Object.keys(RACES[x.of]).sort().reverse().find(q=>(RACES[x.of][q].subs||{})[n]),r=RACES[x.of][ed].subs[n];b.feats=tr(r.p,r.tr,r.cast);rm(r.m||(((RM[x.of]||{})[ed]||{}).subs||{})[n])}
+  if(k==="bg"){const q=BG24[n]||[[],[],""];Object.assign(b,{ab:q[0].slice(),sk:q[1].slice(),feat:q[2],tool:BGTOOL[n]||"",eq:((BGEQ[n]||[[]])[0]||[]).map(z=>[z[0],z[1]]),gp:(BGEQ[n]||[0,0])[1]||0})}
+  if(k==="feat"){const F=Object.values(FEATS).find(f=>f.n===n);Object.assign(b,{cat:F.cat,ab:F.ab||[],pre:F.preTxt||"",rep:!!F.rep,ini:!!F.init,hpl:F.hpLvl||0,ac:F.ac||0,sk:F.skills||0,feats:[Object.assign({l:1,n,t:F.d},MCL.marks(F.d,mcPick()))]})}
+  if(k==="spell"){const s=spInfo(n),o=OFFICIAL[n],d=DESC[n]||[],u=o&&o.p.find(q=>/^(Using a Higher|Cantrip Upgrade)/i.test(q[0]));Object.assign(b,{lvl:s.lvl,s:s.sch,c:s.c,r:s.r,cl:Object.keys(CLASSES).filter(c=>CLASSES[c].L&&s.cl.includes(CLASSES[c].L)),ct:o?o.t:{A:"Action",BA:"Bonus Action",R:"Reaction"}[d[0]]||d[0]||"Action",rg:o?o.r:d[1]||"",cp:o?o.c:"",du:o?o.d:d[2]==="Inst"?"Instantaneous":d[2]||"",t:o?o.p.filter(q=>q!==u).map(q=>(q[0]?q[0]+" ":"")+q[1]).join("\n"):d[3]||"",up:u?(s.lvl?"":"Cantrip Upgrade. ")+u[1]:""})}
+  if(k==="item"){const c=CAT.find(q=>!q.dead&&q.n===n);Object.assign(b,{mk:c.k==="i"?c.mk:c.k,mr:c.mr||"?",att:c.att||"",wt:c.wt,val:c.val,base:c.base||"",fx:Object.assign({},c.fx||{}),t:c.note||"",w:c.k==="w"?{g:c.g,dmg:c.dmg,type:c.type,props:c.props,mas:c.mas}:null,arm:c.arm?Object.assign({},c.arm):null});if(c.ref)try{const T=await miLoad();if(T[c.ref])b.t=T[c.ref][1]}catch(e){}}
+  if(k==="opt"){const q=(x.g==="meta"?KX.META:KX.INV).find(o=>o[1].replace(/ \(\d\)$/,"")===n);Object.assign(b,{t:q[2],lv:q.lv||(x.g==="meta"?2:1),cost:x.g==="meta"?q[3]:1,rep:!!q.rep,c:q.sp||""})}
+  return b}
+const mcHead=t=>`<header><h2 id="mcT">${t}</h2><button class="btn-ghost" data-act="mcClose" aria-label="Close">✕</button></header>`;
+const mcWhere=`<div class="muted" style="font-size:.85rem">It stays yours: in this browser, in your account, and with each character that uses it. It isn't added to the site for other people.</div>`;
+const MCP={sub:"Start at the name of the subclass, then its features (“Level 3: …”)",species:"Start at the name of the species, then its traits",lin:"Start at the name of the lineage, then its traits",bg:"Name, Ability Scores, Feat, Skill Proficiencies, Equipment…",feat:"Name, kind of feat, then its benefits. Several feats at once work too",spell:"Name, level and school, Casting Time, Range… Several spells at once work too",item:"Name, kind and rarity, then its text. Several items at once work too",opt:"Name, prerequisite, then its text",beast:"The whole stat block: name, AC, HP, Speed, ability scores, actions"};
+const MCB="Name of the creature\nMedium Beast, Unaligned\nAC 12\nHP 11 (2d8 + 2)\nSpeed 40 ft., Climb 20 ft.\nSTR 14 (+2) DEX 14 (+2) CON 12 (+1) INT 2 (−4) WIS 12 (+1) CHA 6 (−2)\nSkills Perception +3\nSenses Darkvision 60 ft., Passive Perception 13\nLanguages None\nCR 1/4 (XP 50; PB +2)\nActions\nBite. Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage.";
+function mcDraw(keep){let g=$("mcDlg");if(!g){g=document.createElement("div");g.className="modal";g.id="mcDlg";g.hidden=true}const op=new Set([...g.querySelectorAll("details[data-k]")].filter(x=>x.open).map(x=>x.dataset.k)),top=(g.querySelector(".panel")||{}).scrollTop||0,was=document.activeElement&&g.contains(document.activeElement)?document.activeElement.dataset.mi:"";if(!g.isConnected||g.hidden||document.body.lastElementChild!==g&&$("wzDlg"))document.body.appendChild(g);if(keep&&keep!==1)op.add(keep);
+  const k=MI.k,err=MI.err?`<div class="notice" role="alert">${esc(MI.err)}</div>`:"";let h="";
+  if(MI.step==="kind")h=mcHead("Add your own content")+err+`<p style="margin:0">What do you want to add?</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">${Object.keys(MCL.K).map(q=>`<button data-act="mcKind" data-v="${q}">${MCL.K[q][0]}</button>`).join("")}<button data-act="mcKind" data-v="class">Class</button></div>
+      <div><button class="btn-ghost" data-act="mcPickF">Import a file saved from this sheet</button></div>`;
+  else if(MI.step==="start"){const L=k==="beast"?[]:mcSrc(k).slice().sort((a,b)=>a.localeCompare(b));
+    h=mcHead("Add "+mcAn(k==="opt"?(MI.ctx.g==="meta"?"Metamagic option":"Eldritch Invocation"):mcN(k))+(k==="lin"?" of "+esc(MI.ctx.of):""))+err+`${k==="sub"?`<label class="f">Class<select data-mx="cls">${opts(Object.entries(CLASSES).map(([c,v])=>[c,v.n]),MI.ctx.cls)}</select></label>`:k==="lin"?`<label class="f">Species<select data-mx="of">${opts(Object.keys(RACES).sort().map(x=>[x,x]),MI.ctx.of)}</select></label>`:k==="opt"?`<label class="f">Kind of option<select data-mx="g">${opts([["inv","Eldritch Invocation (Warlock)"],["meta","Metamagic (Sorcerer)"]],MI.ctx.g)}</select></label>`:""}
+      <label class="f"><b>Copy and paste</b><textarea id="mcTxt" rows="7" placeholder="${esc(MCP[k])}">${esc(MI.text||"")}</textarea></label><div class="row" style="justify-content:flex-end"><button class="btn-accent" data-act="mcRead">Read the text</button></div>
+      <div class="mcOr"><b>Import a file</b><div class="row"><button data-act="mcPickF">Choose a file</button><span class="muted" style="font-size:.85rem">Saved from this sheet, a simple JSON list, or a text. One or many at once.</span></div></div>
+      <div class="mcOr"><b>Write it yourself</b><div class="row"><button data-act="mcHand">Empty form</button>${L.length?`<select id="mcFrom" aria-label="Start from a copy" style="flex:1 1 180px;width:auto"><option value="">or start from a copy of…</option>${L.map(x=>`<option>${esc(x)}</option>`).join("")}</select>`:""}</div></div>${mcWhere}`}
+  else if(MI.step==="list"){const n=MI.L.filter(x=>x.on).length;h=mcHead(MI.L.length+" entries found")+err+`<div class="row"><button class="btn-ghost" data-act="mcAll" data-v="1">Tick all</button><button class="btn-ghost" data-act="mcAll" data-v="">Untick all</button></div><div class="col" style="gap:4px;max-height:52vh;overflow:auto">${MI.L.map((x,i)=>`<label class="chk" style="white-space:normal;align-items:flex-start;color:var(--ink)"><input type="checkbox" data-ml="${i}"${x.on?" checked":""}><span><b>${esc(x.e.n||"No name")}</b> <span class="muted">${esc(MCL.K[x.e.k][0]+" · "+mcInfo(x.e))}</span>${x.had?` <span class="tag">${x.had===1?"already in your content: replaces it":"already on the sheet"}</span>`:""}${x.c.length?`<br><span class="muted" style="font-size:.84rem">To check: ${esc(x.c.join(" "))}</span>`:""}</span></label>`).join("")}</div>
+      <div class="row wzFoot" style="justify-content:flex-end"><button class="btn-accent" data-act="mcAddL"${n?"":" disabled"}>Add ${n} ${n===1?"entry":"entries"}</button></div>`}
+  else h=mcForm(op);
+  g.innerHTML=`<div class="panel mcP" role="dialog" aria-labelledby="mcT">${h}<input type="file" id="mcF" accept=".json,.txt,.md,application/json,text/plain" style="display:none"></div>`;g.hidden=false;g.querySelector(".panel").scrollTop=keep?top:0;if(was){const e=[...g.querySelectorAll("[data-mi]")].find(x=>x.dataset.mi===was);if(e)e.focus({preventScroll:true})}}
+const mcSum=(f,lev)=>(lev?`<b>${f.l}</b> `:"")+esc(f.n||"Untitled")+mcTags(f).map(x=>` <span class="tag">${esc(x)}</span>`).join("");
+/* after a field was typed: the others follow, without drawing the form again (the next field would lose its focus) */
+function mcSync(){const g=$("mcDlg");g.querySelectorAll("[data-mi]").forEach(el=>{if(el===document.activeElement)return;const v=mcGet(el.dataset.mi);if(el.type==="checkbox")el.checked=!!v;else if(el.value!==String(v))el.value=v});g.querySelectorAll("[data-fs2]").forEach(x=>{const f=MI.e.feats[+x.dataset.fs2];if(f)x.innerHTML=mcSum(f,MI.e.k!=="feat")})}
+function mcForm(op){const e=MI.e,k=e.k,an=ABILS.map(([a,n])=>[a,n]);
+  const inp=(p,l,x)=>`<label class="f">${l}<input data-mi="${p}" value="${esc(mcGet(p))}" ${x||""}></label>`,num1=(p,l,x)=>inp(p,l,`type="number" data-n="1" ${x||""}`),sel=(p,l,o)=>`<label class="f">${l}<select data-mi="${p}">${opts(o,mcGet(p))}</select></label>`,txt=(p,l,r,x)=>`<label class="f">${l}<textarea rows="${r}" data-mi="${p}" ${x||""}>${esc(mcGet(p))}</textarea></label>`,chk=(p,l)=>`<label class="chk"><input type="checkbox" data-mi="${p}"${mcGet(p)?" checked":""}>${l}</label>`,
+    set=(p,l,o)=>`<fieldset class="wzBon"><legend>${l}</legend><div class="row" style="gap:6px 14px;flex-wrap:wrap">${o.map(([v,n])=>`<label class="chk"><input type="checkbox" data-mt="${p}|${v}"${(e[p]||[]).includes(v)?" checked":""}>${esc(n)}</label>`).join("")}</div></fieldset>`,grid=(...a)=>`<div class="grid mcG">${a.filter(Boolean).join("")}</div>`,dmg=(p,l)=>inp("@"+p,l,'placeholder="fire, cold"');
+  const fe=(t,add,lev)=>`<h3>${t}</h3>${e.feats.map((f,i)=>{const P="feats|"+i+"|",K="f"+i;return `<details data-k="${K}"${op.has(K)?" open":""}><summary data-fs2="${i}">${mcSum(f,lev)}</summary><div class="col" style="gap:8px;padding:8px 0 4px">${grid(lev?num1(P+"l","Level",'min="1" max="20"'):"",inp(P+"n","Title",'maxlength="80"'))}${txt(P+"t","Text",5)}
+      <div class="muted" style="font-size:.85rem">What the sheet does with it (read from the text, change it if needed):</div>${grid(sel(P+"a","Takes",Object.entries(MCA)),sel(P+"u","Uses",MCU),sel(P+"rs","Uses come back after",[["long","Long Rest"],["short","Short or Long Rest"]]),inp(P+"c","Casts this spell without a slot",'list="mcSp"'),inp(P+"k","Always knows this spell",'list="mcSp"'),inp("@"+P+"r","Resistance to",'placeholder="fire, cold"'),inp("@"+P+"m","Immunity to"),num1(P+"v","Speed bonus (ft)",'step="5"'))}
+      <div><button class="btn-ghost" data-act="mcDelF" data-v="${i}">Remove</button></div></div></details>`}).join("")}<div><button class="btn-ghost" data-act="mcAddF">${add}</button></div>`;
+  const sk=SKILLS.map(([a,n])=>[a,n]),nat=k==="species"||k==="lin"?grid(num1("nat|0","Natural armor (0: none)",'min="0" max="25"'),sel("nat|1","plus",[["","nothing"],["dex","DEX modifier"],["con","CON modifier"]])):"";
+  const top=extra=>grid(inp("n","Name",'maxlength="60"'),...extra,inp("src","Book or author (optional)",'maxlength="80"'));let b="";
+  if(k==="sub")b=top([MI.edit?"":sel("cls","Class",Object.entries(CLASSES).map(([c,v])=>[c,v.n]))])+fe("Features","+ Add a feature",1)+txt("@sp","Spells always prepared (one line for each level: “3: Bless, Aid”)",Math.max(2,e.sp.length+1))+grid(sel("@thL","Its own spellcasting, like an Eldritch Knight",[["","None"],...Object.entries(CLASSES).filter(([c,v])=>v.L&&v.slots==="full").map(([c,v])=>[c,"From the "+v.n+" list"])]),e.th?sel("th|ab","Spellcasting ability",an.slice(3)):"");
+  if(k==="species"||k==="lin")b=top(k==="lin"&&!MI.edit?[sel("of","Species",Object.keys(RACES).sort().map(x=>[x,x]))]:[])+grid(k==="species"?sel("size","Size",[["Medium","Medium"],["Small","Small"],["Medium or Small","Medium or Small"],["Tiny","Tiny"],["Large","Large"]]):"",num1("speed",k==="lin"?"Speed, if it changes (ft)":"Speed (ft)",'step="5" min="0"'),num1("dv","Darkvision (ft, 0: none)",'step="30" min="0"'),num1("hpl","Extra HP per level",'min="0" max="3"'),dmg("res","Resistance to"),dmg("imm","Immunity to"))+fe("Traits","+ Add a trait",1)+`<details data-k="more"${op.has("more")?" open":""}><summary>Skills it always gives, natural armor</summary><div class="col" style="gap:8px;padding:8px 0 4px">${set("sk","Skills",sk)}${nat}</div></details>`;
+  if(k==="bg")b=top([])+set("ab","Ability scores it can raise (none ticked: all six)",an)+set("sk","Skills",sk)+grid(inp("feat","Origin feat (empty: your choice)",'list="mcFe"'),sel("@toolK","Tool",[["","None"],["x","A given tool"],["*art","Artisan's Tools, your choice"],["*mus","Musical Instrument, your choice"],["*game","Gaming Set, your choice"]]),e.tool&&e.tool[0]!=="*"||MI.toolX?inp("tool","Which tool",'list="mcTo"'):"",num1("gp","Gold with the equipment (GP)",'min="0"'))+txt("@eq","Equipment (one per line, “2 Dagger”)",Math.max(3,e.eq.length+1))+txt("t","Description (optional)",3);
+  if(k==="feat")b=top([sel("cat","Kind",Object.entries(MCL.CAT)),inp("pre","Prerequisite (shown, not checked)")])+set("ab","Raises one of these by 1 (none ticked: no increase)",an)+fe("Benefits","+ Add a benefit",0)+grid(num1("sk","Skills of your choice",'min="0" max="6"'),num1("hpl","Extra HP per level",'min="0" max="5"'),num1("ac","AC bonus",'min="0" max="5"'))+`<div class="row">${chk("ini","Adds your Proficiency Bonus to Initiative")}${chk("rep","Can be taken more than once")}</div>`;
+  if(k==="spell")b=top([sel("lvl","Level",[0,1,2,3,4,5,6,7,8,9].map(n=>[n,lvName(n)])),sel("s","School",Object.entries(MCL.SCH))])+grid(inp("ct","Casting Time"),inp("rg","Range"),inp("cp","Components"),inp("du","Duration"))+`<div class="row">${chk("c","Concentration")}${chk("r","Ritual")}</div>`+set("cl","Classes that can prepare it",Object.entries(CLASSES).filter(([c,v])=>v.L).map(([c,v])=>[c,v.n]))+txt("t","Text",7)+txt("up",e.lvl?"With a higher-level slot":"At higher levels",2);
+  if(k==="item"){const mag=/[A-Z]/.test(e.mk),B=e.base||"",gr=["","@any","@melee","@LMH","@MHx"].includes(B);b=top([sel("mk","Kind",Object.entries(MCL.MK)),mag?sel("mr","Rarity",Object.entries(MCL.MR)):""])+grid(num1("wt","Weight (lb)",'step="any" min="0"'),num1("val","Price (gp)",'step="any" min="0"'),mag?sel("@attK","Attunement",[["","Not needed"],["1","Needed"],["x","Needed, by someone in particular"]]):"",mag&&e.att&&e.att!=="1"||MI.attX?inp("att","By whom",'placeholder="by a Paladin"'):"",mag&&"AWTO".includes(e.mk)?sel("@baseK","Made from",[["","Nothing in particular"],["@any","Any weapon"],["@melee","Any melee weapon"],["@LMH","Any armor"],["@MHx","Medium or Heavy armor"],["x","These ones"]]):"",mag&&!gr||MI.baseX?inp("base","Names, separated by commas",'placeholder="Longsword,Rapier"'):"")
+      +(e.mk==="w"?grid(inp("w|dmg","Damage dice",'placeholder="1d8"'),sel("w|type","Damage type",MCL.DMG.slice().map(t=>[t,capz(t)])),sel("w|g","Kind of weapon",[["SM","Simple, melee"],["SR","Simple, ranged"],["MM","Martial, melee"],["MR","Martial, ranged"]]),inp("w|props","Properties",'placeholder="Finesse, Light"'),sel("w|mas","Mastery",Object.entries(MAST).map(([a,v])=>[a,v[0]]))):"")
+      +(e.mk==="a"?grid(sel("arm|k","Kind of armor",[["L","Light"],["M","Medium"],["H","Heavy"],["S","Shield"]]),num1("arm|ac",e.arm&&e.arm.k==="S"?"AC bonus":"Base AC"),num1("arm|str","Strength needed"),`<label class="chk" style="align-self:end"><input type="checkbox" data-mi="arm|st"${e.arm&&e.arm.st?" checked":""}>Stealth Disadvantage</label>`):"")
+      +txt("t","Text",6)+(mag?`<details data-k="fx"${op.has("fx")||Object.keys(e.fx).length?" open":""}><summary>What it changes on the sheet</summary><div style="padding:8px 0 4px">${grid(num1("fx|ac","AC bonus"),num1("fx|save","Saving throws bonus"),num1("fx|atk","Attack bonus"),num1("fx|dmg","Damage bonus"),inp("fx|xd","Extra damage dice",'placeholder="2d6"'),sel("fx|xt","Extra damage type",[["","—"],...MCL.DMG.map(t=>[t,capz(t)])]),num1("fx|satk","Spell attack bonus"),num1("fx|sdc","Spell save DC bonus"),sel("fx|sab","Sets a score",[["","—"],...an]),num1("fx|sv","to"),inp("fx|res","Resistance to",'placeholder="fire, cold"'),inp("fx|imm","Immunity to"))}</div></details>`:"")}
+  if(k==="opt")b=top([sel("g","Kind",[["inv","Eldritch Invocation"],["meta","Metamagic"]])])+grid(num1("lv",e.g==="meta"?"From Sorcerer level":"From Warlock level",'min="1" max="20"'),e.g==="meta"?num1("cost","Sorcery Points",'min="0" max="9"'):inp("c","Casts this spell at will (optional)",'list="mcSp"'))+txt("t","Text",5)+(e.g==="inv"?`<div>${chk("rep","Can be taken more than once")}</div>`:"");
+  if(k==="beast")b=`<label class="f">Stat block<textarea rows="16" data-mi="t" spellcheck="false">${esc(e.t)}</textarea></label><div class="row"><button data-act="mcBst">Check the stat block</button><span class="muted">${e.m?esc(e.m.n+": AC "+e.m.ac+", "+e.m.hp+" HP, CR "+e.m.cr):""}</span></div>`;
+  const q=MI.chk||[];return mcHead(MI.edit?"Edit "+esc(e.n):"Check the "+mcN(k))+(MI.err?`<div class="notice" role="alert">${esc(MI.err)}</div>`:"")+(q.length?`<div class="notice"><b>To check</b><ul style="margin:4px 0 0;padding-left:18px">${q.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:"")+b
+    +`<datalist id="mcSp">${SPELLS.map(s=>`<option value="${esc(s.name)}">`).join("")}</datalist><datalist id="mcFe">${Object.values(FEATS).filter(f=>f.cat==="origin").map(f=>`<option value="${esc(f.n)}">`).join("")}</datalist><datalist id="mcTo">${Object.keys(TOOLMAP).map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
+    <div class="row wzFoot" style="justify-content:flex-end"><button class="btn-ghost" data-act="mcClose">Cancel</button><button class="btn-accent" data-act="mcSave">${MI.edit?"Save the changes":"Add it"}</button></div>`}
+const mcTL=s=>MCL.types(s);
+function mcGet(p){const e=MI.e;if(p[0]==="@"){p=p.slice(1);if(p==="sp")return e.sp.map(([l,N])=>l+": "+N.join(", ")).join("\n");if(p==="eq")return e.eq.map(([n,q])=>(q>1?q+" ":"")+n).join("\n");if(p==="thL")return e.th?e.th.L:"";if(p==="toolK")return MI.toolX?"x":!e.tool?"":e.tool[0]==="*"?e.tool:"x";if(p==="attK")return MI.attX?"x":!e.att?"":e.att==="1"?"1":"x";if(p==="baseK")return MI.baseX?"x":["","@any","@melee","@LMH","@MHx"].includes(e.base)?e.base:"x";const v=p.split("|").reduce((o,k)=>o&&o[k],e);return Array.isArray(v)?v.join(", "):v||""}
+  const v=p.split("|").reduce((o,k)=>o===undefined||o===null?o:o[k],e);return v===undefined||v===null?"":v}
+function mcSet(p,v,done){const e=MI.e;let red=false;if(p[0]==="@"){p=p.slice(1);
+    if(p==="sp")e.sp=v.split("\n").map(x=>/^\s*(\d+)\s*[:.]?\s+(.+)$/.exec(x)).filter(Boolean).map(m=>[+m[1],m[2].split(",").map(x=>x.trim()).filter(Boolean)]);
+    else if(p==="eq")e.eq=v.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>{const m=/^(\d+)\s*x?\s+(.+)$/.exec(x);return m?[m[2],+m[1]]:[x,1]});
+    else if(p==="thL"){e.th=v?{L:v,ab:{wizard:"int",cleric:"wis",druid:"wis"}[v]||"cha"}:null;red=true}
+    else if(p==="toolK"){MI.toolX=v==="x";e.tool=v==="x"?"":v;red=true}else if(p==="attK"){MI.attX=v==="x";e.att=v==="x"?"":v;red=true}else if(p==="baseK"){MI.baseX=v==="x";e.base=v==="x"?"":v;red=true}
+    else{const P=p.split("|"),o=P.slice(0,-1).reduce((o,k)=>o[k],e);if(done)o[P[P.length-1]]=mcTL(v);red=done}return red}
+  const P=p.split("|");if(P.length>1&&!e[P[0]])e[P[0]]=P[0]==="nat"?[0,"dex"]:{};const o=P.slice(0,-1).reduce((o,k)=>o[k],e),l=P[P.length-1];if(o[l]===v&&!done)return false;o[l]=v;
+  /* a text written by hand: its effects are read once, when nothing was set yet */
+  if(done&&P[0]==="feats"&&l==="t"&&!o.a&&!o.u&&!o.c&&!o.k&&!(o.r||[]).length&&!o.v){Object.assign(o,MCL.marks(v,mcPick()));red=true}
+  if(done&&(P[0]==="feats"||["mk","g","lvl","arm|k"].includes(p)))red=true;
+  if(p==="mk"&&done){if(v==="w"&&!e.w)e.w={g:"SM",dmg:"1d6",type:"slashing",props:"",mas:""};if(v==="a"&&!e.arm)e.arm={k:"L",ac:11,str:0,st:0}}return red}
+function mcOpen(k,ctx){$("toast").hidden=true;if(k==="class"){ACT.xcOpen();return}MI={step:k?"start":"kind",k,ctx:Object.assign({},ctx||{}),err:"",text:""};mcCtx();mcDraw()}
+function mcCtx(){const x=MI.ctx;if(MI.k==="sub"&&!x.cls)x.cls=S.classes[0].cls;if(MI.k==="lin"&&!RACES[x.of])x.of=raceKey()||Object.keys(RACES).sort()[0];if(MI.k==="opt"&&!x.g)x.g=cl("sorcerer")&&!cl("warlock")?"meta":"inv"}
+function mcTake(r){if(r.cls){MI=null;$("mcDlg").hidden=true;ACT.xcOpen();xcTake(r.cls);return}if(r.err){MI.err=r.err;mcDraw(1);return}MI.err="";
+  if(r.L.length===1){const e=r.L[0];MI.k=e.k;const had=e.id&&MC[e.id];MI.step="form";MI.e=e;MI.chk=(r.chk[0]||[]).slice();if(had)MI.chk.push("You already have “"+had.n+"”: adding this one replaces it.");mcFull();mcDraw();return}
+  MI.step="list";MI.L=r.L.map((e,i)=>{const id=e.id||MCL.idOf(Object.assign({cls:"",of:""},e)),had=MC[id]?1:e.n&&mcTaken(e.k,e.n,Object.assign({id},e))?2:0;return {e,c:r.chk[i]||[],had,on:!!e.n&&!had}});mcDraw()}
+const mcFull=()=>{MI.e=Object.assign(MCL.blank(MI.e.k,MI.ctx),MI.e)};
+/* saves one entry: gives back the saved entry, or an error */
+function mcPut(e,old){const d=MCL.clean(Object.assign({},e,{u:Date.now()},old?{id:old.id}:{}));if(!d)return {err:!String(e.n||"").trim()?"Give it a name.":"Something is missing: check the fields."};
+  if(d.k==="spell"&&!d.t)return {err:"Write what the spell does."};if(!old&&!MC[d.id]||old&&old.n!==d.n||MC[d.id]&&MCD[d.id]){mcName(d);if(!old)d.id=MCL.idOf(d)}
+  if(old&&old.n!==d.n)mcRename(old,d);mcReg(d);return {d}}
+/* a new name: the characters that use the entry follow */
+function mcRename(a,b){Object.keys(roster.list).forEach(id=>{const cur=id===roster.cur;let s;try{s=cur?S:JSON.parse(lsGet(ck(id)))}catch(e){return}if(!s||!mcUses(s,a))return;const sw=x=>x===a.n?b.n:x,k=a.k;
+  if(k==="sub")s.classes.forEach(c=>{if(c.cls===a.cls)c.sub=sw(c.sub)});if(k==="species"){s.species=b.n;s.speciesFor=sw(s.speciesFor)}if(k==="lin")s.speciesSub=b.n;if(k==="bg")s.background=b.n;if(k==="item")(s.items||[]).forEach(i=>{i.mi=sw(i.mi);i.name=sw(i.name)});
+  if(k==="spell"){Object.values(s.prep||{}).forEach(p=>["c","p"].forEach(q=>{if(Array.isArray(p[q]))p[q]=p[q].map(sw)}));Object.keys(s.classCh||{}).forEach(q=>{s.classCh[q]=sw(s.classCh[q])});Object.values(s.featPick||{}).forEach(p=>{if(p&&p.ch&&Array.isArray(p.ch.sp))p.ch.sp=p.ch.sp.map(sw)});(s.attacks||[]).forEach(q=>{q.name=sw(q.name)});if(s.spellNotes&&s.spellNotes[a.n]){s.spellNotes[b.n]=s.spellNotes[a.n];delete s.spellNotes[a.n]}}
+  if(!cur){if(s.mine&&s.mine[a.id])s.mine[a.id]=b;lsSet(ck(id),JSON.stringify(s));roster.list[id].updated=Date.now();saveRoster();cloudQueue(id)}})}
+function mcDone(){const ok=mcKeep();mcPush();fxReset();renderLists();refresh();const w=$("wzDlg");if(w&&!w.hidden&&W)wzRender();if($("catDlg")&&!$("catDlg").hidden)catList();if($("petDlg")&&!$("petDlg").hidden)petOtherL();mcPanel();return ok}
+/* puts the new entry in the list it was added from */
+function mcUse(d,ctx){const v=d.k==="feat"||d.k==="opt"?d.id:d.n;if(ctx.cat){CT.q=d.n;CT.k="";$("catQ").value=d.n;catList();ACT.catPick(CAT.find(c=>c.own===d.id).i);CT.done=d.n+" is in your lists now. Choose where to put it, then add it.";catList();return null}if(ctx.pet){$("petQ").value=d.n;petOtherL();return null}
+  const el=ctx.sel&&document.querySelector(ctx.sel);if(!el)return "";if(el.tagName==="SELECT"){if(el.id==="luSub"){el.dataset.cls="";renderLu()}const t=document.querySelector(ctx.sel);if(![...t.options].some(o=>o.value===v))return " It doesn't fit in this list: check its class, level or kind.";t.value=v;t.dispatchEvent(new Event("change",{bubbles:true}));return " It is chosen."}
+  el.value=v;el.dispatchEvent(new Event("change",{bubbles:true}));return " It is chosen."}
+const mcFile=(L,n)=>{try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(L.length===1?L[0]:{f:MCL.LIST,v:1,list:L},null,1)],{type:"application/json"}));a.download=n.replace(/[^\w-]+/g,"_")+".json";a.click()}catch(e){toast("Download unavailable","","")}};
+Object.assign(ACT,{
+  mcNew:v=>{const [k,q]=String(v||"").split("|");mcOpen(k||"",q==="sel"?{sel:"#"+(k==="bg"?"background":"species")}:q==="cat"?{cat:1,mk:"g"}:q==="pet"?{pet:1}:{})},
+  mcKind:v=>{if(v==="class"){ACT.mcClose();ACT.xcOpen();return}MI={step:"start",k:v,ctx:MI.ctx,err:"",text:""};mcCtx();mcDraw()},
+  mcClose:()=>{MI=null;$("mcDlg").hidden=true},
+  mcRead:()=>{const t=($("mcTxt")||{}).value||"";MI.text=t;mcTake(MCL.read(MI.k,t,mcPick(),MI.ctx))},
+  mcPickF:()=>$("mcF").click(),
+  mcHand:()=>{MI.step="form";MI.e=MCL.blank(MI.k,MI.ctx);if(MI.k==="beast")MI.e.t=MCB;MI.chk=[];MI.err="";mcDraw()},
+  mcAll:v=>{MI.L.forEach(x=>{x.on=!!v&&!!x.e.n});mcDraw(1)},
+  mcAddL:()=>{let n=0;const bad=[];MI.L.filter(x=>x.on).forEach(x=>{const r=mcPut(x.e);if(r.d)n++;else bad.push(x.e.n)});const ctx=MI.ctx;MI=null;$("mcDlg").hidden=true;const ok=mcDone();toast(n+" added",(ok?"":"This browser refused to store them: your storage is full. ")+(bad.length?"Left out: "+bad.slice(0,5).join(", ")+". ":"")+"They are in your lists. Edit them in Notes and backup, under “My own content”.","")},
+  mcAddF:()=>{MI.e.feats.push({l:MI.e.k==="sub"?3:1,n:"",t:""});mcDraw("f"+(MI.e.feats.length-1))},
+  mcDelF:v=>{MI.e.feats.splice(Number(v),1);mcDraw(1)},
+  mcBst:()=>{const r=MCL.read("beast",MI.e.t,{});if(r.err){MI.err=r.err;MI.e.m=null}else{MI.err="";MI.e.m=r.L[0].m;MI.e.n=r.L[0].n;MI.e.t=r.L[0].t;MI.chk=r.chk[0]}mcDraw(1)},
+  mcSave:()=>{if(MI.e.k==="beast"){const r=MCL.read("beast",MI.e.t,{});if(r.err){MI.err=r.err;mcDraw();return}MI.e.m=r.L[0].m;MI.e.n=r.L[0].n}
+    const ed=MI.edit,r=mcPut(MI.e,ed);if(r.err){MI.err=r.err;mcDraw();return}const ctx=MI.ctx||{},d=r.d;MI=null;$("mcDlg").hidden=true;const ok=mcDone(),u=ed?"":mcUse(d,ctx);save();if(ok&&(u===null||u===" It is chosen."&&$("wzDlg")&&!$("wzDlg").hidden))return;/* it shows by itself, and the message would hide a button */toast(d.n+(ed?" saved":" added"),(ok?"":"This browser refused to store it: your storage is full. ")+(ed?"":u||"It is in your lists now."),"")},
+  mcShow:v=>{const [id,i]=String(v).split("|"),e=MC[id];if(!e)return;$("toast").hidden=true;const g=xcDlg("xcShow"),F=i===undefined?e.feats||[]:[e.feats[+i]].filter(Boolean),one=i!==undefined&&F[0];
+    g.innerHTML=`<div class="panel" role="dialog" aria-labelledby="xcST"><header><h2 id="xcST">${esc(one?one.n:e.n)}</h2><button class="btn-ghost" data-act="xcShowX" aria-label="Close">✕</button></header><div class="muted" style="font-size:.85rem">${esc((one?e.n+" · level "+one.l:MCL.K[e.k][0])+(e.src?" · "+e.src:""))}</div><div class="col" style="gap:8px;line-height:1.45">${one?xcText(one.t)||"No text yet.":(e.t?xcText(e.t):"")+F.map(f=>`<p style="margin:0"><b>${esc(f.n)}.</b> ${esc(f.t).replace(/\n/g,"<br>")}</p>`).join("")}</div><div><button class="btn-ghost" data-act="mcEdit" data-v="${esc(id)}">Edit</button></div></div>`;g.hidden=false},
+  mcEdit:id=>{const e=MC[id];if(!e)return;$("toast").hidden=true;if($("xcShow"))$("xcShow").hidden=true;MI={step:"form",k:e.k,ctx:{},e:JSON.parse(JSON.stringify(e)),edit:e,chk:MCD[id]?["The sheet already has an entry with this name, so this one is left aside. Give it another name to use it."]:[],err:""};mcFull();mcDraw()},
+  mcOut:id=>{const e=MC[id];if(e)mcFile([e],e.n);else if(!id)mcFile(mcL(),"my_own_content")},
+  mcDel:(id,b)=>{const e=MC[id];if(!e)return;const u=Object.keys(roster.list).filter(k=>{if(k===roster.cur)return mcUses(S,e);try{return mcUses(JSON.parse(lsGet(ck(k))),e)}catch(x){return false}}).map(k=>(roster.list[k].name||"Unnamed character").trim());
+    if(u.length){toast(e.n+" is in use","By "+u.join(", ")+". Change their choice first","");return}if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Click again to delete";return}mcOff(id);MCT[id]=Date.now();mcDone();toast(e.n+" deleted","","")}
+});
+["mcNew","mcKind","mcClose","mcRead","mcPickF","mcHand","mcAll","mcAddL","mcAddF","mcDelF","mcBst","mcSave","mcShow","mcEdit","mcOut","mcDel"].forEach(k=>KEEP.push(k));
+/* what is typed in the window */
+["input","change"].forEach(ev=>window.addEventListener(ev,e=>{const el=e.target;if(!el||!el.closest)return;
+  if(el.closest("#mcDlg")){e.stopImmediatePropagation();const d=el.dataset,done=e.type==="change";if(!MI)return;
+    if(el.id==="mcF"){if(done&&el.files[0]){const f=el.files[0];if(/\.pdf$/i.test(f.name)){MI.err="A PDF can't be read here. Open it, copy the text you need, and paste it.";mcDraw();return}f.text().then(t=>{if(MI)mcTake(MCL.file(t,mcPick(),MI.k,MI.ctx))})}return}
+    if(el.id==="mcTxt"){MI.text=el.value;return}if(el.id==="mcFrom"){if(done&&el.value){const n=el.value;mcCopy(MI.k,n).then(c=>{if(!MI)return;MI.step="form";MI.e=c;MI.chk=MI.k==="sub"&&!XC[MI.ctx.cls]&&!c.feats.some(f=>f.t)?["The titles are copied. Their texts aren't on the sheet: write or paste them."]:[];if(mcTaken(c.k,c.n,Object.assign({cls:MI.ctx.cls},c)))c.n=c.n.slice(0,50)+" (mine)";mcFull();mcDraw()})}return}
+    if(d.mx){if(done){MI.ctx[d.mx]=el.value;mcDraw(1)}return}if(d.ml!==undefined){if(done){MI.L[+d.ml].on=el.checked;mcDraw(1)}return}
+    if(d.mt){if(done){const [p,v]=d.mt.split("|"),A=MI.e[p]=MI.e[p]||[];if(el.checked){if(!A.includes(v))A.push(v)}else A.splice(A.indexOf(v),1)}return}
+    if(d.mi){if(el.tagName==="SELECT"&&!done)return;let v=el.type==="checkbox"?el.checked:d.n?num(el.value):el.value;if(d.mi==="lvl")v=num(v);if(mcSet(d.mi,v,done)){if(el.tagName==="SELECT")mcDraw(1);else mcSync()}}return}
+  if(el.tagName!=="SELECT")return;if(el.value!=="__own"){if(el._mc)el._mcv=el.value;return}
+  /* “＋ Add your own…” chosen in a list: the list goes back to what it was, and the window opens */
+  e.stopImmediatePropagation();if(e.type!=="change")return;el.value=el._mcv||"";const k=el._mc,d=el.dataset,c={sel:el.id?`[id="${el.id}"]`:d.wz?`[data-wz="${d.wz}"]`:d.pb?`[data-pb="${d.pb}"]`:d.cc?`[data-cc="${d.cc}"]`:""};
+  if(k==="sub")c.cls=el.id==="luSub"?d.cls:d.wz?W.cls:(S.classes[Number(el.id.slice(5))]||{}).cls;
+  if(k==="feat"){const q=d.fs||d.wzfeat;c.cat0=q.startsWith("style:")?"style":q.startsWith("epic:")?"epic":q.startsWith("asi:")?"general":"origin"}
+  if(k==="spell"){if(d.pb){const [q,w]=d.pb.split("|");c.lvl=w==="c"?0:1;c.cl=[q]}else{const q=/cantrip/i.test(el.closest("label").textContent);c.lvl=q?0:1}}
+  if(k==="lin"){c.of=d.wz?wzRace():raceKey();c.ed=d.wz?wzEd():raceEd()}if(k==="opt")c.g=/meta/.test(d.cc)?"meta":"inv";if(c.cat0){c.cat1=c.cat0;delete c.cat0}mcOpen(k,c)},true));
+/* the option at the end of each list, and the buttons: put back after each time the page is drawn */
+function mcScan(){MCR.forEach(([q,k,n])=>document.querySelectorAll(q).forEach(el=>{el._mc=k;const l=el.options[el.options.length-1];if(!l||l.value!=="__own"){const o=document.createElement("option");o.value="__own";o.textContent=k==="class"?"＋ Import a class…":"＋ Add your own "+n+"…";el.appendChild(o)}if(el.value!=="__own")el._mcv=el.value}));
+  const put=(id,host,where,html)=>{if(!$(id)&&host)host.insertAdjacentHTML(where,html)},b=(id,v,t,c)=>`<button id="${id}" type="button" class="${c||"golink"}" data-act="mcNew" data-v="${v}">＋ ${t}</button>`;
+  const sp=$("species"),bg=$("background");put("mcSpB",sp&&sp.closest("label"),"beforeend",b("mcSpB","species|sel","Add your own","golink mcS"));put("mcBgB",bg&&bg.closest("label"),"beforeend",b("mcBgB","bg|sel","Add your own","golink mcS"));
+  put("mcCatB",$("catChips"),"afterend",`<div>${b("mcCatB","item|cat","Add your own item")}</div>`);put("mcPetB",$("petL"),"beforebegin",`<div>${b("mcPetB","beast|pet","Add your own creature")}</div>`);put("mcWsB",$("wsMvs"),"beforebegin",`<div>${b("mcWsB","beast","Add your own creature")}</div>`)}
+/* the list of everything, in Notes and backup */
+function mcPanel(){let p=$("mcPanel");if(!p){const g=$("glPanel");if(!g)return;p=document.createElement("div");p.className="panel";p.id="mcPanel";g.insertAdjacentElement("beforebegin",p)}const op=new Set([...p.querySelectorAll("details")].filter(d=>d.open).map(d=>d.dataset.k)),L=mcL();
+  const sig=JSON.stringify(L.map(e=>[e.id,e.n,e.u,MCD[e.id]]));if(p._s===sig)return;p._s=sig;
+  p.innerHTML=`<header><h2>My own content</h2><span class="row"><button class="btn-accent" data-act="mcNew" data-v="">Add</button>${L.length?`<button data-act="mcOut" data-v="">Save all as a file</button>`:""}</span></header>
+    <p class="muted" style="margin:0">Subclasses, species, backgrounds, feats, spells, items and more, from your books or your imagination. Paste a text, import a file, or write them. Every list of the sheet also has “＋ Add your own” at the end.</p>
+    ${Object.keys(MCL.K).map(k=>{const Q=L.filter(e=>e.k===k).sort((a,b)=>a.n.localeCompare(b.n));return Q.length?`<details data-k="${k}"${op.has(k)||L.length<9?" open":""}><summary><b>${MCL.K[k][Q.length>1?1:0]}</b> <span class="muted">(${Q.length})</span></summary><div class="col" style="gap:6px;padding:6px 0 4px">${Q.map(e=>`<div class="row" style="justify-content:space-between;gap:4px 12px"><span><b>${esc(e.n)}</b> <span class="muted">${esc(mcInfo(e))}</span>${MCD[e.id]?' <span class="tag warn">same name as an entry of the sheet</span>':""}</span><span class="row" style="gap:12px"><button class="golink" data-act="mcEdit" data-v="${esc(e.id)}">Edit</button><button class="golink" data-act="mcOut" data-v="${esc(e.id)}">Save as a file</button><button class="golink" data-act="mcDel" data-v="${esc(e.id)}">Delete</button></span></div>`).join("")}</div></details>`:""}).join("")}`}
+{const st=document.createElement("style");st.textContent=`.modal .panel.mcP{max-width:720px}.mcP textarea{width:100%}.mcP .mcG{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px}.mcP label.f>b{font-size:.95rem}.mcOr{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px}.mcP details>summary{cursor:pointer;padding:6px 0}.mcP h3{margin:4px 0 0}.mcP .wzBon .chk{white-space:normal}label.f>.mcS{font-size:.82rem;align-self:flex-start}`;document.head.appendChild(st);
+  const _r=renderLists;renderLists=function(){const r=_r.apply(this,arguments);mcPanel();return r};mcPanel();mcScan();let q=0;new MutationObserver(()=>{if(q)return;q=1;Promise.resolve().then(()=>{q=0;mcScan()})}).observe(document.body,{childList:true,subtree:true})}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("mcDlg")&&!$("mcDlg").hidden){e.stopPropagation();ACT.mcClose()}},true);
+window.addEventListener("storage",e=>{if(e.key===MCKEY&&e.newValue){try{const o=JSON.parse(e.newValue);let ch=false;Object.entries(o.T||{}).forEach(([k,u])=>{if(MC[k]&&MC[k].u<=u){mcOff(k);MCT[k]=u;ch=true}});(o.L||[]).forEach(x=>{const d=MCL.clean(x);if(d&&(!MC[d.id]||MC[d.id].u<d.u)){mcReg(d);ch=true}});if(ch){fxReset();renderLists();refresh()}}catch(x){}}});
 // Rolling initiative: ask whether to use the turn helper for this fight.
 const _init=ACT.init;
 ACT.init=(...a)=>{lastFight=null;const r=_init(...a);const wait=clash();const m=tmMode();

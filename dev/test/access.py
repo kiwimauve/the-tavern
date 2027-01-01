@@ -63,4 +63,4 @@ async def main():
             await O.set_viewport_size({"width":390,"height":844}); ok("no sideways scroll on a narrow screen",await O.evaluate("()=>document.documentElement.scrollWidth<=innerWidth")); ok("errors",errs,[])
         finally: sv.kill(); sv.wait()
         print(sum(R),"/",len(R)); await br.close()
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())
