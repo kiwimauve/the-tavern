@@ -140,6 +140,8 @@
       }
       del.forEach(function (k) { localStorage.removeItem(k); });
       localStorage.removeItem(OWNER_KEY);
+      // extra content opened by this account's access: it leaves with the account
+      if (localStorage.getItem("tavern.grant")) { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("tavern.pack.") === 0) localStorage.removeItem(k); }); localStorage.removeItem("tavern.grant"); }
     } catch (e) {}
     try { indexedDB.deleteDatabase("tavern-handouts"); } catch (e) {} // pictures the DM sent
     try { indexedDB.deleteDatabase("tavern-table"); } catch (e) {} // the maps and pictures of the Game Table
@@ -300,6 +302,7 @@
           })).catch(friendly);
         })
         .then(function () { return leaveGames(uid); })
+        .then(function () { return B.del("grants/" + uid).catch(function () {}); })
         .then(function () { return B.del("logins/" + u).catch(friendly); })
         .then(function () { return B.deleteUser().catch(friendly); })
         .then(function () { clearLocal(); });
@@ -348,7 +351,26 @@
         .then(function () { return B.del("feedback/" + id).catch(friendly); });
     },
     stats: function () { return need().then(function () { return B.list("stats").catch(friendly); }); },
-    accounts: function () { return need().then(function () { return B.count("logins").catch(friendly); }); }
+    accounts: function () { return need().then(function () { return B.count("logins").catch(friendly); }); },
+    // every account, oldest data first: [{user, uid, created}], and who has the extra content: {uid: {k, kid, user, at}}
+    people: function () { return need().then(function () { return B.list("logins").catch(friendly); }).then(function (L) { return L.map(function (d) { return { user: d.id, uid: d.data.uid, created: d.data.created || 0 }; }); }); },
+    grants: function () { return need().then(function () { return B.list("grants"); }).then(function (L) { var o = {}; L.forEach(function (d) { o[d.id] = d.data; }); return o; }); },
+    grant: function (uid, d) { return need().then(function () { return B.set("grants/" + uid, d).catch(friendly); }); },
+    revoke: function (uid) { return need().then(function () { return B.del("grants/" + uid).catch(friendly); }); },
+    // players of the games the owner runs: {uid: [game name, ...]}
+    myPlayers: function () {
+      return need().then(function () { return gamesOf(cur.uid); }).then(function (r) {
+        var o = {};
+        return Promise.all(r.mine.map(function (g) { return B.list("games/" + g.g + "/members").then(function (L) { L.forEach(function (m) { (o[m.id] = o[m.id] || []).push(g.n || "Game"); }); }, function () {}); })).then(function () { return o; });
+      });
+    }
+  };
+  // Extra content for the signed-in account. Resolves to its access, null (no access, or nobody signed in), or undefined (can't tell: offline).
+  api.access = function () {
+    return backendP.then(function (b) {
+      if (!b) return undefined;
+      return ready.then(function () { return cur ? b.get("grants/" + cur.uid) : null; }).catch(function (e) { return e && e.code === "permission-denied" ? null : undefined; });
+    });
   };
   // Table code: the key that unlocks the extra content, wrapped with the code. Anyone can read the wrapped key; only the owner can change it.
   api.tableCode = {

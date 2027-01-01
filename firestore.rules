@@ -158,6 +158,20 @@ service cloud.firestore {
       allow write: if isAdmin() && name in ['tableCode', 'tableCodeAdmin'];
     }
 
+    // Extra content, account by account: grants/<user id> holds the content key. Only the owner gives it or takes it back;
+    // each person can read their own, and erase it with their account.
+    match /grants/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['k', 'kid', 'user', 'at'])
+        && request.resource.data.k is string && request.resource.data.k.size() <= 100
+        && request.resource.data.kid is string && request.resource.data.kid.size() <= 40
+        && request.resource.data.user is string && request.resource.data.user.size() <= 20
+        && request.resource.data.at is int;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+
     // Feedback: anyone can send a message (with or without an account). Only the owner can read, sort and delete.
     match /feedback/{id} {
       allow create: if request.resource.data.keys().hasOnly(['kind', 'message', 'page', 'version', 'created', 'user', 'shot'])
@@ -213,9 +227,9 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Tells the owner page which rules are published: rules/3 can be read (it is empty) once this version is in place.
+    // Tells the owner page which rules are published: rules/4 can be read (it is empty) once this version is in place.
     match /rules/{v} {
-      allow read: if v == '2' || v == '3';
+      allow read: if v == '2' || v == '3' || v == '4';
       allow write: if false;
     }
 

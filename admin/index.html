@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="version" content="1.3.1">
+<meta name="version" content="1.4.0">
 <title>Owner page — The Tavern</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;0,800;1,400&family=Pirata+One&display=swap" rel="stylesheet">
@@ -85,6 +85,7 @@ dialog#big button{position:fixed;top:12px;right:12px;width:44px;height:44px;padd
 .tc label{display:flex;flex-direction:column;gap:.2rem;color:var(--chalk-dim);font-size:.95rem}
 .tc input{font:inherit;color:var(--chalk);background:#1d140d;border:1px solid var(--oak-hi);border-radius:6px;padding:.4rem .6rem;max-width:22rem}
 .tc .ok{color:#a9d49a}
+.tc label[hidden]{display:none}.acc{list-style:none;margin:0;padding:0}.acc li{display:flex;flex-wrap:wrap;gap:.3rem .8rem;align-items:center;padding:.55rem 0;border-top:1px solid rgba(239,228,204,.1)}.acc .who{flex:1 1 12rem;min-width:0;overflow-wrap:anywhere}.acc .who small{display:block;color:var(--chalk-dim);font-size:.9rem}.acc .st{min-width:6.5rem;font-size:.95rem;color:var(--chalk-dim)}.acc .st.on{color:#a9d49a}.acc .g{color:var(--candle)}
 @media (max-width:560px){header.top h1{font-size:2rem}.tile b{font-size:1.6rem}}
 </style>
 <script src="../firebase-config.js"></script>
@@ -154,9 +155,11 @@ async function start(){
       </div>
       <div class="chartcard"><h3>Visits per page</h3><p class="note" style="margin:0 0 .4rem">One visitor can open several pages, so these add up to more than the visitors.</p><div id="pages"></div></div>
     </section>
-    <section aria-labelledby="hTc"><h2 id="hTc">Table code</h2>
-      <p class="note">While the box below is ticked, visitors without the code only see the free SRD 5.2.1 content. Your friends type the code once per device in the character sheet (the 🔒 button) to see everything else. No account needed.</p>
+    <section aria-labelledby="hTc"><h2 id="hTc">Extra content</h2>
+      <p class="note">Everything beyond the free SRD 5.2.1. While it is locked, a new account only sees the SRD until you give it access in the list below.</p>
       <div class="tc" id="tcBox"><p class="note" style="margin:0">Loading…</p></div>
+      <h3 style="margin:1.4rem 0 .5rem;font-size:1.2rem">Accounts</h3>
+      <div class="tc" id="acBox"><p class="note" style="margin:0">Loading…</p></div>
     </section>
     <section aria-labelledby="hRu"><h2 id="hRu">Firebase rules</h2>
       <p class="note">The rules say who can read and write what. When a new version of the site needs new rules, copy them here and paste them in Firebase.</p>
@@ -176,15 +179,15 @@ async function start(){
   document.getElementById("fbList").addEventListener("click",onFbClick);
   const ns=document.getElementById("noStat");try{ns.checked=localStorage.getItem("tavern-nostats")==="1"}catch(e){}
   ns.addEventListener("change",()=>{try{ns.checked?localStorage.setItem("tavern-nostats","1"):localStorage.removeItem("tavern-nostats")}catch(e){}});
-  renderStats();renderFb();tcInit();ruInit();
+  renderStats();renderFb();tcInit().then(acInit);ruInit();
   let rw=innerWidth;addEventListener("resize",()=>{if(innerWidth!==rw){rw=innerWidth;renderStats()}});
 }
 
 /* ---------- Firebase rules: is the latest version published? Copy it, then open the right page of the console ---------- */
 async function ruInit(){const box=document.getElementById("ruBox"),pid=(window.TAVERN_FIREBASE||{}).projectId||"";let txt="",ok=null;
   try{const r=await fetch("../firestore.rules?t="+Date.now(),{cache:"no-store"});if(r.ok)txt=await r.text()}catch(e){}
-  const check=async()=>{try{await T.games.get("rules/3");ok=true}catch(e){ok=e.code==="not_granted"?false:null}};await check();
-  const draw=m=>{box.innerHTML=`<p style="margin:0">${ok===true?`<span class="ok">Up to date.</span> Online games, the chat and the handouts work, and visits are counted.`:ok===false?`<b>New rules to publish.</b> Until then, the chat and the handouts can't be used. The rest of the site works.`:"The check didn't work. Look at your internet connection, then try again."}</p>
+  const check=async()=>{try{await T.games.get("rules/4");ok=true}catch(e){ok=e.code==="not_granted"?false:null}};await check();
+  const draw=m=>{box.innerHTML=`<p style="margin:0">${ok===true?`<span class="ok">Up to date.</span> Online games, the chat and the access of each account work.`:ok===false?`<b>New rules to publish.</b> Until then, you can't give access account by account. The rest of the site works as before.`:"The check didn't work. Look at your internet connection, then try again."}</p>
     ${ok===true?"":`<ol style="margin:0;padding-left:1.3rem"><li>Press <b>Copy the rules</b>.</li><li>Open the Firebase page, tap in the text, select everything and delete it.</li><li>Paste, then press <b>Publish</b> (Publier).</li><li>Come back here and press <b>Check again</b>.</li></ol>`}
     <div class="acts" style="display:flex;flex-wrap:wrap;gap:.5rem"><button class="btn" type="button" id="ruCopy"${txt?"":" disabled"}>Copy the rules</button><a class="btn" id="ruOpen" target="_blank" rel="noopener" style="text-decoration:none" href="https://console.firebase.google.com/project/${encodeURIComponent(pid)}/firestore/rules">Open Firebase</a><button class="btn" type="button" id="ruCheck">Check again</button></div>
     <p class="note" style="margin:0" id="ruMsg" role="status">${m||""}</p><details><summary>Show the rules</summary><textarea id="ruTxt" readonly rows="8" style="width:100%;font:12px/1.4 monospace;background:#1d140d;color:var(--chalk);border:1px solid var(--oak-hi);border-radius:6px;padding:.5rem">${esc(txt)}</textarea></details>`;
@@ -221,13 +224,14 @@ function tcRender(msg,ok){const box=document.getElementById("tcBox");if(!box)ret
   if(TC.err){box.innerHTML=`<p class="err">Firebase refused to give the table code. Publish the latest <code>firestore.rules</code> in the Firebase console (Firestore Database → Rules → Publish), then reload this page.</p>`;return}
   const ready=tcMatch()&&!!TC.code,req=tcRequired();
   const state=!ready?`<p class="err" style="margin:0"><b>Not set up yet:</b> visitors only see the SRD content for now. Type the starting code below and press Save (leave the box unticked to keep everything open).</p>`
-    :req?`<p class="now" style="margin:0">🔒 A code is required. Current code: <b id="tcNow">${esc(TC.code)}</b> <button class="btn" type="button" id="tcCopy">Copy</button></p>`
-    :`<p class="now" style="margin:0">🔓 Everything is open to everyone. Code ready for later: <b id="tcNow">${esc(TC.code)}</b> <button class="btn" type="button" id="tcCopy">Copy</button></p>`;
+    :req?`<p class="now" style="margin:0">🔒 Locked. Only the accounts you approve see everything. Table code, for a friend without an account: <b id="tcNow">${esc(TC.code)}</b> <button class="btn" type="button" id="tcCopy">Copy</button></p>`
+    :`<p class="now" style="margin:0">🔓 Everything is open to everyone. Table code, ready for later: <b id="tcNow">${esc(TC.code)}</b> <button class="btn" type="button" id="tcCopy">Copy</button></p>`;
   box.innerHTML=state
     +(ready?"":`<label>Starting code<input id="tcCur" autocomplete="off" spellcheck="false"></label>`)
-    +`<label style="flex-direction:row;align-items:center;gap:.5rem;color:var(--chalk)"><input type="checkbox" id="tcReq" ${req?"checked":""} style="width:1.1rem;height:1.1rem"> Require the table code (without it, visitors only see the free SRD content)</label>
+    +`<label style="flex-direction:row;align-items:center;gap:.5rem;color:var(--chalk)"><input type="checkbox" id="tcReq" ${req?"checked":""} style="width:1.1rem;height:1.1rem"> Lock the extra content: new accounts and visitors only see the SRD</label>
+    ${req?"":`<label id="tcKeepL" style="flex-direction:row;align-items:center;gap:.5rem;color:var(--chalk)"><input type="checkbox" id="tcKeep" checked style="width:1.1rem;height:1.1rem"> Keep access for the accounts that exist today</label>`}
     <label>${ready?"New code (optional)":"New code (optional, replaces the starting code)"}<input id="tcNew" autocomplete="off" spellcheck="false" placeholder="At least 4 characters"></label>
-    <p class="note" style="margin:0">Capital letters and extra spaces don't matter. When you tick the box, visitors who don't have the code lose the extra content on their next visit. Friends who typed an old code keep it until the next sheet update.</p>
+    <p class="note" style="margin:0">Capital letters and extra spaces don't matter. Once it is locked, people without access lose the extra content the next time they open the character sheet; their characters keep their choices. The table code opens everything for anyone who has it, so share it with care. Devices where an old code was typed keep the content until the next sheet update.</p>
     <div class="bar" style="margin:0"><button class="btn" type="button" id="tcSave">Save</button><span id="tcMsg" role="status" class="${ok?"ok":"note"}" style="margin:0">${esc(msg||"")}</span></div>`;
   const c=document.getElementById("tcCopy");if(c)c.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(TC.code);tcMsg("Copied.",true)};
   document.getElementById("tcSave").onclick=tcSave}
@@ -238,9 +242,39 @@ async function tcSave(){
   if(nw&&nw.length<4){tcMsg("The new code needs at least 4 characters.");return}
   const b=document.getElementById("tcSave");b.disabled=true;tcMsg("Saving…");
   let raw;try{raw=await tcKey(cur)}catch(e){b.disabled=false;tcMsg(ready?"The saved code no longer matches the sheet. Ask Claude to rebuild the sheet with your code.":"That isn't the starting code: it doesn't unlock the sheet.");return}
-  try{await tcWrite(raw,nw||cur,!req);
-    tcRender(req?(nw?"Saved: the new code is required. Give it to your friends.":"Saved: the code is now required."):"Saved: everything is open to everyone.",true)}
+  // the accounts first, then the lock: nobody is left outside if something fails in between
+  const was=tcRequired(),keep=document.getElementById("tcKeep");
+  if(req&&!was){await acLoad();if(!AC.ok){b.disabled=false;tcMsg(AC.ok===false?"Publish the new Firebase rules first (section below). Nothing was changed.":"The accounts couldn't be read. Try again. Nothing was changed.");return}
+    const me=T.user().uid;try{for(const p of AC.L)if((p.uid===me||keep&&keep.checked)&&!acHas(p))await acGive(p,raw)}catch(e){b.disabled=false;acRender();tcMsg("The accounts couldn't all be given access. Nothing was locked. Try again.");return}}
+  try{await tcWrite(raw,nw||cur,!req);acRender();
+    tcRender(req?(nw?"Saved: locked, with the new code.":"Saved: the extra content is locked."):"Saved: everything is open to everyone.",true)}
   catch(e){b.disabled=false;tcMsg((e&&e.userMessage)||"Couldn't save. Try again.")}}
+
+/* ---------- access of each account: grants/<user id> ---------- */
+let AC={ok:null,L:[],G:{},P:{},q:"",busy:"",msg:"",good:false}; // ok: true, false (the rules aren't published) or null (can't tell)
+const acHas=p=>{const g=AC.G[p.uid];return !!(g&&TC.meta&&g.kid===TC.meta.kid)};
+async function acGive(p,raw){const d={k:T.tableCode.b64(raw),kid:TC.meta.kid,user:p.user,at:Date.now()};await T.admin.grant(p.uid,d);AC.G[p.uid]=d}
+async function acLoad(){try{AC.G=await T.admin.grants();AC.ok=true}catch(e){AC.ok=e.code==="permission-denied"?false:null;return}
+  try{AC.L=(await T.admin.people()).sort((a,b)=>b.created-a.created)}catch(e){AC.ok=null}}
+async function acInit(){await acLoad();
+  // a sheet with a new key: the approved accounts get it by themselves
+  if(AC.ok&&tcMatch()&&TC.code){const old=AC.L.filter(p=>AC.G[p.uid]&&!acHas(p));if(old.length)try{const raw=await tcKey(TC.code);for(const p of old)await acGive(p,raw)}catch(e){}}
+  acRender();if(AC.ok)try{AC.P=await T.admin.myPlayers();acRender()}catch(e){}}
+function acRender(){const box=document.getElementById("acBox");if(!box)return;
+  if(!AC.ok){box.innerHTML=`<p style="margin:0">${AC.ok===false?"Publish the new Firebase rules first (section below), then reload this page. Until then, nothing changes for your visitors.":"The accounts couldn't be read. Reload the page to try again."}</p>`;return}
+  if(!tcMatch()||!TC.code){box.innerHTML=`<p class="note" style="margin:0">Save the starting code above first.</p>`;return}
+  const me=T.user().uid,n=AC.L.filter(acHas).length;
+  if(!document.getElementById("acList")){box.innerHTML=`<p style="margin:0" id="acN"></p><label id="acQL">Find a username<input id="acQ" autocomplete="off" spellcheck="false"></label><ul class="acc" id="acList"></ul><p class="note" style="margin:0" id="acMsg" role="status"></p>`;
+    document.getElementById("acQ").oninput=e=>{AC.q=e.target.value.trim().toLowerCase();acRender()};document.getElementById("acList").onclick=acClick}
+  document.getElementById("acN").textContent=(tcRequired()?"":"Everything is open right now, so this list only counts once you lock the extra content. ")+n+" of "+AC.L.length+" account"+(AC.L.length===1?" has":"s have")+" access.";
+  document.getElementById("acQL").hidden=AC.L.length<9;
+  const L=AC.L.filter(p=>p.user.includes(AC.q));
+  document.getElementById("acList").innerHTML=L.map(p=>{const on=acHas(p),g=AC.P[p.uid];return `<li><div class="who"><b>${esc(p.user)}</b>${p.uid===me?" (you)":""}<small>${p.created?"Created "+new Date(p.created).toLocaleDateString("en-CA",{dateStyle:"medium"}):""}${g?` · <span class="g">In your game: ${esc([...new Set(g)].join(", "))}</span>`:""}</small></div><span class="st${on?" on":""}">${on?"Full content":"SRD only"}</span>${p.uid===me&&on?"":`<button class="btn${on?" bad":""}" type="button" data-u="${esc(p.uid)}"${AC.busy?" disabled":""}>${AC.busy===p.uid?"Saving…":on?"Remove access":"Give access"}</button>`}</li>`}).join("")||`<li class="note">No account with that name.</li>`;
+  const m=document.getElementById("acMsg");m.textContent=AC.msg;m.className=AC.good?"ok":"note"}
+async function acClick(e){const b=e.target.closest("button[data-u]"),p=b&&AC.L.find(x=>x.uid===b.dataset.u);if(!p||AC.busy)return;const on=acHas(p);AC.busy=p.uid;AC.msg="";acRender();
+  try{if(on){await T.admin.revoke(p.uid);delete AC.G[p.uid]}else await acGive(p,await tcKey(TC.code));AC.good=true;AC.msg=on?p.user+" goes back to the SRD the next time they open the character sheet.":p.user+" has access. They see everything once they reload the character sheet."}
+  catch(x){AC.good=false;AC.msg=(x&&x.userMessage)||"Couldn't save. Try again."}
+  AC.busy="";acRender()}
 
 function renderStats(){
   document.querySelectorAll("#rangeSeg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.r===range)));

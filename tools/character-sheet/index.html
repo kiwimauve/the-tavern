@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.57.1">
+<meta name="version" content="1.58.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -789,7 +789,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.57.1";
+const APP_VERSION="1.58.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -6193,19 +6193,19 @@ async function tcDecrypt(code){
 function tcStore(code,txt){
   try{Object.keys(localStorage).filter(k=>k.startsWith("tavern.pack.")).forEach(k=>localStorage.removeItem(k))}catch(e){}
   localStorage.setItem("tavern.pack."+TC_META.pid,txt);
-  if(code){localStorage.setItem("tavern.tableCode",tcNorm(code));localStorage.removeItem("tavern.tableOpen")}else localStorage.setItem("tavern.tableOpen","1")}
-const tcOpenMode=()=>{try{return !!window.TAVP&&localStorage.getItem("tavern.tableOpen")==="1"&&!localStorage.getItem("tavern.tableCode")}catch(e){return false}};
+  if(code){localStorage.setItem("tavern.tableCode",tcNorm(code));localStorage.removeItem("tavern.tableOpen");localStorage.removeItem("tavern.grant")}else localStorage.setItem("tavern.tableOpen","1")}
+const tcOpenMode=()=>{try{return !!window.TAVP&&(localStorage.getItem("tavern.tableOpen")==="1"||!!localStorage.getItem("tavern.grant"))&&!localStorage.getItem("tavern.tableCode")}catch(e){return false}};
 function tcButton(){const w=document.querySelector(".bar .wrap");if(!w||!TC_META)return;let b=$("tcBtn");
   if(tcOpenMode()){if(b)b.hidden=true;return}if(b)b.hidden=false;
   if(!b){b=document.createElement("button");b.id="tcBtn";b.className="btn-ghost";b.dataset.act="tcOpen";const v=w.querySelector(".appVer");w.insertBefore(b,v?v.closest(".tag"):null)}
-  b.textContent=window.TAVP?"🔓 Full content":"🔒 SRD only";b.title=window.TAVP?"All the extra content is on (table code entered)":"Only the free SRD 5.2.1 content is shown. Enter your table code for everything else."}
+  b.textContent=window.TAVP?"🔓 Full content":"🔒 SRD only";b.title=window.TAVP?"All the extra content is on (table code entered)":"Only the free SRD 5.2.1 content is shown. Press to see how to get everything else."}
 function tcOpen(){let d=$("tcDlg");
   if(!d){d=document.createElement("div");d.className="modal";d.id="tcDlg";d.hidden=true;
-    d.innerHTML=`<div class="panel" role="dialog" aria-labelledby="tcT" style="max-width:440px"><header><h2 id="tcT">Table code</h2><button class="btn-ghost" data-act="tcClose" aria-label="Close">✕</button></header><div class="col" style="gap:10px" id="tcBody"></div></div>`;
+    d.innerHTML=`<div class="panel" role="dialog" aria-labelledby="tcT" style="max-width:440px"><header><h2 id="tcT">Extra content</h2><button class="btn-ghost" data-act="tcClose" aria-label="Close">✕</button></header><div class="col" style="gap:10px" id="tcBody"></div></div>`;
     document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.hidden=true})}
   const on=!!window.TAVP;
   $("tcBody").innerHTML=on?`<p>All the extra content is on in this browser: subclasses and species from other books, every background and feat, and the extra spells.</p><p class="muted" style="font-size:.85rem">Turning it off shows only the free SRD 5.2.1 content again. Your characters keep their choices.</p><div class="row" style="justify-content:flex-end;gap:8px"><button data-act="tcClose">Keep it on</button><button class="btn-ghost" data-act="tcForget">Turn it off</button></div>`
-   :`<p>This sheet shows the free SRD 5.2.1 content. Your table's game master can give you a code for everything else (other subclasses and species, every background and feat, more spells).</p><label class="f">Table code<input id="tcIn" autocomplete="off" spellcheck="false" placeholder="Type the code"></label><p id="tcMsg" class="muted" style="min-height:1.2em;font-size:.85rem" role="status"></p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn-ghost" data-act="tcClose">Cancel</button><button class="btn-accent" data-act="tcGo" id="tcGo">Unlock</button></div>`;
+   :`<p>This sheet shows the free SRD 5.2.1 content. Everything else (other subclasses and species, every background and feat, more spells) is for the players of our tables.</p>${(u=>u?`<p>You are signed in as <b>${esc(u.username)}</b>. The owner of the site can give this account access.</p><div class="row"><button data-act="tcAgain" id="tcAgain">Check my access</button></div>`:`<p>Sign in on the <a href="../../">home page</a>, then ask the owner of the site to give your account access.</p>`)(window.Tavern&&Tavern.user&&Tavern.user())}<label class="f">Or type a table code, if you have one<input id="tcIn" autocomplete="off" spellcheck="false" placeholder="Type the code"></label><p id="tcMsg" class="muted" style="min-height:1.2em;font-size:.85rem" role="status"></p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn-ghost" data-act="tcClose">Cancel</button><button class="btn-accent" data-act="tcGo" id="tcGo">Unlock</button></div>`;
   d.hidden=false;const i=$("tcIn");if(i){i.focus();i.addEventListener("keydown",e=>{if(e.key==="Enter")ACT.tcGo()})}}
 Object.assign(ACT,{
   tcOpen:()=>tcOpen(),
@@ -6214,20 +6214,33 @@ Object.assign(ACT,{
     b.disabled=true;m.textContent="Checking…";
     try{const txt=await tcDecrypt(i.value);tcStore(i.value,txt);m.textContent="Unlocked. Reloading…";setTimeout(()=>location.reload(),400)}
     catch(e){b.disabled=false;m.textContent=e.message==="wrong"?"That code doesn't work. Check it with your game master.":"Couldn't unlock right now. Try again in a moment."}},
-  tcForget:()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("tavern.pack.")||k==="tavern.tableCode"||k==="tavern.tableOpen").forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
+  tcAgain:async()=>{const m=$("tcMsg"),b=$("tcAgain");b.disabled=true;m.textContent="Checking…";let g=null;try{g=await tcGrant()}catch(e){}
+    if(g){m.textContent="Access given. Reloading…";setTimeout(()=>location.reload(),400);return}
+    b.disabled=false;m.textContent=g===false?"This account doesn't have access yet.":"Couldn't check right now. Try again in a moment."},
+  tcForget:()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("tavern.pack.")||k==="tavern.tableCode"||k==="tavern.tableOpen"||k==="tavern.grant").forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
 });
-// Start: the owner may leave everything open (Firestore config/tableCode holds the key in "k"), or require the code.
+// Start: everything may be open (config/tableCode holds the key in "k"), or only for the accounts the owner approved (grants/<uid>) and the people with the code.
+const tcLock=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("tavern.pack.")||k==="tavern.tableOpen"||k==="tavern.grant").forEach(k=>localStorage.removeItem(k))}catch(e){}};
+// true = this account has access, false = it doesn't (or nobody is signed in), null = can't tell right now
+async function tcGrant(){const T=window.Tavern;if(!T||!T.access)return null;
+  const g=await Promise.race([T.access().catch(()=>undefined),new Promise(r=>setTimeout(r,6000))]);
+  if(g===undefined)return null;if(!g||!g.k||g.kid!==TC_META.kid)return false;
+  if(!window.TAVP){const t=await tcPackWith(tcB(g.k));tcStore(null,t)}
+  localStorage.removeItem("tavern.tableOpen");localStorage.setItem("tavern.grant",T.user()?T.user().uid:"1");return true}
 if(TC_META){(async()=>{let code=null;try{code=localStorage.getItem("tavern.tableCode")}catch(e){}
   const flag="tavern.tcTried."+TC_META.pid;
   if(window.TAVP){
-    // opened without a code: lock again if the owner now requires one
-    if(!tcOpenMode())return;const r=await tcRemote();
-    if(r&&r.kid===TC_META.kid&&!r.k){try{Object.keys(localStorage).filter(k=>k.startsWith("tavern.pack.")||k==="tavern.tableOpen").forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
+    // opened without a code: lock again if the owner closed it and this account has no access
+    if(!tcOpenMode())return;const r=await tcRemote();if(!r||r.kid!==TC_META.kid)return;
+    if(r.k){try{localStorage.setItem("tavern.tableOpen","1");localStorage.removeItem("tavern.grant")}catch(e){}return}
+    if(await tcGrant()===false){tcLock();location.reload()}
     return}
-  if(sessionStorage.getItem(flag))return;sessionStorage.setItem(flag,"1");
+  const once=k=>{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1");return true};
   const r=await tcRemote();
-  if(r&&r.kid===TC_META.kid&&r.k){try{tcStore(null,await tcPackWith(tcB(r.k)));location.reload()}catch(e){}return}
-  if(code)tcDecrypt(code).then(txt=>{tcStore(code,txt);location.reload()},e=>{if(e.message==="wrong"){try{localStorage.removeItem("tavern.tableCode")}catch(x){}setTimeout(()=>toast("Table code changed","Ask your game master for the new code, then enter it with the 🔒 button.",""),600)}});
+  if(r&&r.kid===TC_META.kid&&r.k){if(once(flag))try{tcStore(null,await tcPackWith(tcB(r.k)));location.reload()}catch(e){}return}
+  if(code){if(once(flag))tcDecrypt(code).then(txt=>{tcStore(code,txt);location.reload()},e=>{if(e.message==="wrong"){try{localStorage.removeItem("tavern.tableCode")}catch(x){}setTimeout(()=>toast("Table code changed","Ask your game master for the new code, then enter it with the 🔒 button.",""),600)}});return}
+  // asked at every visit, so an access given while the tab stays open works at the next reload; the flag only stops a browser that can't store it from reloading forever
+  try{if(await tcGrant()&&once(flag+".g"))location.reload()}catch(e){}
 })()}
 
 /* ---------- Session notes, sorted in folders. Saved with the character (S.nb), in the cloud and in exports. ---------- */
