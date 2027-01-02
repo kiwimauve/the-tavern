@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D&D 2024 Character Sheet</title>
-<meta name="version" content="1.60.0">
+<meta name="version" content="1.61.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
@@ -423,7 +423,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 <script src="../../game-link.js"></script>
 <script src="../../chat.js"></script>
 <script src="../../effects-link.js"></script>
-<script src="../../class-import.js"></script>
+<script src="../../class-import.js?v=2"></script>
 <script src="../../stat-paste.js?v=2"></script>
 <script src="../../my-content.js?v=1"></script>
 <style>#glTag.call{background:var(--accent);color:var(--accent-ink);font-weight:700}html.embed #tavernDock,html.embed #tavernHome{display:none!important}#glBox a{text-decoration:none}#glTag{cursor:pointer;border-color:var(--accent);color:var(--accent);background:none;font:inherit;font-size:.75rem;border-radius:99px;padding:2px 9px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.phone #glTag{max-width:78px;padding:2px 7px}</style>
@@ -791,7 +791,7 @@ html.has-beast:not(.phone):not(.tablet) nav.tabs{background:color-mix(in srgb,va
 
 <script>
 "use strict";
-const APP_VERSION="1.60.0";
+const APP_VERSION="1.61.0";
 const ABILS=[["str","Strength"],["dex","Dexterity"],["con","Constitution"],["int","Intelligence"],["wis","Wisdom"],["cha","Charisma"]];
 const ABBR={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const SKILLS=[["acrobatics","Acrobatics","dex"],["animal","Animal Handling","wis"],["arcana","Arcana","int"],["athletics","Athletics","str"],["deception","Deception","cha"],["history","History","int"],["insight","Insight","wis"],["intimidation","Intimidation","cha"],["investigation","Investigation","int"],["medicine","Medicine","wis"],["nature","Nature","int"],["perception","Perception","wis"],["performance","Performance","cha"],["persuasion","Persuasion","cha"],["religion","Religion","int"],["sleight","Sleight of Hand","dex"],["stealth","Stealth","dex"],["survival","Survival","wis"]];
@@ -2344,15 +2344,17 @@ function xcReg(d){const id=d.id,had=CLASSES[id];xcOff(id);XC[id]=d;let L="";
   if(!asi&&!d.stub)[4,8,12,16].forEach(l=>put(l,"ASI"));if(Object.keys(d.subs).length)lv.forEach(l=>{if(!(at[l]||[]).some(x=>/ Subclass$/.test(x)))put(l,l===3?d.n+" Subclass":"SUB")});
   FEAT[id]=Array.from({length:20},(_,i)=>(at[i+1]||[]).join(",")).join(";");PREP[id]=d.prep.join(",");TRAIN[id]=[d.arm,d.arm2];CLS_ALIAS[id]=[nk(d.n)];
   /* what each feature does */
-  const P=XPW[id]=[],add=(L,sub)=>{const O=[...new Set(L.flatMap(f=>CLI.powers(f).opts||[]))];L.forEach((f,i)=>{const w=CLI.powers(f,O.length?O:null);w.parts.forEach((p,j)=>P.push({p,f,i,sub,l:f.l,ex:!j&&w.ex,ch:!j&&w.opts&&/choose one of the following/.test(f.t)?w.opts:null,t:p.n&&!O.includes(p.n)?p.n:f.n,k:CLI.slug(sub).slice(0,8)+"_"+CLI.slug(f.n)+(p.n?"_"+CLI.slug(p.n):"")}))})};
+  const P=XPW[id]=[],add=(L,sub)=>{const O=[...new Set(L.flatMap(f=>CLI.powers(f).opts||[]))];L.forEach((f,i)=>{const w=CLI.powers(f,O.length?O:null);w.parts.forEach((p,j)=>P.push({p,f,i,sub,l:f.l,ex:!j&&w.ex,ch:!j&&w.opts&&(f.o||/choose one of the following/.test(f.t))?w.opts:null,t:p.n&&!O.includes(p.n)?p.n:f.n,k:CLI.slug(sub).slice(0,8)+"_"+CLI.slug(f.n)+(p.n?"_"+CLI.slug(p.n):"")}))})};
   if(!d.stub&&window.CLI){add(d.feats,"");Object.entries(d.subs).forEach(([n,s])=>add(s.feats,n))}
   XCH.forEach(f=>f(d));if(typeof fxReset==="function"&&S)fxReset();return d}
 function xcOff(id){const c=CLASSES[id];if(!c)return;if(c.L)SPELLS.forEach(s=>{s.cl=s.cl.split(c.L).join("")});for(let i=SPELLS.length-1;i>=0;i--)if(SPELLS[i].x===id){delete DESC[SPELLS[i].name];delete OFFICIAL[SPELLS[i].name];SPELLS.splice(i,1)}
   [CLASSES,SUBS,FEAT,PREP,TRAIN,CLS_ALIAS,XC,XPW].forEach(o=>{delete o[id]})}
-const xcKeep=()=>lsSet(XCKEY,JSON.stringify(Object.fromEntries(Object.entries(XC).filter(([,d])=>!d.stub))));
+const xcKeep=()=>lsSet(XCKEY,JSON.stringify(Object.fromEntries(Object.entries(XC).filter(([,d])=>!d.stub&&!d.pk))));
 /* a class from a file, a character or this device: the most recent one wins */
 function xcAdd(o){const d=window.CLI&&CLI.clean(o);if(!d)return null;const w=XC[d.id];if(w&&!w.stub&&w.u>=d.u)return w;xcReg(d);xcKeep();return d}
-function xcLoad(){try{Object.values(JSON.parse(lsGet(XCKEY)||"{}")).forEach(o=>{const d=window.CLI&&CLI.clean(o);if(d&&!XC[d.id])xcReg(d)})}catch(e){}}
+function xcLoad(){try{Object.values(JSON.parse(lsGet(XCKEY)||"{}")).forEach(o=>{const d=window.CLI&&CLI.clean(o);if(d&&!XC[d.id])xcReg(d)})}catch(e){}xcPack()}
+/* classes of the locked content: levels, spells and effects, without the text of the book. A class that the player imported or completed always goes first */
+function xcPack(){if(window.TAVP&&Array.isArray(TAVP.xc)&&window.CLI)TAVP.xc.forEach(o=>{const d=CLI.clean(o);if(d&&(!XC[d.id]||XC[d.id].stub)){d.pk=1;xcReg(d)}})}
 /* a character uses a class that isn't here: keep its place, its level and its choices until the class is imported */
 function xcStub(id){if(!/^x_[a-z0-9]{1,24}$/.test(id||""))return false;const n=id.charAt(2).toUpperCase()+id.slice(3);
   xcReg({id,n,src:"",u:0,stub:1,hd:8,prim:"",sv:[],cast:"",slots:"",prep:[],cant:[],swP:"long",swC:"level",cols:[],sk:[0,[]],tools:[],toolN:0,arm:"",arm2:"",wpn:"",eq:[],eqGp:0,gp:0,spells:[],nsp:[],feats:[],subs:{}});return true}
@@ -2360,7 +2362,7 @@ function xcStub(id){if(!/^x_[a-z0-9]{1,24}$/.test(id||""))return false;const n=i
 const xcParts=c=>(XPW[c.cls]||[]).filter(x=>x.l<=cLvl(c)&&(!x.sub||x.sub===c.sub)&&(!x.p.grp||chv("c:"+c.cls+":opt_"+CLI.slug(x.sub),"")===x.p.grp));
 const xcTrain=c=>xcParts(c).map(x=>x.p.train==="H"?"H":"").join(""),xcWpn=(c,w)=>/Martial/.test((XC[c.cls]||{}).wpn||"")||xcParts(c).some(x=>x.p.train==="W"||x.p.train==="R"&&w.g[1]==="R");
 /* the classes this character carries with it */
-function xcCarry(){const L=S.classes.filter(c=>XC[c.cls]);if(!L.length){delete S.xc;return}const o={};L.forEach(c=>{const d=XC[c.cls];if(!d.stub)o[d.id]=d;else if(S.xc&&S.xc[c.cls])o[c.cls]=S.xc[c.cls]});if(Object.keys(o).length)S.xc=o;else delete S.xc}
+function xcCarry(){const L=S.classes.filter(c=>XC[c.cls]);if(!L.length){delete S.xc;return}const o={};L.forEach(c=>{const d=XC[c.cls];if(d.pk)return;if(!d.stub)o[d.id]=d;else if(S.xc&&S.xc[c.cls])o[c.cls]=S.xc[c.cls]});if(Object.keys(o).length)S.xc=o;else delete S.xc}
 
 /* ---------- the player's own content (my-content.js): subclasses, species, lineages, backgrounds, feats, spells, items, class options, creatures ----------
    MC: id → entry. Kept on this device (MCKEY), in the player's account (one document, "_mine") and, for what a character uses, inside the character (S.mine): it follows the character to another device, in a backup or to a friend.
@@ -7984,8 +7986,10 @@ const xcAtk=(id,f)=>[...new Map((XPW[id]||[]).filter(x=>x.f===f&&x.p.atk).map(x=
 let XI=null;
 Object.assign(ACT,{
   xcShow:v=>{$("toast").hidden=true;const [id,sub,i]=String(v).split("|"),d=XC[id],f=d&&(sub?d.subs[sub].feats:d.feats)[i];if(!f)return;const g=xcDlg("xcShow"),A=xcAtk(id,f);
-    g.innerHTML=`<div class="panel" role="dialog" aria-labelledby="xcST"><header><h2 id="xcST">${esc(f.n)}</h2><button class="btn-ghost" data-act="xcShowX" aria-label="Close">✕</button></header><div class="muted" style="font-size:.85rem">${esc(d.n+(sub?" · "+sub:"")+" · level "+f.l)}${d.src?" · "+esc(d.src):""}</div><div class="col" style="gap:8px;line-height:1.45">${xcText(f.t)||"No text for this feature. Use Edit in the Classes panel to add it."}</div>
+    g.innerHTML=`<div class="panel" role="dialog" aria-labelledby="xcST"><header><h2 id="xcST">${esc(f.n)}</h2><button class="btn-ghost" data-act="xcShowX" aria-label="Close">✕</button></header><div class="muted" style="font-size:.85rem">${esc(d.n+(sub?" · "+sub:"")+" · level "+f.l)}${d.src?" · "+esc(d.src):""}</div><div class="col" style="gap:8px;line-height:1.45">${xcText(f.t)||(f.m?`<p style="margin:0">The site has what this feature does, not the text of the book.</p><label class="f">Paste the text from your book<textarea id="xcPt" rows="6"></textarea></label><div><button class="btn-accent" data-act="xcPaste" data-v="${esc(v)}">Save the text</button></div>`:"No text for this feature. Use Edit in the Classes panel to add it.")}</div>
       ${A.map((x,j)=>`<button data-act="xcAtk" data-v="${esc(v+"|"+j)}">Add ${esc(x.t)} to my attacks (${esc(x.p.atk.dmg)} ${esc(x.p.atk.type)})</button>`).join("")}</div>`;g.hidden=false},
+  /* the text is added to the player's own copy of the class: on this device and with the character, never on the site */
+  xcPaste:v=>{const t=($("xcPt")||{}).value||"",[id,sub,i]=String(v).split("|"),d=XC[id];if(!t.trim()||!d)return;const o=JSON.parse(JSON.stringify(d)),f=(sub?o.subs[sub].feats:o.feats)[i];if(!f)return;f.t=t;const c=CLI.clean(Object.assign(o,{u:Date.now()}));if(!c)return;xcReg(c);const ok=xcKeep();renderLists();refresh();ACT.xcShow(v);toast(f.n,ok?"Text saved with your characters":"This browser refused to store the text","")},
   xcShowX:()=>{$("xcShow").hidden=true},
   xcAtk:v=>{const [id,sub,i,j]=String(v).split("|"),d=XC[id],f=(sub?d.subs[sub].feats:d.feats)[i],x=xcAtk(id,f)[j];if(!x)return;$("xcShow").hidden=true;
     if(S.attacks.some(a=>a.name===x.t)){toast(x.t,"Already in your attacks","");return}
@@ -8002,9 +8006,9 @@ Object.assign(ACT,{
   xcFile:id=>{const d=id?XC[id]:CLI.clean(XI.d);if(!d)return;try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:"application/json"}));a.download=d.n.replace(/[^\w-]+/g,"_")+"_class.json";a.click()}catch(e){toast("Download unavailable","","")}},
   xcDel:(id,b)=>{const d=XC[id];if(!d)return;const u=Object.keys(roster.list).filter(k=>k===roster.cur?S.classes.some(c=>c.cls===id):String(lsGet(ck(k))||"").includes('"cls":"'+id+'"')).map(k=>(roster.list[k].name||"Unnamed character").trim());
     if(u.length){toast(d.n+" is in use","By "+u.join(", ")+". Change their class or delete them first","");return}
-    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Click again to delete";return}xcOff(id);xcKeep();renderLists();toast(d.n+" deleted","You can import it again from its file","")}
+    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Click again to delete";return}xcOff(id);xcKeep();xcPack();renderLists();toast(d.n+" deleted","You can import it again from its file","")}
 });
-["xcShow","xcShowX","xcOpen","xcClose","xcRead","xcEdit","xcAddF","xcDelF","xcSave","xcFile","xcDel"].forEach(k=>KEEP.push(k));
+["xcShow","xcShowX","xcPaste","xcOpen","xcClose","xcRead","xcEdit","xcAddF","xcDelF","xcSave","xcFile","xcDel"].forEach(k=>KEEP.push(k));
 function xcTake(t){const r=CLI.read(t,{spells:SPELLS.filter(s=>!s.x||s.x!=="x_"),prep:Object.fromEntries(Object.entries(PREP).filter(([k])=>!XC[k])),skills:SKILLS,tools:Object.keys(TOOLMAP)});
   if(r.err){XI={step:0,err:r.err,text:t.length<200000?t:""};xcDraw();return}
   /* spells brought by an older import of the same class are known already */
@@ -8037,7 +8041,7 @@ const PROFTX=a=>[["L","Light"],["M","Medium"],["H","Heavy"],["S","Shields"]].fil
 ["input","change"].forEach(ev=>document.addEventListener(ev,e=>{const el=e.target,p=el&&el.dataset&&el.dataset.xi;if(el&&el.closest&&el.closest("#xcDlg")){e.stopImmediatePropagation();if(el.id==="xcF"){if(e.type==="change"&&el.files[0])xcFileIn(el.files[0]);return}if(!p||!XI||!XI.d)return}else return;const d=XI.d,v=el.value;
   if(p[0]==="@"){const [k,s]=p.slice(1).split("|");if(k==="spells")d.spells=v.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);else if(k==="cols")d.cols[+s].v=v.split(",").map(x=>x.trim());else if(k==="sp")d.subs[s].sp=v.split("\n").map(x=>/^\s*(\d+)\s*:\s*(.+)$/.exec(x)).filter(Boolean).map(m=>[+m[1],m[2].split(",").map(x=>x.trim()).filter(Boolean)]);else d[k]=v.split(",").map(x=>num(x));return}
   const P=p.split("|");let o=d;P.slice(0,-1).forEach(k=>{o=o[k]});o[P[P.length-1]]=el.dataset.n?num(v):v;if(P[P.length-2]!==undefined&&P.includes("feats")&&e.type==="change"){delete o.q;const q=el.closest("details").querySelector("summary");if(q)q.innerHTML=`<b>${num(o.l)}</b> ${esc(o.n||"Untitled")}`}if(p==="cast"&&e.type==="change"){if(v&&!d.slots)d.slots="full";xcDraw()}},true));
-function xcList(){const e=$("xcList");if(!e)return;const L=Object.values(XC);e.hidden=!L.length;e.innerHTML=L.map(d=>d.stub?`<div>The rules of ${esc(d.n)} aren't on this device. Your level and choices are kept. <button class="golink" data-act="xcOpen">Import the class</button></div>`:`<div>Imported: <b>${esc(d.n)}</b> <button class="golink" data-act="xcEdit" data-v="${d.id}">Edit</button> <button class="golink" data-act="xcFile" data-v="${d.id}">Save as a file</button> <button class="golink" data-act="xcDel" data-v="${d.id}">Delete</button></div>`).join("")}
+function xcList(){const e=$("xcList");if(!e)return;const L=Object.values(XC);e.hidden=!L.length;e.innerHTML=L.map(d=>d.stub?`<div>The rules of ${esc(d.n)} aren't on this device. Your level and choices are kept. <button class="golink" data-act="xcOpen">Import the class</button></div>`:d.pk?`<div><b>${esc(d.n)}</b>: levels, spells and effects, without the text of the book. <button class="golink" data-act="xcOpen">Paste the text of the class</button> <button class="golink" data-act="xcEdit" data-v="${d.id}">Edit</button></div>`:`<div>Imported: <b>${esc(d.n)}</b> <button class="golink" data-act="xcEdit" data-v="${d.id}">Edit</button> <button class="golink" data-act="xcFile" data-v="${d.id}">Save as a file</button> <button class="golink" data-act="xcDel" data-v="${d.id}">Delete</button></div>`).join("")}
 {const _r=renderLists;renderLists=function(){const r=_r.apply(this,arguments);xcList();return r};xcList()}
 // ---------- The player's own content: what it does on the sheet, and the window to paste, import or write it ----------
 /* every list that comes from the SRD ends with “＋ Add your own…”: MCR gives the lists and the kind of entry. A new list needs one line here. */

@@ -1,4 +1,4 @@
-# The Tavern — site d'outils D&D 2024 (v1.59.0)
+# The Tavern — site d'outils D&D 2024 (v1.60.0)
 
 Site statique, avec des comptes optionnels (nom d'usager + mot de passe) gérés par Firebase.
 
@@ -19,7 +19,7 @@ chat.js                          clavardage privé entre le DM et chaque joueur,
 404.html, .nojekyll              pages et réglage pour GitHub Pages
 class-import.js                  lit une classe dans un fichier ou un texte du joueur (bouton « Import a class » de la fiche)
 my-content.js                    lit le contenu personnel du joueur : sous-classe, espèce, lignée, historique, don, sort, objet, option de classe, créature (« ＋ Add your own » à la fin des listes de la fiche)
-tools/character-sheet/index.html fiche personnage (v1.60.0, avec le turn helper)
+tools/character-sheet/index.html fiche personnage (v1.61.0, avec le turn helper)
 tools/character-sheet/magic-items.json  règles des objets magiques du SRD 5.2.1 (CC-BY-4.0)
 tools/combat-tracker/index.html  DM Combat Tracker (v1.30.1)
 tools/game-table/index.html      Game Table (v1.14.1) : maps (dont 12 prêtes à jouer), tokens, brouillard, portes, lumières, pièges, objets, notes du DM, vue des joueurs, parties en ligne

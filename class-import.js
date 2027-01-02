@@ -16,11 +16,24 @@ const best=(t,L,min)=>{let r=null,v=min;for(const x of L){const s=near(nk(t),nk(
 const title=t=>String(t).replace(/[‘’]/g,"'").replace(/\s+/g," ").trim().split(" ").map((w,i)=>i&&SMALL.test(w)?w.toLowerCase():w.split("-").map(p=>p.charAt(0).toUpperCase()+p.slice(1).toLowerCase()).join("-")).join(" ");
 const slug=t=>nk(t).slice(0,24);
 
+/* what one part of a feature does, written as values instead of read in its text (see bare) */
+function mech(p){if(!p||typeof p!=="object")return null;const r={n:str(p.n,60),k:["a","b","r","f"].includes(p.k)?p.k:"",once:!!p.once,grp:str(p.grp,60)},u=p.u,abs=Object.values(AB),ty=x=>str(x,14).toLowerCase().replace(/[^a-z]/g,"");
+  if(u&&typeof u==="object"){r.u={rs:["short","short1"].includes(u.rs)?u.rs:"long"};if(abs.includes(u.ab)){r.u.ab=u.ab;r.u.x=int(u.x,1,2,1)}else if(u.pb)r.u.pb=1;else r.u.x=int(u.x,1,20,1);if(u.slot)r.u.slot=1}
+  if(p.slot)r.slot=1;["free","know"].forEach(k=>{if(p[k])r[k]=str(p[k],60)});if(Array.isArray(p.back))r.back=[str(p.back[0],60),p.back[1]==="short"?"short":"short1"];
+  if(p.att)r.att=int(p.att,4,7,4);if(p.speed)r.speed=int(p.speed,5,60,5);if(Array.isArray(p.res))r.res=p.res.slice(0,13).map(ty);if(["H","R","W"].includes(p.train))r.train=p.train;if(Array.isArray(p.tools))r.tools=p.tools.slice(0,6).map(x=>str(x,40));
+  if(p.atk&&/^\d{1,2}d\d{1,2}$/.test(p.atk.dmg))r.atk={r:!!p.atk.r,dmg:p.atk.dmg,type:ty(p.atk.type)};return r}
+/* the same class without any text of its book: levels, names, spells and what each feature does. This is the only form of a class that the site may hold */
+function bare(o){const d=clean(o);if(!d)return null;
+  const go=F=>{const O=[...new Set(F.flatMap(f=>powers(f).opts||[]))],out=[];
+    F.forEach(f=>{const w=powers(f,O.length?O:null),r={l:f.l,n:f.n,t:"",m:w.parts.map(p=>{const q=Object.assign({},p);delete q.t;return mech(q)})};if(w.opts&&(f.o||/choose one of the following/.test(f.t)))r.o=w.opts;
+      const L=/^Ability Score Improvement/i.test(f.n)?((/again at [\w ]*levels? ([\d, and]+)/i.exec(f.t)||["",""])[1].match(/\d+/g)||[]).map(Number).filter(l=>l>f.l&&l<=20):[];out.push(r);L.forEach(l=>out.push(Object.assign({},r,{l})))});return out.sort((a,b)=>a.l-b.l)};
+  d.feats=go(d.feats);Object.values(d.subs).forEach(s=>{s.feats=go(s.feats)});d.nsp.forEach(s=>{s.p=[]});d.u=1;return d}
+
 /* ---------- a class, checked field by field: also what protects the sheet from a broken file ---------- */
 function clean(o){
   if(!o||typeof o!=="object"||o.f!==FMT||!str(o.n).trim())return null;
   const arr=(v,n)=>(Array.isArray(v)?v:[]).slice(0,n),tab=(v,lo,hi)=>{const a=arr(v,20).map(x=>int(x,lo,hi,0));let p=0;for(let i=0;i<20;i++){p=a[i]===undefined?p:a[i];a[i]=p}return a};
-  const feats=L=>arr(L,60).filter(x=>x&&typeof x==="object").map(x=>{const f={l:int(x.l,1,20,1),n:str(x.n,80).trim(),t:str(x.t,9000).trim()};if(x.q)f.q=1;return f}).sort((a,b)=>a.l-b.l);
+  const feats=L=>arr(L,60).filter(x=>x&&typeof x==="object").map(x=>{const f={l:int(x.l,1,20,1),n:str(x.n,80).trim(),t:str(x.t,9000).trim()};if(x.q)f.q=1;if(Array.isArray(x.m))f.m=x.m.slice(0,12).map(mech).filter(Boolean);if(f.m&&Array.isArray(x.o)&&x.o.length)f.o=x.o.slice(0,8).map(y=>str(y,60));return f}).sort((a,b)=>a.l-b.l);
   const names=(L,n)=>[...new Set(arr(L,n).map(x=>str(x,60).trim()).filter(Boolean))];
   const d={f:FMT,v:1,id:"x_"+(slug(o.n)||"class"),n:str(o.n,40).trim(),src:str(o.src,120).trim()||"Imported class",u:int(o.u,0,1e14,0)||Date.now(),hd:[6,8,10,12].includes(Number(o.hd))?Number(o.hd):8,
     prim:Object.values(AB).includes(o.prim)?o.prim:"",sv:arr(o.sv,2).filter(a=>Object.values(AB).includes(a)),cast:Object.values(AB).includes(o.cast)?o.cast:"",slots:["full","half"].includes(o.slots)?o.slots:"",
@@ -164,6 +177,7 @@ function toCheck(d,ref){const out=[],K=new Set(ref.spells.map(s=>nk(s.name)).con
 /* ---------- what a feature does ---------- */
 function powers(f,more){
   const T=String(f.t||"").replace(/\n/g," "),S=split(T),out=[];let opts=null,m;
+  if(f.m)return {ex:/^Extra Attack$/i.test(f.n)?2:0,opts:f.o||null,parts:f.m.map(p=>Object.assign({},p,{t:!T?"":f.m.length<2?T:(S.find(x=>nk(x[0])===nk(p.n))||["",""])[1]}))};
   if(m=/choose one of the following [a-z ]{3,40}: ((?:[A-Z]\w+, )+(?:or|and) [A-Z]\w+)/.exec(T))opts=m[1].split(/, (?:or |and )?/);
   if(!opts&&more)opts=more;let grp="";
   S.forEach(([n,t])=>{if(opts&&opts.includes(n))grp=n;const p={n:n||"",t,grp:opts?grp:""};let m;
@@ -187,5 +201,5 @@ function powers(f,more){
     if(m=/counts as an? (?:Simple|Martial) (Melee|Ranged) weapon[\s\S]{0,120}?deals (\d+d\d+) (\w+) damage/.exec(t))p.atk={r:m[1]==="Ranged",dmg:m[2],type:m[3].toLowerCase()};
     out.push(p)});
   return {ex:/^Extra Attack$/i.test(f.n)?2:0,opts,parts:out}}
-window.CLI={read,clean,powers,split,FMT,slug,near,nk};
+window.CLI={read,clean,bare,powers,split,FMT,slug,near,nk};
 })();
