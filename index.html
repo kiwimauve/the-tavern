@@ -241,7 +241,11 @@ document.getElementById("siteVer").textContent="Site version "+SITE_VERSION;
       userF()+`<label>Recovery code<input type="text" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN-PQRS" required></label>`+
       passF("New password (at least 6 characters)","pass","new-password")+
       `<p class="err" data-err hidden></p><div class="row"><button class="btn main" type="submit">Set my new password</button><button class="linkbtn" type="button" data-go="signin">Back to sign in</button></div>
-       <p style="font-size:.9rem">Lost the code too? The account can't be recovered. Create a new one; characters still in this browser will move into it.</p>`,
+       <p style="font-size:.9rem">Lost the code too? Ask the person who runs this site, usually your DM: they can give you a temporary password. Your characters stay in your account.</p>`,
+    temp:()=>head("Choose your own password")+
+      `<p>Your password was reset, and the one you have is temporary. Choose a new one that only you know. Don't reuse a password you use elsewhere.</p>`+
+      (pending&&pending.temp?"":passF("Temporary password","old","current-password"))+passF("New password (at least 6 characters)","pass","new-password")+passF("Type the new password again","pass2","new-password")+
+      `<p class="err" data-err hidden></p><div class="row"><button class="btn main" type="submit">Save my password</button></div>`,
     code:()=>head("Your recovery code")+
       `<p>This code is the only way to get back into your account if you forget your password. Nobody can send it to you again.</p>
        <div class="code" aria-label="Recovery code">${esc(pending.code)}</div>
@@ -284,7 +288,8 @@ document.getElementById("siteVer").textContent="Site version "+SITE_VERSION;
   form.addEventListener("change",e=>{if(e.target.name==="saved")form.querySelector('button[type=submit]').disabled=!e.target.checked});
   form.addEventListener("submit",async e=>{
     e.preventDefault();const b=form.querySelector('button[type=submit]'),v=view;
-    if(v==="signin")await busy(b,"Signing in\u2026",async()=>{await T.signIn(val("user"),val("pass"));dlg.close()});
+    if(v==="signin")await busy(b,"Signing in\u2026",async()=>{const pw=val("pass"),r=await T.signIn(val("user"),pw);if(r.temp){pending={temp:pw};show("temp")}else dlg.close()});
+    if(v==="temp")await busy(b,"Saving\u2026",async()=>{if(val("pass")!==val("pass2")){const x=new Error();x.userMessage="The two passwords are different.";throw x}const r=await T.finishReset(pending&&pending.temp||val("old"),val("pass"));pending={username:r.username,code:r.code,after:"close"};show("code")});
     if(v==="signup")await busy(b,"Creating\u2026",async()=>{if(val("pass")!==val("pass2")){const x=new Error();x.userMessage="The two passwords are different.";throw x}const r=await T.signUp(val("user"),val("pass"));pending={username:r.username,code:r.code,after:"close"};show("code")});
     if(v==="recover")await busy(b,"Checking\u2026",async()=>{await T.recover(val("user"),val("code"),val("pass"));dlg.close()});
     if(v==="code"){if(pending&&pending.after==="manage"){pending=null;show("manage");msg("Your new recovery code is active. The old one no longer works.")}else{pending=null;dlg.close()}}
@@ -295,6 +300,8 @@ document.getElementById("siteVer").textContent="Site version "+SITE_VERSION;
   const back=()=>{let t=0;try{t=Number(sessionStorage.getItem("tavern-back"))||0}catch(e){}document.getElementById("backSheet").hidden=!(T.user()&&Date.now()-t<36e5)};T.ready.then(back);T.onChange(back);
   document.getElementById("backSheet").addEventListener("click",()=>{try{sessionStorage.removeItem("tavern-back")}catch(e){}});
   T.ready.then(renderLedger);
+  // closed without choosing a password: asked again at the next visit
+  T.ready.then(()=>{if(T.user()&&T.needsPassword)T.needsPassword().then(t=>{if(t&&!dlg.open){pending=null;show("temp")}})});
 })();
 </script>
 </body>

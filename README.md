@@ -16,6 +16,7 @@ effects-link.js                  effets actifs partagés par la fiche, le tracke
 token-pics.js                    images des tokens, choisies dans le tracker ou la Game Table
 game-link.js                     rejoindre une partie en ligne (utilisé par la fiche, le tracker et la Game Table)
 chat.js                          clavardage privé entre le DM et chaque joueur, et documents (handouts) envoyés par le DM
+reset-password.mjs               mot de passe temporaire pour un joueur qui a tout oublié (à lancer dans Cloud Shell, voir la page propriétaire)
 404.html, .nojekyll              pages et réglage pour GitHub Pages
 class-import.js                  lit une classe dans un fichier ou un texte du joueur (bouton « Import a class » de la fiche)
 my-content.js                    lit le contenu personnel du joueur : sous-classe, espèce, lignée, historique, don, sort, objet, option de classe, créature (« ＋ Add your own » à la fin des listes de la fiche)

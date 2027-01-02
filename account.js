@@ -219,12 +219,28 @@
     },
 
     signIn: function (user, pass) {
-      var u = normUser(user);
+      var u = normUser(user), isTemp = false;
       return need().then(function () { if (!u || !pass) fail("Enter your username and your password."); return getLogin(u); })
-        .then(function (L) { if (!L) fail("No account uses the username “" + u + "”."); return unseal(L.p, pass); })
+        .then(function (L) { if (!L) fail("No account uses the username “" + u + "”."); isTemp = !!L.t; return unseal(L.p, pass); })
         .then(function (K) { if (!K) fail("Wrong password. If you forgot it, use your recovery code."); return B.signIn(email(u), K).catch(friendly); })
-        .then(function () { bump("signins"); return { username: u }; });
+        .then(function () { bump("signins"); return { username: u, temp: isTemp }; });
     },
+
+    // After a reset by the site owner (reset-password.mjs): the player replaces the temporary password and gets a new recovery code.
+    finishReset: function (tempPass, newPass) {
+      var u, L, K, R;
+      return need().then(function () {
+        if (!cur) fail("Sign in first.");
+        if (String(newPass || "").length < 6) fail("Your new password needs at least 6 characters.");
+        if (newPass === tempPass) fail("Choose a password that is different from the temporary one.");
+        u = usernameOf(cur); return getLogin(u);
+      }).then(function (l) { L = l; return unseal(L && L.p, tempPass); })
+        .then(function (k) { K = k; if (!K) fail("The temporary password is wrong."); R = newCode(); return Promise.all([seal(K, newPass), seal(K, normCode(R))]); })
+        .then(function (b) { L.p = b[0]; L.r = b[1]; delete L.t; return B.set("logins/" + u, L).catch(friendly); })
+        .then(function () { return { username: u, code: R }; });
+    },
+    // true while the signed-in person still has a temporary password
+    needsPassword: function () { return need().then(function () { return cur ? getLogin(usernameOf(cur)) : null; }).then(function (L) { return !!(L && L.t); }, function () { return false; }); },
 
     recover: function (user, code, newPass) {
       var u = normUser(user), L, K;

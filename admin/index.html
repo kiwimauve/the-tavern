@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="version" content="1.4.0">
+<meta name="version" content="1.5.0">
 <title>Owner page — The Tavern</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;0,800;1,400&family=Pirata+One&display=swap" rel="stylesheet">
@@ -161,6 +161,10 @@ async function start(){
       <h3 style="margin:1.4rem 0 .5rem;font-size:1.2rem">Accounts</h3>
       <div class="tc" id="acBox"><p class="note" style="margin:0">Loading…</p></div>
     </section>
+    <section aria-labelledby="hPw"><h2 id="hPw">Forgotten passwords</h2>
+      <p class="note">For a player who lost both their password and their recovery code. You give them a temporary password; the site then asks them to choose their own. Their characters stay in their account.</p>
+      <div class="tc" id="pwBox"><p class="note" style="margin:0">Loading…</p></div>
+    </section>
     <section aria-labelledby="hRu"><h2 id="hRu">Firebase rules</h2>
       <p class="note">The rules say who can read and write what. When a new version of the site needs new rules, copy them here and paste them in Firebase.</p>
       <div class="tc" id="ruBox"><p class="note" style="margin:0">Checking…</p></div>
@@ -179,9 +183,20 @@ async function start(){
   document.getElementById("fbList").addEventListener("click",onFbClick);
   const ns=document.getElementById("noStat");try{ns.checked=localStorage.getItem("tavern-nostats")==="1"}catch(e){}
   ns.addEventListener("change",()=>{try{ns.checked?localStorage.setItem("tavern-nostats","1"):localStorage.removeItem("tavern-nostats")}catch(e){}});
-  renderStats();renderFb();tcInit().then(acInit);ruInit();
+  renderStats();renderFb();tcInit().then(acInit).then(pwInit,pwInit);ruInit();
   let rw=innerWidth;addEventListener("resize",()=>{if(innerWidth!==rw){rw=innerWidth;renderStats()}});
 }
+
+/* ---------- forgotten passwords: the command to run in Cloud Shell (reset-password.mjs does the work, with the owner's Google account) ---------- */
+function pwInit(){const box=document.getElementById("pwBox"),pid=(window.TAVERN_FIREBASE||{}).projectId||"",U=(AC.L||[]).map(p=>p.user).filter(u=>/^[a-z0-9_-]{3,20}$/.test(u)).sort(),url=new URL("../reset-password.mjs",location.href).href;
+  if(!U.length){box.innerHTML=`<p class="note" style="margin:0">The accounts couldn't be read. Reload the page to try again.</p>`;return}
+  const cmd=u=>`curl -fsS "${url}" -o ~/reset-password.mjs && node ~/reset-password.mjs ${u} --project ${pid}`;
+  box.innerHTML=`<label>Player<select id="pwU"><option value="">Choose a username</option>${U.map(u=>`<option>${esc(u)}</option>`).join("")}</select></label>
+    <div id="pwGo" hidden><ol style="margin:0 0 .7rem;padding-left:1.3rem"><li>Make sure the request really comes from <b id="pwN"></b>: ask them in person or by phone.</li><li>Press <b>Copy the command</b>, then <b>Open Cloud Shell</b>.</li><li>Paste it, press Enter, and accept <b>Authorize</b> if Google asks.</li><li>Give the temporary password it shows to your player, and to nobody else.</li></ol>
+    <div class="acts" style="display:flex;flex-wrap:wrap;gap:.5rem"><button class="btn" type="button" id="pwCopy">Copy the command</button><a class="btn" target="_blank" rel="noopener" style="text-decoration:none" href="https://shell.cloud.google.com/?project=${encodeURIComponent(pid)}&show=terminal">Open Cloud Shell</a></div>
+    <textarea id="pwCmd" readonly rows="4" aria-label="Command" style="width:100%;margin-top:.7rem;font:12px/1.4 monospace;background:#1d140d;color:var(--chalk);border:1px solid var(--oak-hi);border-radius:6px;padding:.5rem"></textarea></div><p class="note" style="margin:0" id="pwMsg" role="status"></p>`;
+  const $=i=>document.getElementById(i);$("pwU").onchange=e=>{const u=e.target.value;$("pwGo").hidden=!u;$("pwN").textContent=u;$("pwCmd").value=u?cmd(u):"";$("pwMsg").textContent=""};
+  $("pwCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("pwCmd").value);$("pwMsg").textContent="Copied. Now open Cloud Shell and paste."}catch(e){$("pwCmd").focus();$("pwCmd").select();$("pwMsg").textContent="Your browser didn't let the page copy. The command is selected: copy it by hand."}}}
 
 /* ---------- Firebase rules: is the latest version published? Copy it, then open the right page of the console ---------- */
 async function ruInit(){const box=document.getElementById("ruBox"),pid=(window.TAVERN_FIREBASE||{}).projectId||"";let txt="",ok=null;
