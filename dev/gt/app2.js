@@ -105,6 +105,11 @@ function hp(id,n,how){const c=getC(id);n=Math.max(0,Math.floor(num(n)));if(!c||!
   drawUi();toast(txt,"hpUndo")}
 let condN=0; // rounds of the next condition, 0 = no limit
 function cond(id,k,n){const c=getC(id);if(!c)return;if(!c.own)TRK.cond(id,k,n);else{undoPush();const o=M().own.find(q=>q.id===id);o.cond=o.cond||{};o.cond[k]=!o.cond[k];FXL.cSet(o,k,o.cond[k]?n:0,turnNow().id===id);save()}drawUi()}
+/* the DM stops the fight, whoever is still standing; Undo goes back to the same turn */
+let endT=null;
+function endFight(back){const m=M();if(linked()){TRK.act(back?"endUndo":"endCombat");pull()}
+  else if(m){if(back){if(endT&&endT.id===m.id&&!m.turn.r)m.turn=endT.t;endT=null}else{if(!m.turn.r)return;endT={id:m.id,t:m.turn};m.turn={r:0,id:null}}save()}
+  const up=creatures().filter(c=>c.kind!=="pc"&&c.kind!=="obj"&&!c.dead&&(!c.max||c.hp>0)).length;drawUi();if(back){$("toast").hidden=true;return}toast("Fight over. "+(up?up+" creature"+(up>1?"s":"")+" still standing. ":"")+"Everybody stays where they are","endFightU")}
 function nextTurn(back){const m=M();if(linked()){const w=TRK.act(back?"prev":"next");pull();if(w)twDo(()=>TRK.act(back?"prev":"next"),true);const id=turnNow().id;sel=id&&m&&m.tok[id]?id:null;selArea=null;save();drawUi();if(sel)focusOn(sel);return}
   if(!m)return;const wasO=!back&&m.turn.r?m.own.find(c=>c.id===m.turn.id):null,cE=wasO?FXL.cTick(wasO).map(k=>k+" ("+wasO.name+")"):[];const L=creatures().filter(c=>c.kind!=="obj"),I=L.filter(c=>c.init!=null),O=I.length?I:L;if(!O.length)return;let i=O.findIndex(c=>c.id===m.turn.id);if(!m.turn.r){m.turn={r:1,id:O[0].id}}else{let n=O.length;do{i+=back?-1:1;if(i>=O.length){i=0;m.turn.r++}if(i<0){if(m.turn.r<=1){i=0;break}i=O.length-1;m.turn.r--}}while(--n>0&&(O[i].dead||O[i].kind!=="pc"&&O[i].max>0&&O[i].hp<=0));m.turn.id=O[i].id}
   if(!back){const o=m.own.find(c=>c.id===m.turn.id),z=o?FXL.tick(o):[];z.push(...cE);if(z.length)toast("Ended: "+z.join(", "))}
